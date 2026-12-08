@@ -120,6 +120,7 @@ figcaption b{display:block;color:var(--ink);font-size:15px}
 .advice div{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--steel);border-radius:8px;padding:12px 16px}
 .advice b{display:block}
 .advice span{font-size:15px;color:var(--muted)}
+.btn{display:inline-block;background:var(--steel);color:var(--bg);font-weight:600;text-decoration:none;padding:10px 18px;border-radius:8px;margin:4px 6px 4px 0}.btn.ghost{background:var(--panel);color:var(--steel);border:1px solid var(--line)}
 footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -134,7 +135,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <p class="note">제안 단계입니다. 팀장 1명과 부팀장 1명이 머지와 일정을 맡고, 역할 배정과 주제 확정은 팀 회의에서 정합니다. <span class="fixed">주황색</span>은 공지로 이미 정해진 것입니다.</p>
   <nav class="toc" aria-label="목차">
     <a href="#build">만들 것</a><a href="#topic">주제 제안</a><a href="#rules">운영 방향</a><a href="#day">하루 흐름</a>
-    <a href="#road">로드맵</a><a href="#feas">실현 가능성과 조언</a><a href="#progress">진행도</a><a href="#proof">써 온 방식</a><a href="#start">시작하는 법</a><a href="#open">정할 것</a>
+    <a href="#road">로드맵</a><a href="#feas">실현 가능성과 조언</a><a href="#progress">진행도</a><a href="#proof">써 온 방식</a><a href="#start">시작하는 법</a><a href="#open">정할 것</a><a href="#voice">의견 남기기</a>
   </nav>
 </header>
 
@@ -424,6 +425,34 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   </table></div>
 </section>
 
+<section id="voice">
+  <h2>이견과 아이디어 남기기</h2>
+  <p>이 운영안에 다른 생각이나 아이디어가 있으면 아래 버튼으로 남겨 주세요. 남긴 글은 이 칸에 목록으로 보이고, 팀 회의에서 함께 봅니다. 글을 쓰려면 GitHub 계정이 필요합니다(팀 저장소에도 쓰는 계정입니다).</p>
+  <p><a class="btn" href="https://github.com/magnetgit/robot-team-plan/issues/new?labels=%EC%9D%98%EA%B2%AC&title=%5B%EC%9D%98%EA%B2%AC%5D+">의견 남기기</a> <a class="btn ghost" href="https://github.com/magnetgit/robot-team-plan/issues">전체 목록 보기</a></p>
+  <p class="note">누구나 볼 수 있는 곳입니다. 실명, 연락처, 로봇 주소는 쓰지 말아 주세요. 어느 부분에 대한 의견인지(예: 주제 플랜, 로봇 코드 범위, 일정)와 대신 어떻게 하면 좋을지를 같이 적어 주면 회의가 빨라집니다.</p>
+  <div id="voiceList" class="advice" aria-live="polite"><div><span>남긴 글을 불러오는 중입니다.</span></div></div>
+</section>
+
+<script>
+(function(){
+  var box=document.getElementById('voiceList'); if(!box) return;
+  function msg(t){box.textContent='';var d=document.createElement('div'),s=document.createElement('span');s.textContent=t;d.appendChild(s);box.appendChild(d);}
+  fetch('https://api.github.com/repos/magnetgit/robot-team-plan/issues?state=all&per_page=30',{headers:{Accept:'application/vnd.github+json'}})
+  .then(function(r){if(!r.ok) throw 0; return r.json();})
+  .then(function(list){
+    list=list.filter(function(i){return !i.pull_request;});
+    if(!list.length){msg('아직 남긴 글이 없습니다.');return;}
+    box.textContent='';
+    list.forEach(function(i){
+      var d=document.createElement('div'),a=document.createElement('a'),b=document.createElement('b'),s=document.createElement('span');
+      a.href=i.html_url;a.textContent=i.title;b.appendChild(a);
+      s.textContent=i.created_at.slice(0,10)+' · 댓글 '+i.comments+'개 · '+(i.state==='open'?'논의 중':'정리됨');
+      d.appendChild(b);d.appendChild(s);box.appendChild(d);
+    });
+  })
+  .catch(function(){msg('목록을 여기서 불러오지 못했습니다. "전체 목록 보기"를 눌러 주세요.');});
+})();
+</script>
 <footer>이 페이지는 팀 회의용 제안 자료입니다. 화면 예시의 이름은 가렸고, 연락처와 로봇 주소는 넣지 않았습니다.</footer>
 </div>
 </body>
