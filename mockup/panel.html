@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로봇 패널 목업 초안</title>
+<meta name="claude:search" content="공장 물류 로봇 두 대를 운영하고 직접 조종하는 패널의 방향 초안 목업. 가짜 데이터로 작업 지시, 공용 구역 기다림, 집기 실패 같은 돌발상황, 비상 정지, 주행과 팔 조종, 출발 전 점검을 눌러 볼 수 있다. 관제 화면의 로봇 제어 탭에 들어갈 로봇 조종판, 리모컨 화면과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 관제 목업과 같은 차분한 관제실
+   IDEA: 작업장 바닥 그림을 사이에 둔 로봇 두 대의 조종판
+   PICTURE: 작업장 지도와 로봇 두 대 카드가 첫 화면
+   COLOUR and TYPE: 관제 목업의 색과 글꼴을 그대로
+   LAYOUT: 초안 띠, 메뉴와 늘 보이는 모두 정지, 지도+로봇 카드, 아래 작업과 돌발상황 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--sub:light-dark(#5d6763,#9db3a9);--line:light-dark(#e2e6e4,#1d3a2e);--card:light-dark(#fff,#071d14);--soft:light-dark(#f3f6f4,#0b241a);--acc:light-dark(#00804f,#00a86b);--pink:light-dark(#ffd6e0,#4a2430);--ok:light-dark(#00804f,#2fc98c);--warn:light-dark(#a86500,#f0b84a);--bad:light-dark(#c9362c,#ff7a70);--wait:light-dark(#6a3df0,#b39dff);--blue:light-dark(#2f6fed,#7fa8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+.draft{background:var(--pink);padding:10px max(4vw,14px);font-size:14px}
+header{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px max(4vw,14px);background:light-dark(#0b0f0d,#020a06);color:#fff;position:sticky;top:0;z-index:5}
+header .t{font-weight:800;font-size:17px;white-space:nowrap}
+nav{display:flex;gap:2px;flex-wrap:wrap}nav a{color:#c7d2cd;text-decoration:none;padding:10px 11px;border-radius:6px;font-size:14px}nav a.on{background:#00804f;color:#fff}
+#allstop{margin-left:auto;background:#d2382e;border-color:#d2382e;color:#fff;font-weight:800}
+main{padding:14px max(4vw,14px) 40px;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(23px,3vw,30px);line-height:1.15;margin:4px 0 12px;text-wrap:balance}h3{margin:0 0 10px;font-size:15px}
+.grid{display:grid;gap:12px;align-items:start}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g32{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:820px){.g2,.g32{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.mt{margin-top:12px}
+.sub{color:var(--sub);font-size:13px}p{margin:6px 0}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;white-space:nowrap;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.wait{color:var(--wait)}.mov{color:var(--blue)}.idle{color:var(--sub)}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+input[type=range]{padding:0;width:100%;accent-color:#00804f}select{font-size:16px}
+button{cursor:pointer}button:disabled,input:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:#00804f;border-color:#00804f;color:#fff;font-weight:700}button.red{background:#d2382e;border-color:#d2382e;color:#fff;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.fig{position:relative;border-radius:10px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}.fig svg{display:block;width:100%}
+.rc{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--soft)}.rc+.rc{margin-top:10px}.rc.need{border:2px solid var(--bad)}.rc b.n{font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}.steps span{font-size:13px;text-align:center;border-radius:6px;padding:3px 2px;background:var(--line)}.steps .d{background:#00804f;color:#fff}.steps .c{outline:2px solid var(--blue);outline-offset:-2px;font-weight:700}.steps .f{background:#d2382e;color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips span{border:1px solid currentColor;border-radius:999px;padding:2px 10px;font-size:13px}
+.ev{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.ev time{color:var(--sub);white-space:nowrap}
+.dpad{display:grid;grid-template-columns:repeat(3,72px);gap:6px;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none}.dpad button{min-height:60px;font-size:20px;touch-action:none}.dpad .h{background:#00804f;color:#fff}
+.log{font:13px/1.5 ui-monospace,Consolas,monospace;max-height:200px;overflow:auto;background:#06110c;color:#cfeee0;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+label.f{display:block;font-weight:700;margin:8px 0 4px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}th{color:var(--sub);font-size:13px}
+.tools{border:2px solid var(--pink)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7em}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--sub)}.stack td:empty{display:none}header{gap:4px 8px}nav{order:3;width:100%}nav a{padding:10px 8px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="draft"><b>방향 초안 목업입니다. 완성된 패널이 아닙니다.</b> 시나리오 초안(플랜 A)에 맞춰 그렸고, 모든 값은 가짜이며 <b>로봇에 연결하지 않습니다.</b> 나중에 관제의 "로봇 제어" 탭에 들어갈 자리입니다.</div>
+<header><span class="t">로봇 제어 (목업)</span><nav id="nav"></nav><button id="allstop">두 대 모두 정지</button></header>
+<main id="app"></main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ITEM={red:{en:'red cube',ko:'빨강 부품',c:'#e0483e',x:90},blue:{en:'blue cube',ko:'파랑 부품',c:'#2f6fed',x:150},green:{en:'green cube',ko:'초록 부품',c:'#1f9d55',x:210}};
+const BOX={red:{en:'red box',ko:'1번 공정함',x:60},blue:{en:'blue box',ko:'2번 공정함',x:150},green:{en:'green box',ko:'3번 공정함',x:240}};
+const Z1=72,Z2=126,SPEED=26,MAXRETRY=3;
+const PAGES=[['work','두 대 운영'],['drive','직접 조종'],['check','점검'],['why','바뀐 점']];
+const JOINT=[[1,'몸통 회전',297,697,497],[2,'어깨',528,928,728],[3,'팔꿈치',0,322,122],[4,'손목',0,297,97],[5,'손목 돌림',300,700,500],[10,'그리퍼',0,349,149]];
+const hhmm=()=>new Date().toTimeString().slice(0,8);
+const mk=(id,name,x,bat)=>({id,name,home:{x,y:178},x,y:178,a:-90,bat,conn:true,estop:false,stopped:false,manual:false,task:null,pause:0,why:'',state:'idle',carry:null,temp:38,checked:false,aligned:false,inj:{},j:Object.fromEntries(JOINT.map(j=>[j[0],j[4]])),lin:.2});
+let S,sel='robot1',hold=null,tick0=Date.now();
+function fresh(){S={seq:1,q:[],ev:[],sent:[],zone:null,stock:{red:3,blue:3,green:3},wrist:true,done:0,fail:0,robots:[mk('robot1','1호기',40,7.9),mk('robot2','2호기',260,8.1)]};
+ order('red','red','robot1');order('blue','blue','robot2');S.ev=[{t:hhmm(),c:'idle',m:'목업 시작: 작업 두 건을 미리 넣어 두었습니다.'}]}
+const R=id=>S.robots.find(r=>r.id===id),other=r=>S.robots.find(x=>x!==r);
+function ev(c,m){S.ev.unshift({t:hhmm(),c,m});S.ev.length=Math.min(S.ev.length,30)}
+function out(m){S.sent.unshift(hhmm()+'  '+m);S.sent.length=Math.min(S.sent.length,40)}
+function order(i,b,pref){const id='T-'+String(S.seq++).padStart(4,'0');
+ S.q.push({id,i,b,pref,cur:0,t:0,retry:0,ask:null,steps:[`move('${ITEM[i].en}')`,`pick('${ITEM[i].en}')`,`move('${BOX[b].en}')`,`place('${BOX[b].en}')`]});return id}
+/* 이 로봇에 작업을 줄 수 있는가. 되면 '' */
+function block(r){return !r.conn?'연결 끊김':r.estop?'비상 정지 중':r.stopped?'멈춤':r.manual?'직접 조종 중':r.bat<7?'배터리 7.0 V 미만':r.id==='robot1'&&!S.wrist?'손목 교체 전이라 집기 제외':''}
+function assign(){for(const t of [...S.q]){const c=S.robots.filter(r=>!r.task&&!block(r)&&(t.pref==='auto'||t.pref===r.id)).sort((a,b)=>Math.abs(a.x-ITEM[t.i].x)-Math.abs(b.x-ITEM[t.i].x));
+ if(c[0]){S.q.splice(S.q.indexOf(t),1);c[0].task=t;out(`${c[0].name} 작업 지시 ${JSON.stringify({task_id:t.id,robot_id:c[0].id,action:t.steps})}`)}}}
+function end(r,ok,m){const t=r.task;r.task=null;r.stopped=false;ok===true?S.done++:ok===false&&S.fail++;if(r.carry&&ok!==true)ev('warn',`${r.name}: 부품을 든 채 끝났습니다. 사람이 치워 주세요.`);r.carry=null;ev(ok===true?'ok':'warn',`${t.id} ${m}`)}
+function giveBack(r){const t=r.task;Object.assign(t,{cur:0,t:0,retry:0,ask:null,pref:'auto'});r.task=null;r.stopped=false;S.q.unshift(t)}
+function ask(r,reason,m){r.task.ask={reason,m};ev('bad',`${r.name} ${r.task.id}: ${m} (${reason})`)}
+const inZ=y=>y>Z1&&y<Z2;
+function go(r,x,y,dt){const dx=x-r.x,dy=y-r.y,d=Math.hypot(dx,dy);if(d<1.5){return true}
+ const k=Math.min(d,SPEED*dt)/d,ny=r.y+dy*k;r.a=Math.atan2(dy,dx)*180/Math.PI;
+ if(inZ(ny)&&S.zone!==r.id){if(S.zone||inZ(other(r).y)){if(r.state!=='waiting')ev('wait',`${r.name} 기다림: 공용 구역을 ${other(r).name}가 쓰는 중`);r.state='waiting';return false}S.zone=r.id}
+ r.x+=dx*k;r.y=ny;r.state='moving';return false}
+function step(r,dt){
+ r.bat=Math.max(6.6,r.bat-dt*.0004);
+ if(r.manual&&hold&&sel===r.id&&r.conn&&!r.estop){const a=r.a*Math.PI/180,v=r.lin*60*dt;
+  if(hold==='left'||hold==='right')r.a+=(hold==='left'?-70:70)*dt;
+  else{const s=hold==='up'?1:-1,nx=Math.min(285,Math.max(15,r.x+Math.cos(a)*v*s)),ny=Math.min(188,Math.max(48,r.y+Math.sin(a)*v*s)),o=other(r);
+   if(Math.hypot(nx-o.x,ny-o.y)<30)r.why='앞에 다른 로봇: 전진 막음';else if(inZ(ny)&&(S.zone===o.id||inZ(o.y)))r.why='공용 구역을 다른 로봇이 쓰는 중: 막음';else{r.why='';r.x=nx;r.y=ny;if(inZ(ny))S.zone=r.id}}}
+ if(S.zone===r.id&&!inZ(r.y))S.zone=null;
+ if(!r.conn||r.estop||r.stopped||r.manual){if(r.state==='moving'||r.state==='waiting')r.state='idle';return}
+ if(r.pause>0){r.pause-=dt;if(r.pause<=0)r.why='';return}
+ const t=r.task;
+ if(!t){if(Math.hypot(r.x-r.home.x,r.y-r.home.y)>2){go(r,r.home.x,r.home.y,dt)}else r.state='idle';return}
+ if(t.ask)return;
+ if(t.cur%2===0){ // 이동
+  if(r.inj.e1){r.inj.e1=0;r.pause=3;r.why='장애물을 돌아가는 중';ev('warn',`${r.name}: 길에 장애물, 멈춘 뒤 돌아감`);return}
+  if(r.inj.e1b){r.inj.e1b=0;ask(r,'blocked','길이 막혀 돌아가지 못했습니다');return}
+  if(t.cur===0?go(r,ITEM[t.i].x,150,dt):go(r,BOX[t.b].x,54,dt)){t.cur++;t.t=0}
+ }else{
+  r.state=t.cur===1?'picking':'placing';r.a=t.cur===1?90:-90;t.t+=dt;
+  if(r.inj.e5&&t.t>.8){r.inj.e5=0;r.pause=3;r.why='사람 손: 팔을 멈추고 기다림';ev('bad',`${r.name}: 사람 손이 들어와 팔을 멈춤 (hand_in)`);return}
+  if(t.t<3)return;t.t=0;
+  if(t.cur===1){
+   if(!S.stock[t.i]){end(r,false,`실패: ${ITEM[t.i].ko} 재고 없음 (not_found), 다음 작업으로`);return}
+   if(r.inj.e2>0){r.inj.e2--;t.retry++;if(t.retry>=MAXRETRY){ask(r,'grasp_fail',`집기를 ${MAXRETRY}번 실패했습니다`);t.retry=0}else ev('warn',`${r.name}: 집기 실패, 다시 ${t.retry}/${MAXRETRY}`);return}
+   S.stock[t.i]--;r.carry=t.i}
+  if(t.cur===3){r.carry=null;end(r,true,'완료: '+ITEM[t.i].ko+' → '+BOX[t.b].ko);return}
+  t.cur++}}
+function estop(r){r.estop=true;hold=null;if(r.task&&!r.task.ask)r.stopped=true;out(r.name+' 비상 정지');ev('bad',r.name+' 비상 정지: 모든 명령 거부')}
+
+/* ---------- 그리기 ---------- */
+const KO={idle:'쉬는 중',moving:'이동 중',picking:'집는 중',placing:'놓는 중',waiting:'기다리는 중'},CL={idle:'idle',moving:'mov',picking:'ok',placing:'ok',waiting:'wait'};
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`,bc=v=>v<7?'bad':v<7.4?'warn':'ok';
+const stateOf=r=>!r.conn?['bad','연결 끊김 · 스스로 멈춤']:r.estop?['bad','비상 정지']:r.task&&r.task.ask?['bad','도움 필요']:r.manual?['wait','직접 조종 중']:r.stopped?['warn','멈춤']:[CL[r.state],r.why&&r.pause>0?r.why:KO[r.state]];
+function map(){const z=S.zone?R(S.zone).name+' 사용 중':'비어 있음';
+ return `<svg viewBox="0 0 300 204" role="img" aria-label="작업장 지도"><rect y="${Z1}" width="300" height="${Z2-Z1}" fill="${S.zone?'#7c4dff':'#00a86b'}" opacity=".14"/><text x="8" y="${Z1+13}" font-size="9" fill="currentColor">공용 구역: ${z}</text>
+ ${Object.entries(BOX).map(([k,b])=>`<rect x="${b.x-22}" y="8" width="44" height="22" rx="3" fill="none" stroke="${ITEM[k].c}" stroke-width="2.5"/><text x="${b.x}" y="22" font-size="8" text-anchor="middle" fill="currentColor">${b.ko}</text>`).join('')}
+ ${Object.entries(ITEM).map(([k,i])=>`<rect x="${i.x-6}" y="166" width="12" height="12" rx="2" fill="${S.stock[k]?i.c:'none'}" stroke="${i.c}"/><text x="${i.x}" y="191" font-size="8" text-anchor="middle" fill="currentColor">${S.stock[k]}개</text>`).join('')}
+ ${S.robots.map(r=>`<g opacity="${r.conn?1:.4}"><g transform="translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) rotate(${r.a.toFixed(0)})"><rect x="-10" y="-8" width="20" height="16" rx="4" fill="${r.estop||(r.task&&r.task.ask)?'#d2382e':'#0b5c3e'}" stroke="#fff"/><path d="M4-4 9 0 4 4z" fill="#fff"/>${r.carry?`<rect x="10" y="-4" width="8" height="8" fill="${ITEM[r.carry].c}"/>`:''}</g><text x="${r.x.toFixed(1)}" y="${(r.y-13).toFixed(1)}" font-size="9" font-weight="700" text-anchor="middle" fill="currentColor">${r.name}</text></g>`).join('')}</svg>`}
+function card(r){const t=r.task,s=stateOf(r),b=block(r),B=(c,l,k='')=>`<button class="${k}" data-c="${c}" data-r="${r.id}">${l}</button>`;
+ let btn='';
+ if(r.estop)btn=B('release','정지 풀기');
+ else if(!r.conn)btn='<span class="sub">다시 연결되면 사람이 "이어서"를 눌러야 움직입니다.</span>';
+ else if(t&&t.ask)btn=B('retry','다시 하기','pri')+(r.carry?'':B('give','다른 로봇에 맡기기'))+B('fail','실패로 끝내기');
+ else if(r.stopped)btn=B('resume','이어서','pri')+(t?B('cancel','작업 취소'):'');
+ else if(r.manual)btn=B('auto','조종 끝내고 작업으로','pri');
+ else btn=(t?B('stop','멈춤')+B('cancel','작업 취소'):'')+B('manual','직접 조종');
+ return `<div class="rc ${t&&t.ask?'need':''}"><div class="row sp"><b class="n">${r.name}</b>${pill(...s)}</div>
+ <p>${t?`<b>${t.id}</b> ${ITEM[t.i].ko} → ${BOX[t.b].ko}`:'<span class="sub">'+(b?'작업을 받지 않음: '+b:'작업을 기다리는 중')+'</span>'}</p>
+ ${t?`<div class="steps">${['부품으로','집기','공정함으로','놓기'].map((x,i)=>`<span class="${i<t.cur?'d':i===t.cur?(t.ask?'f':'c'):''}">${x}</span>`).join('')}</div>`:''}
+ ${t&&t.ask?`<p class="bad"><b>${t.ask.m}.</b> 어떻게 할까요?</p>`:''}
+ <p class="sub">배터리 <b class="${bc(r.bat)}">${r.bat.toFixed(1)} V</b> · 준비 ${ready(r).filter(x=>x[1]==='ok').length}/${ready(r).length}</p><div class="row">${btn}</div></div>`}
+function ready(r){return[['연결',r.conn?'ok':'bad',r.conn?'됨':'끊김','기다리면 다시 연결합니다'],['정지 풀림',r.estop?'bad':'ok',r.estop?'비상 정지 중':'예','release'],['배터리',bc(r.bat),r.bat.toFixed(1)+' V',r.bat<7.4?'charge':''],['서보 온도',r.checked?'ok':'warn',r.checked?r.temp+'°C':'점검 전',r.checked?'':'temp'],['팔 위치',r.aligned?'ok':'warn',r.aligned?'맞춤':'맞추기 전',r.aligned?'':'align'],['지도 위치',r.conn?'ok':'bad',r.conn?'앎':'모름',''],['손목 4번','ok','잠김(읽기만)','']]}
+const FIX={release:'정지 풀기',charge:'충전함 (목업)',temp:'온도 점검',align:'팔 위치 맞추기'};
+function lidar(r){const o=other(r),c=[];for(let i=0;i<72;i++){const a=i*5*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a);let d=Math.min(dx>0?(300-r.x)/dx:dx<0?-r.x/dx:999,dy>0?(204-r.y)/dy:dy<0?-r.y/dy:999);
+  const fx=o.x-r.x,fy=o.y-r.y,p=fx*dx+fy*dy,q=Math.abs(fx*dy-fy*dx);if(p>0&&q<11)d=Math.min(d,p-9);
+  const b=a-r.a*Math.PI/180-Math.PI/2;c.push(`<circle cx="${(100+Math.cos(b)*d*.45).toFixed(1)}" cy="${(75+Math.sin(b)*d*.45).toFixed(1)}" r="1.6"/>`)}
+ return `<svg viewBox="0 0 200 150" role="img" aria-label="라이다"><g fill="none" stroke="currentColor" opacity=".2"><circle cx="100" cy="75" r="22"/><circle cx="100" cy="75" r="45"/><circle cx="100" cy="75" r="68"/></g><g fill="#00a86b">${c.join('')}</g><path d="M100 67l-6 13h12z" fill="currentColor"/></svg>`}
+const cam=r=>`<svg viewBox="0 0 200 150" role="img" aria-label="가짜 카메라 그림"><rect width="200" height="150" fill="#26343b"/><path d="M0 85h200v65H0z" fill="#3b4a50"/>${Object.values(ITEM).map((i,n)=>`<rect x="${(40+n*50+Math.sin((r.a+90)*Math.PI/180)*30).toFixed(0)}" y="84" width="22" height="22" rx="2" fill="${i.c}"/>`).join('')}<text x="8" y="16" fill="#fff" font-size="9">${r.name} 카메라 (가짜 그림)</text></svg>`;
+
+const V={
+work:()=>`<h1>작업을 내리고, 막히면 여기서 골라 줍니다</h1><div class="grid g32"><div class="card"><div class="fig" id="l-map"></div><p class="sub">한 번에 한 대만 공용 구역에 들어갑니다. 크기와 배치는 예시입니다.</p></div><div id="l-cards"></div></div>
+ <div class="grid g2 mt"><form class="card" id="of"><h3>작업 지시</h3><div class="row"><select id="oi" aria-label="부품">${Object.entries(ITEM).map(([k,v])=>`<option value="${k}">${v.ko}</option>`).join('')}</select><span>→</span><select id="ob" aria-label="공정함">${Object.entries(BOX).map(([k,v])=>`<option value="${k}">${v.ko}</option>`).join('')}</select><select id="or" aria-label="로봇"><option value="auto">로봇은 자동</option><option value="robot1">1호기</option><option value="robot2">2호기</option></select><button class="pri">지시</button></div><div id="l-q" class="mt"></div></form>
+ <div class="card"><h3>돌발상황과 기록</h3><div id="l-ev"></div></div></div>
+ <div class="card tools mt"><h3>시연 도구 (목업 전용)</h3><div class="row"><select id="tr" aria-label="대상 로봇"><option value="robot1">1호기에</option><option value="robot2">2호기에</option></select>${[['e1','장애물'],['e1b','길 막힘'],['e2','집기 1번 실패'],['e2x','집기 3번 실패'],['e3','재고 없앰'],['fill','보관대 채우기'],['e5','사람 손'],['e6','배터리 부족'],['e8','연결 5초 끊김']].map(([k,l])=>`<button data-inj="${k}">${l}</button>`).join('')}<button data-inj="two">두 대 동시 작업</button><button data-inj="wrist" id="l-wrist"></button><button data-inj="reset">처음부터</button></div></div>`,
+drive:()=>`<h1>로봇 한 대를 직접 조종합니다</h1><div class="row">${S.robots.map(r=>`<button data-sel="${r.id}" class="${r.id===sel?'pri':''}">${r.name}</button>`).join('')}<span id="l-mode"></span></div><div class="chips mt" id="l-chips"></div>
+ <div class="grid g2 mt"><div class="grid"><div class="card"><div class="fig" id="l-cam"></div></div><div class="card"><h3>라이다 <span class="sub">위쪽이 로봇 앞</span></h3><div class="fig" id="l-lidar"></div></div></div>
+ <div class="grid"><div class="card"><button class="red" data-c="estop" data-r="${sel}" style="width:100%;min-height:60px;font-size:18px">${R(sel).name} 비상 정지</button></div>
+ <div class="card"><h3>주행 <span class="sub">누르는 동안만 움직임</span></h3><div class="dpad"><span></span><button data-d="up" aria-label="앞으로">↑</button><span></span><button data-d="left" aria-label="왼쪽으로 돌기">↺</button><button data-d="" aria-label="멈춤">■</button><button data-d="right" aria-label="오른쪽으로 돌기">↻</button><span></span><button data-d="down" aria-label="뒤로">↓</button><span></span></div><p class="bad" id="l-why"></p><label class="f" for="lin">속도 <span id="l-lin"></span></label><input type="range" id="lin" min=".05" max=".3" step=".05" value="${R(sel).lin}"></div>
+ <div class="card"><h3>팔</h3><div class="row"><button data-fix="align" data-r="${sel}">팔 위치 맞추기</button><span id="l-arm"></span></div>${JOINT.map(([n,l,a,b])=>n===4?`<div class="row sp mt"><span>4번 손목</span>${pill('wait','읽기만 · 명령 안 보냄')}</div>`:`<label class="f" for="j${n}">${n}번 ${l} <span class="sub" id="l-j${n}"></span></label><input type="range" id="j${n}" data-j="${n}" min="${a}" max="${b}" value="${R(sel).j[n]}">`).join('')}</div></div></div>
+ <div class="card mt"><h3>보낼 명령 미리 보기 (실제로 보내지 않음)</h3><div class="log" id="l-sent"></div></div>`,
+check:()=>`<h1>출발 전에 빨간 줄과 노란 줄을 없앱니다</h1><div class="grid g2">${S.robots.map(r=>`<div class="card"><h3>${r.name}</h3><div id="l-rd-${r.id}"></div><h3 class="mt">배터리 추세 (예시 그림)</h3><div class="fig"><svg viewBox="0 0 300 70" role="img" aria-label="배터리가 천천히 내려가는 예시"><path d="M0 49H300" stroke="currentColor" opacity=".4" stroke-dasharray="4 4"/><text x="6" y="62" font-size="10" fill="currentColor">7.0 V 아래면 팔 막음</text><polyline fill="none" stroke="#00a86b" stroke-width="2.5" points="${r.id==='robot1'?'0,16 60,18 120,19 180,23 240,25 300,28':'0,10 60,11 120,14 180,15 240,18 300,20'}"/></svg></div></div>`).join('')}</div>`,
+why:()=>`<h1>두 패널에서 무엇을 골랐나</h1><div class="card"><p>코드를 읽고 비교했습니다. 로봇에서 돌려 보지는 않았습니다.</p><table class="stack"><thead><tr><th>항목</th><th>팀장 패널</th><th>부팀장 패널</th><th>이 목업</th><th>로봇에서 할 일</th></tr></thead><tbody>${[
+['여는 첫 화면','로봇 한 대, 카드 16개','로봇 한 대, 탭','두 대와 작업이 먼저. 조종·점검은 탭','없음'],
+['작업 지시','버튼이나 문장으로 순서 실행','말로 지시, 운반','부품 → 공정함을 고르고 로봇은 자동','관제와 연결'],
+['두 대 충돌 방지','없음','없음','공용 구역은 한 대만, 나머지는 기다림','관제에 새로 만들기'],
+['막혔을 때','그 자리에서 멈춤','다시 잡기 2번','3번까지 다시, 그다음 사람이 고름','로봇 코드'],
+['비상 정지','보드에 직접 정지까지','모든 작업 취소','두 대 모두 정지를 늘 위에','확인 필요'],
+['손 조종','앞 장애물 막음','명령 끊기면 0.5초 뒤 멈춤','둘 다. 누르는 동안만','로봇 코드'],
+['한 사람만 조작','조작 권한 있음','없음','직접 조종하면 그 로봇은 작업에서 빠짐','권한은 팀장 패널 방식'],
+['손목 4번','집기 코드만 막음, 화면에 구멍','집기가 4번을 움직임','화면에서 아예 잠금','로봇 자세 값도 고치기'],
+['출발 전 점검','흩어져 있음','준비 6가지','한 줄 준비 확인과 고치기 단추','없음'],
+['배터리','7.6 V 아래면 집기 막음','표시만','7.0 V 아래면 작업을 안 줌','기준 정하기'],
+['로봇 없이 열기','안 됨','모의 모드 있음','지금은 목업, 나중에 모의 모드','없음']
+].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="grid g2 mt"><div class="card"><h3>회의에서 정할 것</h3><table><tbody><tr><td>집기를 막는 배터리 기준</td><td>7.0 V(안전 규칙)와 7.6 V(지금 코드)가 다름</td></tr><tr><td>속도 한도</td><td>목업은 낮은 쪽 0.3 m/s. 관제 목업은 0.5 m/s</td></tr><tr><td>집기를 3번 실패한 뒤</td><td>사람이 고름(목업) 또는 바로 작업 실패(시나리오)</td></tr><tr><td>작업 지시 화면</td><td>관제 탭과 겹침. 합칠 때 어느 쪽에 둘지</td></tr></tbody></table></div>
+ <div class="card"><h3>부족한 점</h3><p>카메라, 라이다, 지도는 그림입니다. 사진으로 집기를 확인하는 화면은 아직 없습니다.</p><p>1호기 집기는 손목을 바꾼 뒤를 가정했습니다. "시연 도구"에서 교체 전으로 바꿔 볼 수 있습니다.</p><p>사람 손 감지, 두 로봇의 같은 지도 쓰기, 2호기 상태는 확인하지 못했습니다.</p><p>지도 만들기, 자율 기능, AI 대화, 게임패드는 시나리오에 꼭 필요하지 않아 목업에서 뺐습니다.</p></div></div>`};
+const page=()=>{const h=location.hash.slice(1);return V[h]?h:'work'};
+function render(){hold=null;$('#nav').innerHTML=PAGES.map(([k,l])=>`<a href="#${k}" class="${k===page()?'on':''}">${l}</a>`).join('');$('#app').innerHTML=V[page()]();live()}
+function live(){const set=(id,h)=>{const e=document.getElementById(id);if(e&&e.__h!==h){e.innerHTML=h;e.__h=h}};const p=page();
+ if(p==='work'){set('l-map',map());set('l-cards',S.robots.map(card).join(''));set('l-wrist','1호기 손목: '+(S.wrist?'교체 뒤':'교체 전'));
+  set('l-q',`<p class="sub">끝낸 작업 ${S.done}건 · 실패 ${S.fail}건 · 기다리는 작업 ${S.q.length}건</p>`+S.q.map(t=>`<div class="ev"><b>${t.id}</b><span>${ITEM[t.i].ko} → ${BOX[t.b].ko}</span></div>`).join(''));
+  set('l-ev',S.ev.slice(0,7).map(e=>`<div class="ev"><time>${e.t}</time><span class="${e.c}">${e.m}</span></div>`).join(''))}
+ if(p==='drive'){const r=R(sel),ok=r.manual&&r.conn&&!r.estop;set('l-cam',cam(r));set('l-lidar',lidar(r));set('l-why',r.manual?r.why:'');set('l-lin',r.lin.toFixed(2)+' m/s');set('l-sent',S.sent.join('\n')||'아직 없습니다.');
+  set('l-mode',r.estop?`<button data-c="release" data-r="${r.id}">정지 풀기</button>`:r.manual?`<button data-c="auto" data-r="${r.id}">조종 끝내고 작업으로</button>`:r.task?`<span class="warn">작업 ${r.task.id} 중입니다. 멈추거나 끝난 뒤 조종할 수 있습니다.</span> <button data-c="takeover" data-r="${r.id}">작업 취소하고 조종</button>`:`<button class="pri" data-c="manual" data-r="${r.id}">조종 시작</button>`);
+  set('l-chips',ready(r).map(x=>`<span class="${x[1]}">${x[0]} ${x[2]}</span>`).join(''));
+  document.querySelectorAll('[data-d]').forEach(b=>{b.disabled=!ok;b.classList.toggle('h',!!hold&&b.dataset.d===hold)});
+  const arm=ok&&r.aligned&&r.bat>=7;document.querySelectorAll('[data-j]').forEach(e=>{e.disabled=!arm});JOINT.forEach(([n])=>set('l-j'+n,String(r.j[n])));
+  set('l-arm',arm?pill('ok','움직일 수 있음'):pill('idle',!r.manual?'조종을 시작해야 함':r.bat<7?'배터리 부족':!r.aligned?'맞추기 전이라 막힘':'막힘'))}
+ if(p==='check')S.robots.forEach(r=>set('l-rd-'+r.id,`<table><tbody>${ready(r).map(x=>`<tr><td>${x[0]}</td><td class="${x[1]}"><b>${x[2]}</b></td><td>${x[1]==='ok'?'':FIX[x[3]]?`<button data-fix="${x[3]}" data-r="${r.id}">${FIX[x[3]]}</button>`:x[3]}</td></tr>`).join('')}</tbody></table>`))}
+function cmd(c,r){const t=r.task;
+ if(c==='estop')return estop(r);
+ if(c==='release'){r.estop=false;ev('ok',r.name+' 정지 풀림'+(r.task?': 이어서를 눌러야 움직입니다':''));return}
+ if(r.estop||!r.conn)return;
+ if(c==='stop'&&t)r.stopped=true;if(c==='resume')r.stopped=false;
+ if(c==='cancel'&&t)end(r,null,'취소');
+ if(c==='retry'&&t&&t.ask)t.ask=null;if(c==='give'&&t&&!r.carry){ev('warn',`${t.id}를 다시 배정`);giveBack(r);if(!block(other(r)))S.q[0].pref=other(r).id}
+ if(c==='fail'&&t)end(r,false,'실패로 끝냄');
+ if(c==='takeover'&&t){end(r,null,'취소: 직접 조종으로 바꿈');c='manual'}
+ if(c==='manual'&&!r.task){r.manual=true;r.why='';r.stopped=false;sel=r.id;ev('wait',r.name+' 직접 조종 시작: 작업 배정에서 빠짐');if(page()!=='drive')location.hash='drive'}
+ if(c==='auto'){r.manual=false;hold=null}
+ if(['stop','resume','cancel'].includes(c))out(`${r.name} ${JSON.stringify({robot_id:r.id,command:c})}`)}
+function inject(k,r){
+ if(k==='reset'){fresh();render();return}if(k==='wrist'){S.wrist=!S.wrist;if(!S.wrist&&R('robot1').task&&!R('robot1').carry)giveBack(R('robot1'));return}
+ if(k==='two'){order('green','green','robot1');order('red','red','robot2');return}
+ if(k==='fill'){S.stock={red:3,blue:3,green:3};return}
+ if(k==='e3'){S.stock={red:0,blue:0,green:0};ev('warn','보관대를 비웠습니다. 다음 집기부터 재고 없음');return}
+ if(k==='e6'){r.bat=6.9;ev('bad',r.name+' 배터리 6.9 V (low_battery)'+(r.carry?': 든 부품까지만 놓고 쉼':r.task?': 작업을 다른 로봇에':''));if(r.task&&!r.carry)giveBack(r);return}
+ if(k==='e8'){r.conn=false;hold=null;if(r.task)r.stopped=true;ev('bad',r.name+' 연결 끊김: 로봇이 스스로 멈춤');setTimeout(()=>{r.conn=true;ev('ok',r.name+' 다시 연결됨'+(r.task?': 이어서를 눌러 주세요':''));live()},5000);return}
+ if(k==='e2'||k==='e2x')r.inj.e2=k==='e2'?1:3;else r.inj[k]=1;
+ if(!r.task)order('red','red',r.id);ev('idle',r.name+'의 다음 해당 단계에서 일어납니다')}
+fresh();
+$('#allstop').onclick=()=>{S.robots.forEach(estop);live()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.c)cmd(d.c,R(d.r));if(d.inj)inject(d.inj,R($('#tr').value));if(d.sel){sel=d.sel;render()}
+ if(d.fix){const r=R(d.r);if(d.fix==='release')cmd('release',r);if(d.fix==='charge')r.bat=8.1;if(d.fix==='temp'){r.checked=true}if(d.fix==='align'){r.aligned=true;out(r.name+' 팔 위치 읽기')}}
+ live()});
+document.addEventListener('submit',e=>{e.preventDefault();order($('#oi').value,$('#ob').value,$('#or').value);live()});
+document.addEventListener('input',e=>{const r=R(sel),t=e.target;if(t.id==='lin')r.lin=+t.value;if(t.dataset.j&&t.dataset.j!=='4'){r.j[t.dataset.j]=+t.value}live()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.j){out(`${R(sel).name} 팔 ${t.dataset.j}번 → ${t.value}`);live()}});
+function drv(d){const r=R(sel);if(!r.manual||!r.conn||r.estop)return;if(d===hold)return;hold=d||null;if(!d)r.why='';out(`${r.name} 주행 ${{up:'앞으로',down:'뒤로',left:'왼쪽 돌기',right:'오른쪽 돌기'}[d]||'멈춤'}`);live()}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b&&!b.disabled){e.preventDefault();drv(b.dataset.d)}});
+['pointerup','pointercancel','blur'].forEach(n=>window.addEventListener(n,()=>{if(hold)drv('')}));
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.dpad'))e.preventDefault()});
+const KEY={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
+document.addEventListener('keydown',e=>{if(e.key===' '&&page()==='drive'){e.preventDefault();estop(R(sel));live();return}
+ if(page()!=='drive'||/INPUT|SELECT/.test(e.target.tagName))return;if(KEY[e.key]){e.preventDefault();drv(KEY[e.key])}});
+document.addEventListener('keyup',e=>{if(KEY[e.key]&&hold)drv('')});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+render();
+setInterval(()=>{const n=Date.now(),dt=Math.min(.4,(n-tick0)/1000);tick0=n;assign();S.robots.forEach(r=>step(r,dt));live()},150);
+}
+</script>
+</body>
+</html>

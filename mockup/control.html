@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>관제 목업 초안</title>
+<meta name="claude:search" content="공장 물류 로봇 두 대를 관리하는 관제 화면의 방향 초안 목업. 가짜 데이터로 작업 지시, 로봇 상태, 작업장 지도, 돌발상황 알림, 이력 통계, 로봇 직접 제어 패널 자리를 눌러 볼 수 있다. 화면마다 필요한 기능과 데이터를 적은 설계 메모가 붙어 있다. 대시보드, 관제 시스템, 로봇 운영 화면과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 관제실. 숫자와 상태가 먼저, 장식 없음
+   IDEA: 공장 바닥에 붙은 작업 지시판과 약 상자처럼 칸이 나뉜 관제판
+   PICTURE: 작업장 지도(보관대, 공용 통로, 공정함 셋, 로봇 두 대)가 첫 화면의 중심
+   COLOUR and TYPE: 흰 바탕, 검정 글자, 에메랄드 #00a86b 강조, 연분홍 #ffd6e0 초안 띠 / Schibsted Grotesk + 시스템 한글
+   LAYOUT: 위 띠(초안 표시), 메뉴, 지도+로봇 카드, 아래 작업 목록과 알림. 600px 아래는 한 줄로 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e8f3ee);--sub:light-dark(#5d6763,#9db3a9);--line:light-dark(#e2e6e4,#1d3a2e);--card:light-dark(#ffffff,#071d14);--soft:light-dark(#f3f6f4,#0b241a);--acc:#00a86b;--pink:light-dark(#ffd6e0,#4a2430);--ok:#00a86b;--warn:#d98a00;--bad:#e0483e;--wait:#7c4dff;--off:#8d9893;--red:#e0483e;--blue:#2f6fed;--green:#1f9d55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.draft{background:var(--pink);padding:10px max(4vw,14px);font-size:14px}
+.draft b{font-weight:800}
+header{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:10px max(4vw,14px);background:light-dark(#0b0f0d,#020a06);color:#fff;position:sticky;top:0;z-index:5}
+header .t{font-weight:800;font-size:17px;white-space:nowrap}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:#c7d2cd;text-decoration:none;padding:9px 11px;border-radius:6px;font-size:14px}
+nav a.on{background:var(--acc);color:#fff}
+.hd-r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.hd-r button{background:#1c2622;color:#fff;border-color:#33433c}
+main{padding:16px max(4vw,14px) 40px;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:6px 0 14px;text-wrap:balance}
+h3{margin:0 0 10px;font-size:15px}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.big{font-size:clamp(26px,3vw,34px);font-weight:800;line-height:1.1;white-space:nowrap}
+.sub{color:var(--sub);font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}th{color:var(--sub);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;white-space:nowrap;border:1px solid currentColor}
+.s-idle{color:var(--sub)}.s-moving{color:var(--blue)}.s-picking,.s-placing{color:var(--acc)}.s-waiting{color:var(--wait)}.s-error,.s-fail{color:var(--bad)}.s-charging{color:var(--warn)}.s-offline{color:var(--off)}.s-ok{color:var(--ok)}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}button.bad{color:var(--bad)}button.sm{min-height:36px;padding:5px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.robots{display:grid;gap:10px}
+.rc{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--soft)}
+.rc.off{opacity:.55}
+.rc .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.rc a{color:inherit;font-weight:800;font-size:16px}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%}
+.fig{position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.alert .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+.alert.ack{opacity:.5}
+.log{font-family:ui-monospace,Consolas,monospace;font-size:13px;max-height:420px;overflow:auto;background:#06110c;color:#cfeee0;border-radius:8px;padding:10px;white-space:pre-wrap}
+.log .d{color:#ffd6e0}.log .u{color:#8be0b8}
+.memo{margin-top:22px;border:2px dashed var(--acc);border-radius:10px;padding:14px;background:var(--soft)}
+.memo h3{color:var(--acc)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px;background:var(--card)}
+.chip.on{border-color:var(--acc)}.chip i{width:16px;height:16px;border-radius:3px;display:inline-block}
+.bar{display:grid;grid-template-columns:8em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:5px 0}.bar .meter{height:14px;margin:0}
+label.f{display:block;font-weight:700;margin:14px 0 6px}
+.photo{width:120px;height:80px;border-radius:6px;border:1px solid var(--line);background:var(--soft)}
+.tools{border:2px solid var(--pink)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--sub)}.stack td:empty{display:none}.hd-r{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none!important}}
+@keyframes pulse{50%{opacity:.35}}.pulse{animation:pulse 1s infinite}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="draft"><b>방향 초안입니다. 확정안이 아닙니다.</b> "이런 관제 화면이 될 수 있다"를 보여 주는 목업이고, 모든 숫자와 작업은 가짜 데이터입니다. 주제(플랜 A)도 공식 확정 전입니다. 근거 문서: docs/기획/시나리오.md, docs/관제-로봇-약속.md(초안 v0)</div>
+<header>
+  <span class="t">물류 관제 (목업)</span>
+  <nav id="nav"></nav>
+  <div class="hd-r"><button class="sm" id="bell">알림 <b id="bellN">0</b></button><button class="sm" id="memoBtn">설계 메모 보기</button></div>
+</header>
+<main id="app"></main>
+
+<script>
+{
+/* ---------- 고정 데이터 (시나리오 2장의 무대) ---------- */
+const ITEMS={red:{en:'red cube',ko:'빨강 부품',c:'#e0483e',pos:{x:90,y:158}},blue:{en:'blue cube',ko:'파랑 부품',c:'#2f6fed',pos:{x:150,y:158}},green:{en:'green cube',ko:'초록 부품',c:'#1f9d55',pos:{x:210,y:158}}};
+const STATIONS={red:{en:'red box',ko:'1번 공정함',pos:{x:60,y:30}},blue:{en:'blue box',ko:'2번 공정함',pos:{x:150,y:30}},green:{en:'green box',ko:'3번 공정함',pos:{x:240,y:30}}};
+const ZONE={y1:72,y2:126,owner:null};
+const ST={idle:'쉬는 중',moving:'이동 중',picking:'집는 중',placing:'놓는 중',waiting:'기다리는 중',error:'오류',charging:'충전 중',offline:'연결 끊김'};
+const TS={'대기':'s-idle','배정됨':'s-moving','진행 중':'s-moving','멈춤':'s-waiting','완료':'s-ok','실패':'s-fail','취소':'s-idle'};
+const REASON={not_found:'재고 없음',grasp_fail:'집기 실패',blocked:'길 막힘',hand_in:'사람 손',waiting:'길 양보',low_battery:'배터리 부족',stopped:'관제 멈춤',offline:'연결 끊김',obstacle:'장애물 돌아감'};
+const SPEED=30; // cm/초 (목업 값)
+const PAGES=[['dash','대시보드'],['order','작업 지시'],['tasks','작업 목록'],['stock','자재 현황'],['history','이력·통계'],['msgs','주고받은 메시지']];
+const MEMO={
+ dash:{f:['F1 로봇 두 대 상태','F2 지도 위 위치와 공용 구역','F5 진행 중 작업','F7 알림'],d:['robot','robot_status(state, task_id, battery_v, pose)','zone(owner)','task','alert'],r:['GET /api/robots','GET /api/tasks?status=진행','GET /api/alerts?ack=false','WS /ws : 상태·단계 결과·알림을 밀어 줌']},
+ order:{f:['F3 작업 지시','F4 자동 배정과 직접 고르기'],d:['task(item, station, count, priority, preferred_robot)','item(stock)','station'],r:['POST /api/tasks','GET /api/items','GET /api/robots?free=true']},
+ tasks:{f:['F5 상태별 작업 목록, 멈춤·이어서·취소'],d:['task(status, robot_id, created_at, finished_at, result)'],r:['GET /api/tasks?status=','POST /api/robots/{id}/command {stop|resume|cancel}']},
+ task:{f:['F6 단계별 결과와 확인 사진'],d:['task','task_step(step, action, result, reason, retry, took_ms, photo)'],r:['GET /api/tasks/{id}','GET /api/tasks/{id}/steps','GET /api/photos/{name}']},
+ robot:{f:['F10 로봇 상세','F11 한 번에 한 사람만 조작'],d:['robot','robot_status 기록(배터리 변화)','robot.operator'],r:['GET /api/robots/{id}','GET /api/robots/{id}/status?since=','POST /api/robots/{id}/operator']},
+ stock:{f:['F8 보관대 재고와 공정함별 받은 부품'],d:['item(stock)','station(received)'],r:['GET /api/items','GET /api/stations']},
+ history:{f:['F9 이력, 성공률, 실패 사유별 횟수'],d:['task','task_step(reason)'],r:['GET /api/tasks?from=&to=','GET /api/stats?date=']},
+ msgs:{f:['약속 문서 v0 형식을 실제 흐름으로 확인(P9, 시뮬레이터 초안의 출발점)'],d:['(저장한다면) message_log'],r:['WS /ws 또는 rosbridge: 연결 방법은 P4에서 정함']}
+};
+
+/* ---------- 가짜 상태 ---------- */
+const now=()=>new Date();
+const hhmm=d=>d.toTimeString().slice(0,8);
+let S;
+function fresh(){
+ S={seq:1,speed:1,memo:S?S.memo:false,
+  robots:[mkR('robot1','1호기','실물(손목 교체 전)',{x:40,y:176},7.6),mkR('robot2','2호기','실물(상태 미확인)',{x:260,y:176},7.9)],
+  tasks:[],alerts:[],log:[],stock:{red:3,blue:2,green:2},recv:{red:4,blue:3,green:2},
+  inject:{},history:seedHistory()};
+ ZONE.owner=null;
+}
+function mkR(id,name,kind,home,b){return{id,name,kind,home:{...home},pose:{...home},state:'idle',task:null,battery:b,batt:Array.from({length:30},(_,i)=>+(b+0.25-i*0.008).toFixed(2)),conn:true,stopped:false,pause:0,returning:false,carry:null,operator:null}}
+function seedHistory(){ // 오늘 앞서 끝난 가짜 작업 20건
+ const out=[],cs=['red','blue','green'],rs=['robot1','robot2'],fails={3:'grasp_fail',8:'not_found',12:'grasp_fail',15:'blocked',18:'cancelled'};
+ for(let i=0;i<20;i++){const c=cs[i%3],t=new Date();t.setHours(9,10+i*9,0);const f=fails[i];
+  out.push({id:'T-H'+String(i+1).padStart(2,'0'),item:c,station:c,robot:rs[i%2],status:f==='cancelled'?'취소':f?'실패':'완료',reason:f&&f!=='cancelled'?f:null,took:f?0:78+((i*37)%60),at:t});}
+ return out;
+}
+const R=id=>S.robots.find(r=>r.id===id), T=id=>S.tasks.find(t=>t.id===id);
+function send(dir,obj){S.log.unshift({at:now(),dir,obj});if(S.log.length>300)S.log.pop()}
+function alert(kind,level,robot,task,text){S.alerts.unshift({id:Date.now()+Math.random(),kind,level,robot,task,text,at:now(),ack:false})}
+
+/* ---------- 작업 만들기와 배정 ---------- */
+function makeTask(item,station,prio,pref){
+ const id='T-'+String(S.seq++).padStart(4,'0');
+ const steps=[["move('"+ITEMS[item].en+"')",'move',ITEMS[item].pos],["pick('"+ITEMS[item].en+"')",'pick'],["move('"+STATIONS[station].en+"')",'move',STATIONS[station].pos],["place('"+STATIONS[station].en+"')",'place']]
+  .map(([a,k,p],i)=>({n:i+1,action:a,kind:k,target:p,result:null,reason:null,retry:0,took:0}));
+ S.tasks.unshift({id,item,station,prio,pref,robot:null,status:'대기',steps,cur:0,t:0,created:now(),finished:null});
+}
+function assign(){
+ const wait=S.tasks.filter(t=>t.status==='대기').sort((a,b)=>b.prio-a.prio||a.created-b.created);
+ for(const t of wait){
+  const free=S.robots.filter(r=>!r.task&&r.conn&&!r.stopped&&r.battery>=7&&r.state!=='charging'&&(t.pref==='auto'||t.pref===r.id));
+  if(!free.length)continue;
+  const p=ITEMS[t.item].pos;free.sort((a,b)=>Math.hypot(a.pose.x-p.x,a.pose.y-p.y)-Math.hypot(b.pose.x-p.x,b.pose.y-p.y));
+  const r=free[0];r.task=t.id;r.returning=false;t.robot=r.id;t.status='배정됨';
+  send('관제→로봇',{task_id:t.id,robot_id:r.id,priority:t.prio,action:t.steps.map(s=>s.action),response:ITEMS[t.item].ko+'를 '+STATIONS[t.station].ko+'으로 옮깁니다',issued_at:now().toISOString()});
+ }
+}
+
+/* ---------- 한 칸 움직이기 (공용 구역 잠금 = 인터락 3장 1단계) ---------- */
+const inZ=p=>p.y>ZONE.y1&&p.y<ZONE.y2;
+function moveTo(r,tg,dt){
+ const dx=tg.x-r.pose.x,dy=tg.y-r.pose.y,d=Math.hypot(dx,dy),st=SPEED*dt;
+ const nx=d<=st?{...tg}:{x:r.pose.x+dx/d*st,y:r.pose.y+dy/d*st};
+ if(!inZ(r.pose)&&inZ(nx)){
+  if(ZONE.owner&&ZONE.owner!==r.id){
+   if(r.state!=='waiting'){r.state='waiting';send('로봇→관제',{robot_id:r.id,state:'waiting',task_id:r.task,zone:'zone_common',at:now().toISOString()});
+    alert('waiting','info',r.id,r.task,r.name+'가 공용 구역 앞에서 기다립니다 (사용 중: '+R(ZONE.owner).name+')');}
+   return 'wait';}
+  ZONE.owner=r.id;
+ }
+ if(inZ(r.pose)&&!inZ(nx)&&ZONE.owner===r.id)ZONE.owner=null;
+ r.pose=nx;r.state='moving';return d<=st?'arrived':'moving';
+}
+function stepResult(r,t,s,ok,reason){
+ s.result=ok?'ok':'fail';s.reason=ok?null:reason;
+ const m={task_id:t.id,robot_id:r.id,step:s.n,action:s.action,result:s.result};
+ if(!ok)m.reason=reason;if(s.retry)m.retry=s.retry;m.took_ms=Math.round(s.took*1000);
+ if(ok&&(s.kind==='pick'||s.kind==='place'))m.photo=t.id+'_'+s.n+'.jpg';
+ send('로봇→관제',m);
+}
+function endTask(r,t,res){
+ t.status=res==='done'?'완료':res==='cancelled'?'취소':'실패';t.finished=now();
+ send('로봇→관제',{task_id:t.id,robot_id:r.id,result:res,took_ms:Math.round((t.finished-t.created)*S.speed),finished_at:t.finished.toISOString()});
+ S.history.unshift({id:t.id,item:t.item,station:t.station,robot:r.id,status:t.status,reason:t.steps.find(s=>s.reason)?.reason||null,took:Math.round((t.finished-t.created)/1000*S.speed),at:t.finished});
+ r.task=null;r.carry=null;r.returning=true;
+}
+function tick(dt){
+ assign();
+ for(const r of S.robots){
+  r.battery=Math.max(6.5,r.battery-(r.state==='idle'?0.0004:0.0015)*dt);
+  if(r.state==='charging'){r.battery+=0.05*dt;if(r.battery>=7.8){r.state='idle';}continue}
+  if(!r.conn||r.stopped)continue;
+  if(r.pause>0){r.pause-=dt;continue}
+  const t=r.task&&T(r.task);
+  if(!t){
+   if(r.returning||r.lowbatt){const k=moveTo(r,r.home,dt);if(k==='arrived'){r.returning=false;if(r.lowbatt){r.lowbatt=false;r.state='charging'}else r.state='idle'}}
+   else if(r.state!=='waiting')r.state='idle';
+   continue}
+  if(t.status==='멈춤')continue;
+  t.status='진행 중';
+  const s=t.steps[t.cur];s.took+=dt;
+  if(s.kind==='move'){
+   if(s.took<=dt&&S.inject.obstacle===r.id){S.inject.obstacle=null;r.pause=2.5;r.pose.x+=14;alert('obstacle','warn',r.id,t.id,r.name+' 앞에 장애물: 옆으로 돌아가는 중');continue}
+   if(s.took<=dt&&S.inject.blocked===r.id){S.inject.blocked=null;stepResult(r,t,s,false,'blocked');alert('blocked','warn',r.id,t.id,r.name+': 길이 막혀 돌아가지 못함. 작업 실패');endTask(r,t,'failed');continue}
+   const k=moveTo(r,s.target,dt);
+   if(k==='arrived'){stepResult(r,t,s,true);t.cur++}
+  }else if(s.kind==='pick'){
+   r.state='picking';
+   if(s.took<=dt&&S.stock[t.item]<=0){stepResult(r,t,s,false,'not_found');alert('not_found','warn',r.id,t.id,ITEMS[t.item].ko+' 재고 없음. 다음 작업으로 넘어갑니다');endTask(r,t,'failed');continue}
+   if(S.inject.hand===r.id){S.inject.hand=null;r.pause=3;alert('hand_in','bad',r.id,t.id,r.name+' 작업 구역에 사람 손: 팔 정지, 치워지면 이어서');continue}
+   if(s.took>=3){
+    if(S.inject.grasp&&S.inject.grasp.r===r.id&&S.inject.grasp.n>0){
+     S.inject.grasp.n--;s.retry++;
+     if(s.retry>=3){stepResult(r,t,s,false,'grasp_fail');alert('grasp_fail','warn',r.id,t.id,r.name+' 집기 3번 실패. 작업 실패');endTask(r,t,'failed');continue}
+     send('로봇→관제',{task_id:t.id,robot_id:r.id,step:s.n,action:s.action,result:'fail',reason:'grasp_fail',retry:s.retry,took_ms:Math.round(s.took*1000)});
+     alert('grasp_fail','warn',r.id,t.id,r.name+' 집기 실패, 다시 집기 '+s.retry+'/3');s.took=0;continue}
+    S.stock[t.item]--;r.carry=t.item;stepResult(r,t,s,true);t.cur++}
+  }else{
+   r.state='placing';
+   if(S.inject.hand===r.id){S.inject.hand=null;r.pause=3;alert('hand_in','bad',r.id,t.id,r.name+' 작업 구역에 사람 손: 팔 정지, 치워지면 이어서');continue}
+   if(s.took>=3){S.recv[t.station]++;r.carry=null;stepResult(r,t,s,true);t.cur++}
+  }
+  if(t.cur>=t.steps.length)endTask(r,t,'done');
+ }
+}
+setInterval(()=>{if(document.hidden)return;tick(0.2*S.speed)},200);
+let sCount=0;setInterval(()=>{for(const r of S.robots){r.batt.push(+r.battery.toFixed(2));if(r.batt.length>60)r.batt.shift();
+ if(S.showStatus&&r.conn)send('로봇→관제',{robot_id:r.id,state:r.state,task_id:r.task,battery_v:+r.battery.toFixed(2),pose:{x:+(r.pose.x/100).toFixed(2),y:+(r.pose.y/100).toFixed(2)},at:now().toISOString()})}},1000);
+
+/* ---------- 명령 (E7) ---------- */
+function command(rid,cmd){
+ const r=R(rid),t=r.task&&T(r.task);send('관제→로봇',{robot_id:rid,command:cmd});
+ if(cmd==='stop'){r.stopped=true;if(t)t.status='멈춤'}
+ if(cmd==='resume'){r.stopped=false;if(t)t.status='진행 중'}
+ if(cmd==='cancel'&&t){r.stopped=false;endTask(r,t,'cancelled')}
+ if(cmd==='home'&&!t){r.returning=true}
+}
+/* ---------- 시연 도구: 돌발상황 만들기 ---------- */
+function inject(k,rid){
+ const r=R(rid);
+ if(k==='e4'){makeTask('red','red',2,'robot1');makeTask('green','green',2,'robot2');return}
+ if(k==='obstacle'||k==='blocked'||k==='hand')S.inject[k]=rid;
+ if(k==='grasp')S.inject.grasp={r:rid,n:2};
+ if(k==='grasp3')S.inject.grasp={r:rid,n:3};
+ if(k==='nostock')S.stock.red=0;
+ if(k==='battery'){r.battery=6.9;const t=r.task&&T(r.task);
+  send('로봇→관제',{robot_id:rid,state:'error',reason:'low_battery',battery_v:6.9});
+  alert('low_battery','bad',rid,r.task,r.name+' 배터리 6.9 V: 새 집기를 하지 않고 대기 자리로. 작업은 다른 로봇에 다시 배정');
+  if(t&&!r.carry){t.status='대기';t.robot=null;t.cur=0;t.steps.forEach(s=>{s.result=null;s.took=0;s.retry=0});t.pref='auto';r.task=null}
+  r.lowbatt=true}
+ if(k==='offline'){r.conn=false;alert('offline','bad',rid,r.task,r.name+' 관제 연결 끊김: 로봇이 스스로 멈춤');setTimeout(()=>{r.conn=true;alert('offline','info',rid,r.task,r.name+' 다시 연결됨')},5000)}
+}
+
+/* ---------- 그리기 ---------- */
+const $=s=>document.querySelector(s);
+const pill=(cls,txt)=>`<span class="pill ${cls}">${txt}</span>`;
+const rState=r=>r.conn?(r.stopped?'멈춤(관제)':ST[r.state]):ST.offline;
+const rCls=r=>r.conn?(r.stopped?'s-waiting':'s-'+r.state):'s-offline';
+const bCol=v=>v<7?'var(--bad)':v<7.3?'var(--warn)':'var(--ok)';
+function mapSvg(){
+ const st=Object.entries(STATIONS).map(([k,s])=>`<rect x="${s.pos.x-26}" y="${s.pos.y-16}" width="52" height="30" rx="4" fill="${ITEMS[k].c}" opacity=".9"/><text x="${s.pos.x}" y="${s.pos.y+4}" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">${s.ko}</text><text x="${s.pos.x}" y="${s.pos.y+24}" text-anchor="middle" font-size="7" fill="currentColor">받음 ${S.recv[k]}</text>`).join('');
+ const it=Object.entries(ITEMS).map(([k,s])=>`<rect x="${s.pos.x-9}" y="${s.pos.y-9}" width="18" height="18" rx="2" fill="${S.stock[k]?s.c:'none'}" stroke="${s.c}" stroke-dasharray="${S.stock[k]?0:3}"/><text x="${s.pos.x}" y="${s.pos.y+20}" text-anchor="middle" font-size="7" fill="currentColor">${s.ko} ${S.stock[k]}</text>`).join('');
+ const rb=S.robots.map(r=>{const c=r.conn?(r.state==='waiting'?'#7c4dff':r.state==='idle'?'#8d9893':'#00a86b'):'#8d9893';
+  return `<g class="${r.state==='waiting'?'pulse':''}"><circle cx="${r.pose.x}" cy="${r.pose.y}" r="9" fill="${c}" stroke="#fff" stroke-width="2"/>${r.carry?`<rect x="${r.pose.x-4}" y="${r.pose.y-4}" width="8" height="8" fill="${ITEMS[r.carry].c}" stroke="#fff"/>`:''}<text x="${r.pose.x}" y="${r.pose.y-13}" text-anchor="middle" font-size="8" font-weight="800" fill="currentColor">${r.name}</text></g>`}).join('');
+ const hm=S.robots.map(r=>`<rect x="${r.home.x-14}" y="${r.home.y-10}" width="28" height="20" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2"/><text x="${r.home.x}" y="${r.home.y+17}" text-anchor="middle" font-size="6" fill="currentColor" opacity=".6">${r.name} 대기 자리</text>`).join('');
+ return `<svg viewBox="0 0 300 200" role="img" aria-label="작업장 지도"><rect x="0" y="${ZONE.y1}" width="300" height="${ZONE.y2-ZONE.y1}" fill="${ZONE.owner?'#7c4dff':'#00a86b'}" opacity=".10"/><line x1="0" x2="300" y1="${ZONE.y1}" y2="${ZONE.y1}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4"/><line x1="0" x2="300" y1="${ZONE.y2}" y2="${ZONE.y2}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4"/><text x="6" y="${ZONE.y1+12}" font-size="8" fill="currentColor" opacity=".75">공용 구역 · ${ZONE.owner?'사용 중: '+R(ZONE.owner).name:'비어 있음'}</text><text x="6" y="140" font-size="7" fill="currentColor" opacity=".6">자재 보관대</text>${st}${it}${hm}${rb}</svg>`;
+}
+function robotCards(){return S.robots.map(r=>{const t=r.task&&T(r.task);return `<div class="rc ${r.conn?'':'off'}"><div class="top"><a href="#robot-${r.id}">${r.name}</a>${pill(rCls(r),rState(r))}</div>
+ <div class="sub">${r.kind}</div><div style="margin-top:6px">작업: ${t?`<a href="#task-${t.id}">${t.id}</a> · ${ITEMS[t.item].ko} → ${STATIONS[t.station].ko} (${Math.min(t.cur+1,4)}/4단계)`:'없음'}</div>
+ <div class="row" style="justify-content:space-between;margin-top:6px"><span class="sub">배터리</span><b style="color:${bCol(r.battery)}">${r.battery.toFixed(2)} V</b></div><div class="meter"><i style="width:${Math.max(0,Math.min(100,(r.battery-6.4)/(8.4-6.4)*100))}%;background:${bCol(r.battery)}"></i></div>
+ <div class="row" style="margin-top:8px">${r.stopped?`<button class="sm" data-cmd="resume" data-r="${r.id}">이어서</button>`:`<button class="sm bad" data-cmd="stop" data-r="${r.id}">멈춤</button>`}${t?`<button class="sm" data-cmd="cancel" data-r="${r.id}">작업 취소</button>`:''}</div></div>`}).join('')}
+function taskRows(list){return list.length?`<table class="stack"><thead><tr><th>작업</th><th>내용</th><th>로봇</th><th>상태</th><th>급한 정도</th><th>만든 시각</th></tr></thead><tbody>${list.map(t=>`<tr><td><a href="#task-${t.id}">${t.id}</a></td><td>${ITEMS[t.item].ko} → ${STATIONS[t.station].ko}</td><td>${t.robot?R(t.robot).name:'—'}</td><td>${pill(TS[t.status],t.status)}</td><td>${'●'.repeat(t.prio)}</td><td>${hhmm(t.created)}</td></tr>`).join('')}</tbody></table>`:'<p class="sub">아직 없습니다. 작업 지시 화면이나 아래 시연 도구로 만들어 보세요.</p>'}
+function alertList(n){const a=S.alerts.slice(0,n);return a.length?a.map(x=>`<div class="alert ${x.ack?'ack':''}"><span class="dot" style="background:${x.level==='bad'?'var(--bad)':x.level==='warn'?'var(--warn)':'var(--wait)'}"></span><div style="flex:1"><div>${x.text}</div><div class="sub">${hhmm(x.at)} · ${REASON[x.kind]||x.kind}${x.task?` · <a href="#task-${x.task}">${x.task}</a>`:''}</div></div>${x.ack?'':`<button class="sm" data-ack="${x.id}">확인</button>`}</div>`).join(''):'<p class="sub">알림이 없습니다.</p>'}
+function logHtml(list){return list.map(l=>`<div><span class="${l.dir==='관제→로봇'?'d':'u'}">${hhmm(l.at)} ${l.dir}</span> ${JSON.stringify(l.obj)}</div>`).join('')||'아직 주고받은 메시지가 없습니다.'}
+function spark(v){const mn=6.6,mx=8.2,w=300,h=60;return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:60px"><line x1="0" x2="${w}" y1="${h-(7-mn)/(mx-mn)*h}" y2="${h-(7-mn)/(mx-mn)*h}" stroke="var(--bad)" stroke-dasharray="3"/><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${v.map((x,i)=>`${i/(v.length-1)*w},${h-(x-mn)/(mx-mn)*h}`).join(' ')}"/></svg><div class="sub">빨간 점선 7.0 V: 이보다 낮으면 팔 시험·집기를 하지 않음</div>`}
+const photo=c=>`<svg class="photo" viewBox="0 0 120 80"><rect width="120" height="80" fill="var(--soft)"/><rect x="45" y="28" width="30" height="26" fill="${c}"/><rect x="38" y="18" width="44" height="8" fill="#8d9893"/><text x="60" y="72" font-size="8" text-anchor="middle" fill="currentColor">확인 사진 자리</text></svg>`;
+
+/* 화면별 틀(한 번 그림)과 살아 있는 칸(0.5초마다 바뀐 것만 다시 그림) */
+const VIEWS={
+ dash:()=>`<h1>로봇 두 대, 지금 상태</h1>
+  <div class="grid g4" id="lv-kpi"></div>
+  <div class="grid g2" style="margin-top:12px"><div class="card"><h3>작업장 지도</h3><div class="fig" id="lv-map"></div><p class="sub">지도 크기 약 3 m × 2 m(예시). 보라색 띠가 차 있으면 공용 구역을 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다.</p></div>
+  <div class="card"><h3>로봇</h3><div class="robots" id="lv-robots"></div></div></div>
+  <div class="grid g2" style="margin-top:12px"><div class="card"><h3>진행 중이거나 기다리는 작업</h3><div id="lv-active"></div></div><div class="card"><h3>알림</h3><div id="lv-alerts"></div></div></div>
+  ${toolsHtml()}`,
+ order:()=>`<h1>작업 지시</h1><div class="grid g2"><form class="card" id="of">
+  <label class="f">옮길 부품</label><div class="chips" id="oi">${Object.entries(ITEMS).map(([k,s],i)=>`<label class="chip ${i?'':'on'}"><input type="radio" name="item" value="${k}" ${i?'':'checked'} hidden><i style="background:${s.c}"></i>${s.ko}</label>`).join('')}</div>
+  <label class="f" for="os">받을 공정함</label><select id="os">${Object.entries(STATIONS).map(([k,s])=>`<option value="${k}">${s.ko} (${s.en})</option>`).join('')}</select>
+  <label class="f" for="oc">개수</label><select id="oc"><option>1</option><option>2</option><option>3</option></select> <span class="sub">2개 이상이면 한 개짜리 작업으로 나눠 두 로봇에 나눠 줄 수 있습니다</span>
+  <label class="f" for="op">급한 정도</label><select id="op"><option value="1">보통</option><option value="2">급함</option><option value="3">아주 급함</option></select>
+  <label class="f" for="or">맡길 로봇</label><select id="or"><option value="auto">관제가 고름 (쉬는 로봇 중 가까운 쪽)</option>${S.robots.map(r=>`<option value="${r.id}">${r.name}</option>`).join('')}</select>
+  <div class="row" style="margin-top:18px"><button class="pri" type="submit">지시하기</button><span class="sub" id="omsg"></span></div></form>
+  <div class="card"><h3>로봇에게 갈 메시지 (약속 v0 형식)</h3><div class="log" id="opre" style="max-height:none"></div><p class="sub">action, response는 수업 예제 형식 그대로입니다. task_id, robot_id, priority는 관제가 붙입니다(priority는 약속 문서에 더하자는 제안).</p><h3 style="margin-top:14px">보관대 재고</h3><div id="lv-stockmini"></div></div></div>`,
+ tasks:()=>`<h1>작업 목록</h1><div class="card"><div class="row" style="margin-bottom:8px"><label for="tf">상태</label><select id="tf"><option value="">전체</option>${Object.keys(TS).map(s=>`<option>${s}</option>`).join('')}</select></div><div id="lv-tasks"></div></div>`,
+ stock:()=>`<h1>자재 현황</h1><div class="grid g2"><div class="card"><h3>자재 보관대 재고</h3><div id="lv-stock"></div><div class="row" style="margin-top:10px"><button class="sm" id="refill">재고 채우기 (목업)</button></div></div><div class="card"><h3>공정함별 받은 부품 (오늘)</h3><div id="lv-recv"></div></div></div>`,
+ history:()=>`<h1>오늘의 이력과 성공률</h1><div class="grid g4" id="lv-hkpi"></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>끝난 작업</h3><div class="scroll" id="lv-hist"></div></div><div class="card"><h3>실패 사유별 횟수</h3><div id="lv-reason"></div><h3 style="margin-top:16px">로봇별 처리</h3><div id="lv-perrobot"></div></div></div><p class="sub">앞선 20건은 화면을 보여 주려고 만든 가짜 기록입니다.</p>`,
+ msgs:()=>`<h1>관제와 로봇이 주고받은 메시지</h1><div class="card"><div class="row" style="margin-bottom:8px"><label><input type="checkbox" id="ss" ${S.showStatus?'checked':''} style="min-height:auto"> 1초마다 오는 상태 메시지도 보기</label></div><div class="log" id="lv-log"></div><p class="sub">분홍: 관제 → 로봇, 초록: 로봇 → 관제. 형식은 docs/관제-로봇-약속.md 초안 v0에 zone, photo, priority, wait를 더해 본 것입니다. 시뮬레이터 초안은 이 메시지를 그대로 주고받게 만들 계획입니다.</p></div>`,
+ task:id=>{const t=T(id)||S.history.find(h=>h.id===id);if(!t)return '<h1>작업을 찾지 못했습니다</h1>';if(!t.steps)return `<h1>${t.id}</h1><p>앞서 끝난 가짜 기록이라 단계 정보가 없습니다. 결과: ${t.status}${t.reason?' ('+REASON[t.reason]+')':''}</p>`;
+  return `<h1>${t.id} · ${ITEMS[t.item].ko} → ${STATIONS[t.station].ko}</h1><div class="grid g2"><div class="card"><h3>단계별 결과</h3><div id="lv-steps"></div></div><div class="card"><h3>작업 정보</h3><div id="lv-tinfo"></div><h3 style="margin-top:14px">로봇에게 보낸 지시</h3><div class="log" id="lv-torder" style="max-height:none"></div></div></div>`},
+ robot:id=>{const r=R(id);if(!r)return '<h1>로봇을 찾지 못했습니다</h1>';return `<h1>${r.name} 자세히</h1><div class="grid g2"><div class="card"><div id="lv-rinfo"></div><h3 style="margin-top:14px">배터리 변화 (최근 1분)</h3><div id="lv-batt"></div></div><div class="card"><h3>조작하는 사람 (한 번에 한 명)</h3><div id="lv-oper"></div><h3 style="margin-top:14px">이 로봇과 주고받은 최근 메시지</h3><div class="log" id="lv-rlog"></div></div></div>`}
+};
+/* ---------- 로봇 제어 탭 (초안: 명령은 미리 보기만, 실제로 보내지 않음) ---------- */
+const JOINTS=[[1,'1번 몸통 회전'],[2,'2번 어깨'],[3,'3번 팔꿈치'],[4,'4번 손목'],[5,'5번 손목 돌림'],[10,'그리퍼']];
+const C={robot:'robot1',ws:{},state:{robot1:'끊김',robot2:'끊김'},estop:false,cal:{robot1:false,robot2:false},lin:0.2,ang:0.8,j:{},out:[]};
+JOINTS.forEach(([n])=>C.j[n]=500);
+function cOut(kind,obj,ok,why){C.out.unshift({at:now(),kind,obj,ok,why});if(C.out.length>60)C.out.pop()}
+function cSend(kind,obj){
+ if(C.estop)return cOut(kind,obj,false,'비상 정지 중이라 거부');
+ const st=C.state[C.robot];cOut(kind,obj,true,st==='연결됨'?'연결됨: 초안이라 실제로 보내지 않음':'연결 안 됨: 미리 보기만');
+}
+function drive(dir){
+ const v={up:[C.lin,0],down:[-C.lin,0],left:[0,C.ang],right:[0,-C.ang],stop:[0,0]}[dir];
+ cSend('주행',{robot_id:C.robot,linear_x:+Math.min(0.5,Math.max(-0.5,v[0])).toFixed(2),angular_z:+Math.min(2,Math.max(-2,v[1])).toFixed(2)});
+}
+function connect(){
+ const id=C.robot,u=($('#cu')||{}).value||'';
+ if(C.ws[id]){try{C.ws[id].close()}catch(e){}C.ws[id]=null;C.state[id]='끊김';return}
+ if(!/^wss?:\/\//.test(u)){C.state[id]='주소는 ws:// 로 시작해야 합니다';return}
+ C.state[id]='연결 중';
+ try{const w=new WebSocket(u);C.ws[id]=w;
+  w.onopen=()=>{C.state[id]='연결됨';live()};
+  w.onerror=()=>{C.state[id]='연결 실패';live()};
+  w.onclose=()=>{if(C.state[id]==='연결됨'){C.state[id]='끊김';if(!C.estop){C.estop=true;cOut('인터락',{robot_id:id},true,'연결 끊김: 비상 정지로 바꿈')}}C.ws[id]=null;live()};
+ }catch(e){C.state[id]='연결 실패 (이 페이지에서는 막혀 있을 수 있음)'}
+}
+VIEWS.control=()=>{const r=R(C.robot);return `<h1>로봇 제어 (초안)</h1>
+ <div class="card" style="border:2px solid var(--pink)"><b>방향 초안입니다.</b> 팀장 패널과 부팀장 팀 패널의 장점을 합쳐 이 탭에 넣을 자리입니다. 지금은 버튼을 눌러도 <b>로봇에 명령을 보내지 않고</b> 보낼 내용만 미리 보여 줍니다. 로봇에 명령하기 전에는 docs/로봇-안전.md를 먼저 읽습니다.</div>
+ <div class="row" style="margin:12px 0">${S.robots.map(x=>`<button class="${x.id===C.robot?'pri':''}" data-crob="${x.id}">${x.name}</button>`).join('')}<span class="sub">로봇은 한 번에 한 사람만 조작합니다(로봇 상세의 조작자 칸)</span></div>
+ <div class="grid g2"><div class="grid">
+  <div class="card"><h3>${r.name} 연결</h3><label class="f" for="cu">로봇 웹소켓 주소 (rosbridge)</label><div class="row"><input id="cu" type="url" placeholder="ws://로봇주소:9090" autocomplete="off" style="flex:1"><button id="cconn">${C.ws[C.robot]?'끊기':'연결'}</button></div>
+   <p class="sub">주소는 이 화면에만 잠깐 두고 저장하지 않습니다. 저장소와 문서에도 적지 않습니다. 연결이 끊기면 비상 정지로 바뀝니다.</p><div id="lv-cstate"></div></div>
+  <div class="card"><button id="estop" style="width:100%;min-height:64px;font-size:20px;font-weight:800;background:var(--bad);border-color:var(--bad);color:#fff">비상 정지 (스페이스)</button><div class="row" style="margin-top:8px"><button class="sm" id="estopOff">비상 정지 풀기</button><span id="lv-estop"></span></div></div>
+  <div class="card"><h3>주행</h3><div style="display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center">
+   <span></span><button data-drv="up">↑</button><span></span><button data-drv="left">←</button><button data-drv="stop">■</button><button data-drv="right">→</button><span></span><button data-drv="down">↓</button><span></span></div>
+   <label class="f" for="clin">직진 속도 <b id="lv-lin"></b> (한도 0.5 m/s)</label><input id="clin" type="range" min="0.05" max="0.5" step="0.05" value="${C.lin}" style="width:100%">
+   <label class="f" for="cang">회전 속도 <b id="lv-ang"></b> (한도 2.0 rad/s)</label><input id="cang" type="range" min="0.1" max="2" step="0.1" value="${C.ang}" style="width:100%">
+   <p class="sub">앞 장애물 정지(라이다 0.3 m)는 로봇 쪽에서 막습니다. 키보드 화살표로도 됩니다.</p></div>
+ </div><div class="grid">
+  <div class="card"><h3>상태</h3><div id="lv-cinfo"></div><div class="fig" style="aspect-ratio:4/3;margin-top:8px;display:grid;place-items:center"><span class="sub">카메라 화면 자리 (연결 후)</span></div></div>
+  <div class="card"><h3>팔</h3><div class="row"><button class="sm" id="ccal">팔 위치 맞추기</button><button class="sm" data-arm="home">홈 자세</button><span id="lv-cal"></span></div><div id="lv-joints"></div><h3 style="margin-top:14px">집기·놓기 (패널)</h3><div class="row"><button class="sm" data-arm="pick">집기</button><button class="sm" data-arm="place">놓기</button><button class="sm" data-arm="ai">AI 팔 동작 (예: 수업 예제)</button></div><p class="sub">배터리 7.6 V 아래에서는 패널 집기·놓기를 막습니다. 게임패드 오른쪽 스틱, 홈 자세, AI 팔 동작 모두 손목 4번 값은 빼고 보냅니다.</p></div>
+ </div></div>
+ <div class="card" style="margin-top:12px"><h3>보낼 명령 미리 보기 (실제로 보내지 않음)</h3><div class="log" id="lv-cout"></div></div>
+ <div class="card" style="margin-top:12px"><h3>두 패널 합치기 자리</h3><div class="scroll"><table class="stack"><thead><tr><th>기능</th><th>팀장 패널 (1호기)</th><th>부팀장 팀 패널</th><th>새 패널 초안</th></tr></thead><tbody>${[
+  ['비상 정지 (키, 패드, 버튼)','있음','아직 받지 못함','버튼, 스페이스 키'],['속도 한도','있음 (0.5 m/s, 2.0 rad/s)','아직 받지 못함','슬라이더 한도로 넣음'],['관절 한도','있음','아직 받지 못함','자리만 (실제 값 확인 필요)'],['팔 맞춤 전 차단','있음','아직 받지 못함','넣음'],['손목(4번) 읽기만','있음 (집기 코드)','아직 받지 못함','넣음: 오른쪽 스틱, 홈, AI 팔 동작도 4번 제외'],['패널 집기·놓기 전압','7.6 V 미만이면 막음','아직 받지 못함','넣음'],['연결 끊김 시 정지','있음 (2.5초)','아직 받지 못함','끊기면 비상 정지로'],['게임패드','있음','아직 받지 못함','아직 없음'],['카메라 보기','확인하지 못함','아직 받지 못함','자리만'],['라이다·지도 보기','확인하지 못함','아직 받지 못함','아직 없음']
+ ].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sub">팀장 패널 칸은 docs/인터락.md에 적힌 내용입니다. 패널 코드를 직접 보지는 않았습니다. 부팀장 팀 패널을 받으면 이 표를 채우고 장점을 골라 합칩니다.</p></div>`};
+VIEWS.sim=()=>`<h1>시뮬레이터 (준비 중)</h1><div class="card"><p><b>아직 만들지 않았습니다.</b> 시나리오와 이 관제 목업의 방향이 정해지면, 관제와 같은 메시지(docs/관제-로봇-약속.md)를 주고받는 가짜 로봇 두 대를 만들 계획입니다. 그때 이 탭에서 바로 열 수 있게 연결합니다.</p>
+ <table><tbody><tr><td>정할 것</td><td>웹 안에서 도는 가짜 로봇으로 할지, ROS 2 파이썬 노드로 할지</td></tr><tr><td>쓸 데이터</td><td>이 목업과 같은 부품·공정함·공용 구역·로봇 두 대</td></tr><tr><td>참고</td><td><a href="https://magnetgit.github.io/landerpi-sim/">이전 개인 작업의 3D 시뮬레이터</a> (집기·놓기 순서 연습용, 팀 시뮬레이터와는 별개)</td></tr></tbody></table></div>`;
+MEMO.control={f:['로봇 직접 조작(주행, 팔, 비상 정지)','F11 한 번에 한 사람만 조작','인터락: 속도·관절 한도, 팔 맞춤 전 차단, 손목 읽기만, 끊기면 정지'],d:['robot.operator','(주소는 저장하지 않음)','조작 기록을 남긴다면 control_log'],r:['rosbridge 웹소켓 (로봇마다 주소 입력)','연결 방법은 P4에서 정함']};
+MEMO.sim={f:['시뮬레이터로 넘어가는 자리'],d:['목업과 같은 데이터'],r:['관제와 같은 약속 형식']};
+PAGES.push(['control','로봇 제어'],['sim','시뮬레이터']);
+function liveControl(set){
+ const id=C.robot,st=C.state[id],r=R(id);
+ const cb=$('#cconn');if(cb)cb.textContent=C.ws[id]?'끊기':'연결';
+ set('lv-cstate',`<p>상태: ${pill(st==='연결됨'?'s-ok':/실패|시작/.test(st)?'s-fail':'s-idle',st)}</p>`);
+ set('lv-estop',C.estop?pill('s-fail','비상 정지 중: 모든 명령 거부'):pill('s-ok','정상'));
+ set('lv-lin',C.lin.toFixed(2)+' m/s');set('lv-ang',C.ang.toFixed(1)+' rad/s');
+ set('lv-cinfo',`<table><tbody><tr><td>배터리</td><td style="color:${bCol(r.battery)}">${r.battery.toFixed(2)} V (목업 값)</td></tr><tr><td>팔 시험 가능</td><td>${r.battery>=7?'예 (7.0 V 이상)':'아니오 (7.0 V 미만)'}</td></tr><tr><td>패널 집기·놓기</td><td>${r.battery>=7.6?'가능 (7.6 V 이상)':'막힘 (7.6 V 미만)'}</td></tr><tr><td>앞 장애물 거리</td><td>— (연결 후)</td></tr></tbody></table>`);
+ set('lv-cal',C.cal[id]?pill('s-ok','맞춤 끝'):pill('s-idle','맞추기 전: 관절 조작 막힘'));
+ const lock=!C.cal[id]||C.estop||r.battery<7;
+ set('lv-joints',JOINTS.map(([n,l])=>n===4?`<div class="row" style="justify-content:space-between;margin:8px 0"><span>${l}</span><span class="pill s-waiting">읽기만 · 값 ${C.j[4]} · 명령 안 보냄</span></div>`:`<label class="f" style="margin:8px 0 2px">${l} <span class="sub">${C.j[n]}</span></label><input type="range" min="100" max="900" value="${C.j[n]}" data-joint="${n}" ${lock?'disabled':''} style="width:100%">`).join('')+'<p class="sub">관절 한도 100~900은 자리 값입니다. 실제 한도는 로봇에서 확인해야 합니다. 배터리 7.0 V 미만이면 팔 조작을 막습니다.</p>');
+ set('lv-cout',C.out.map(o=>`<div><span class="${o.ok?'u':'d'}">${hhmm(o.at)} ${o.kind} · ${o.why}</span> ${JSON.stringify(o.obj)}</div>`).join('')||'아직 누른 것이 없습니다.');
+}
+
+function toolsHtml(){const rs=S.robots.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');return `<div class="card tools" style="margin-top:12px"><h3>시연 도구 (목업 전용, 실제 관제에는 없음)</h3><p class="sub" style="margin-top:-4px">시나리오 6장의 돌발상황을 일부러 만들어 화면이 어떻게 바뀌는지 봅니다.</p>
+ <div class="row"><label for="tr">대상 로봇</label><select id="tr">${rs}</select><label for="sp">빠르기</label><select id="sp"><option value="1">1배</option><option value="2">2배</option><option value="4">4배</option></select></div>
+ <div class="row" style="margin-top:8px"><button class="sm pri" data-inj="e4">E4 두 대가 동시에 (공용 구역 기다림)</button><button class="sm" data-inj="obstacle">E1 장애물(돌아감)</button><button class="sm" data-inj="blocked">E1 길 막힘</button><button class="sm" data-inj="grasp">E2 집기 2번 실패</button><button class="sm" data-inj="grasp3">E2 집기 3번 실패</button><button class="sm" data-inj="nostock">E3 빨강 재고 없앰</button><button class="sm" data-inj="hand">E5 사람 손</button><button class="sm" data-inj="battery">E6 배터리 부족</button><button class="sm" data-inj="offline">E8 연결 끊김 5초</button><button class="sm" id="reset">처음부터</button></div></div>`}
+
+function live(){
+ const set=(id,html)=>{const e=document.getElementById(id);if(e&&e.__h!==html){e.innerHTML=html;e.__h=html}};
+ const done=S.history.filter(h=>h.status==='완료'),fin=S.history.filter(h=>h.status!=='취소');
+ const rate=fin.length?Math.round(done.length/fin.length*100):0, avg=done.length?Math.round(done.reduce((a,b)=>a+b.took,0)/done.length):0;
+ const kpi=(l,v,s)=>`<div class="card"><div class="sub">${l}</div><div class="big">${v}</div><div class="sub">${s}</div></div>`;
+ set('bellN',String(S.alerts.filter(a=>!a.ack).length));
+ set('lv-kpi',kpi('오늘 끝낸 작업',done.length+'건','완료 기준')+kpi('성공률',rate+'%','취소 제외, 가짜 기록 포함')+kpi('진행·대기',S.tasks.filter(t=>['대기','배정됨','진행 중','멈춤'].includes(t.status)).length+'건','지금')+kpi('평균 걸린 시간',avg+'초','완료 작업'));
+ set('lv-map',mapSvg());set('lv-robots',robotCards());
+ set('lv-active',taskRows(S.tasks.filter(t=>['대기','배정됨','진행 중','멈춤'].includes(t.status))));
+ set('lv-alerts',alertList(8));
+ const tf=$('#tf');set('lv-tasks',taskRows(S.tasks.filter(t=>!tf||!tf.value||t.status===tf.value)));
+ const stockT=`<table><thead><tr><th>부품</th><th class="n">남은 개수</th></tr></thead><tbody>${Object.entries(ITEMS).map(([k,s])=>`<tr><td><i style="display:inline-block;width:10px;height:10px;background:${s.c}"></i> ${s.ko}</td><td class="n" style="color:${S.stock[k]?'inherit':'var(--bad)'}">${S.stock[k]}${S.stock[k]?'':' (없음)'}</td></tr>`).join('')}</tbody></table>`;
+ set('lv-stock',stockT);set('lv-stockmini',stockT);
+ set('lv-recv',Object.entries(STATIONS).map(([k,s])=>`<div class="bar"><span>${s.ko}</span><div class="meter"><i style="width:${S.recv[k]*8}%;background:${ITEMS[k].c}"></i></div><b class="n">${S.recv[k]}</b></div>`).join(''));
+ set('lv-hkpi',kpi('끝난 작업',S.history.length+'건','취소 포함')+kpi('성공률',rate+'%','취소 제외')+kpi('평균 걸린 시간',avg+'초','완료 작업')+kpi('실패',S.history.filter(h=>h.status==='실패').length+'건','아래 사유 표'));
+ set('lv-hist',`<table class="stack"><thead><tr><th>작업</th><th>내용</th><th>로봇</th><th>결과</th><th class="n">걸린 시간</th><th>끝난 시각</th></tr></thead><tbody>${S.history.map(h=>`<tr><td><a href="#task-${h.id}">${h.id}</a></td><td>${ITEMS[h.item].ko} → ${STATIONS[h.station].ko}</td><td>${R(h.robot).name}</td><td>${pill(TS[h.status],h.status)}${h.reason?' '+REASON[h.reason]:''}</td><td class="n">${h.took?h.took+'초':'—'}</td><td>${hhmm(h.at)}</td></tr>`).join('')}</tbody></table>`);
+ const rc={};S.history.forEach(h=>{if(h.reason)rc[h.reason]=(rc[h.reason]||0)+1});const mx=Math.max(1,...Object.values(rc));
+ set('lv-reason',Object.keys(rc).length?Object.entries(rc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${REASON[k]}</span><div class="meter"><i style="width:${v/mx*100}%;background:var(--bad)"></i></div><b class="n">${v}</b></div>`).join(''):'<p class="sub">실패가 없습니다.</p>');
+ set('lv-perrobot',`<table><thead><tr><th>로봇</th><th class="n">완료</th><th class="n">실패</th></tr></thead><tbody>${S.robots.map(r=>`<tr><td>${r.name}</td><td class="n">${S.history.filter(h=>h.robot===r.id&&h.status==='완료').length}</td><td class="n">${S.history.filter(h=>h.robot===r.id&&h.status==='실패').length}</td></tr>`).join('')}</tbody></table>`);
+ set('lv-log',logHtml(S.log));
+ liveControl(set);
+ const [pg,arg]=route();
+ if(pg==='order'){const f=orderVals();set('opre',JSON.stringify({task_id:'T-'+String(S.seq).padStart(4,'0'),robot_id:f.r==='auto'?'(관제가 고름)':f.r,priority:+f.p,action:[`move('${ITEMS[f.i].en}')`,`pick('${ITEMS[f.i].en}')`,`move('${STATIONS[f.s].en}')`,`place('${STATIONS[f.s].en}')`],response:ITEMS[f.i].ko+'를 '+STATIONS[f.s].ko+'으로 옮깁니다'},null,1))}
+ if(pg==='task'){const t=T(arg);if(t&&t.steps){
+  set('lv-steps',`<table class="stack"><thead><tr><th>단계</th><th>동작</th><th>결과</th><th class="n">다시</th><th class="n">걸린 시간</th><th>사진</th></tr></thead><tbody>${t.steps.map((s,i)=>`<tr><td>${s.n}</td><td><code>${s.action}</code></td><td>${s.result?pill(s.result==='ok'?'s-ok':'s-fail',s.result==='ok'?'성공':'실패 · '+REASON[s.reason]):i===t.cur&&t.status==='진행 중'?pill('s-moving','하는 중'):'—'}</td><td class="n">${s.retry||''}</td><td class="n">${s.took?s.took.toFixed(1)+'초':''}</td><td>${s.result==='ok'&&s.kind!=='move'?photo(ITEMS[t.item].c):''}</td></tr>`).join('')}</tbody></table><p class="sub">로봇이 성공이라고 보고해도 사진으로 다시 확인합니다(로봇 안전 규칙). 사진은 목업에서는 그림으로 대신합니다.</p>`);
+  set('lv-tinfo',`<p>상태 ${pill(TS[t.status],t.status)} · 로봇 ${t.robot?`<a href="#robot-${t.robot}">${R(t.robot).name}</a>`:'아직 없음'} · 급한 정도 ${'●'.repeat(t.prio)}</p><p class="sub">만든 시각 ${hhmm(t.created)}${t.finished?' · 끝난 시각 '+hhmm(t.finished):''}</p>${t.robot&&['진행 중','멈춤','배정됨'].includes(t.status)?`<div class="row">${t.status==='멈춤'?`<button class="sm" data-cmd="resume" data-r="${t.robot}">이어서</button>`:`<button class="sm bad" data-cmd="stop" data-r="${t.robot}">멈춤</button>`}<button class="sm" data-cmd="cancel" data-r="${t.robot}">취소</button></div>`:''}`);
+  const o=S.log.find(l=>l.obj.task_id===t.id&&l.obj.action&&Array.isArray(l.obj.action));set('lv-torder',o?JSON.stringify(o.obj,null,1):'아직 보내지 않았습니다(대기 중).');}}
+ if(pg==='robot'){const r=R(arg);if(r){
+  set('lv-rinfo',`<p>${pill(rCls(r),rState(r))} <span class="sub">${r.kind}</span></p><table><tbody><tr><td>지금 작업</td><td>${r.task?`<a href="#task-${r.task}">${r.task}</a>`:'없음'}</td></tr><tr><td>배터리</td><td style="color:${bCol(r.battery)}">${r.battery.toFixed(2)} V</td></tr><tr><td>위치(m)</td><td>x ${(r.pose.x/100).toFixed(2)}, y ${(r.pose.y/100).toFixed(2)}</td></tr><tr><td>관제 연결</td><td>${r.conn?'연결됨':'끊김'}</td></tr></tbody></table>${r.id==='robot1'?'<p class="sub">실물 1호기는 손목 부품을 바꾸기 전까지 집기·놓기를 하지 않습니다. 목업에서는 바꾼 뒤를 가정해 그렸습니다.</p>':''}<div class="row">${r.stopped?`<button class="sm" data-cmd="resume" data-r="${r.id}">이어서</button>`:`<button class="sm bad" data-cmd="stop" data-r="${r.id}">멈춤</button>`}<button class="sm" data-cmd="home" data-r="${r.id}">대기 자리로</button></div>`);
+  set('lv-batt',spark(r.batt));
+  set('lv-oper',r.operator?`<p>지금 <b>${r.operator}</b>가 조작 중입니다. 다른 사람의 직접 명령은 거부됩니다.</p><button class="sm" data-op="" data-r="${r.id}">조작 끝내기</button>`:`<p class="sub">지금 직접 조작하는 사람이 없습니다. 작업 지시는 관제가 보냅니다.</p><button class="sm pri" data-op="운영자 A" data-r="${r.id}">내가 조작 시작 (목업: 운영자 A)</button>`);
+  set('lv-rlog',logHtml(S.log.filter(l=>l.obj.robot_id===r.id).slice(0,40)));}}
+}
+function orderVals(){return{i:(document.querySelector('input[name=item]:checked')||{}).value||'red',s:($('#os')||{}).value||'red',c:+(($('#oc')||{}).value||1),p:($('#op')||{}).value||1,r:($('#or')||{}).value||'auto'}}
+
+/* ---------- 화면 바꾸기 (#dash, #task-T-0001, #robot-robot1) ---------- */
+function route(){const h=location.hash.slice(1)||'dash';if(h.startsWith('task-'))return['task',h.slice(5)];if(h.startsWith('robot-'))return['robot',h.slice(6)];return[VIEWS[h]&&!['task','robot'].includes(h)?h:'dash',null]}
+function render(){
+ const [pg,arg]=route();
+ $('#nav').innerHTML=PAGES.map(([k,l])=>`<a href="#${k}" class="${k===pg?'on':''}">${l}</a>`).join('');
+ const m=MEMO[pg];
+ $('#app').innerHTML=VIEWS[pg](arg)+(S.memo?`<div class="memo"><h3>설계 메모: 이 화면에서 거꾸로 뽑은 것 (초안)</h3><div class="grid g3"><div><b>기능 (시나리오 8장 번호)</b><ul>${m.f.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>필요한 데이터 (DB 표 초안)</b><ul>${m.d.map(x=>`<li><code>${x}</code></li>`).join('')}</ul></div><div><b>서버에 보낼 요청 (예시)</b><ul>${m.r.map(x=>`<li><code>${x}</code></li>`).join('')}</ul></div></div></div>`:'');
+ $('#memoBtn').textContent=S.memo?'설계 메모 숨기기':'설계 메모 보기';
+ if(pg==='dash'&&$('#sp'))$('#sp').value=String(S.speed);
+ document.querySelectorAll('[id^=lv-],#opre,#bellN').forEach(e=>e.__h=null);
+ live();
+}
+fresh();
+try{S.memo=localStorage.getItem('mockMemo')==='1'}catch(e){}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,label.chip');if(!b)return;
+ if(b.dataset.cmd)command(b.dataset.r,b.dataset.cmd);
+ if(b.dataset.ack){const a=S.alerts.find(x=>String(x.id)===b.dataset.ack);if(a)a.ack=true}
+ if(b.dataset.inj)inject(b.dataset.inj,$('#tr').value);
+ if('op' in b.dataset){R(b.dataset.r).operator=b.dataset.op||null}
+ if(b.id==='reset'){fresh();render()}
+ if(b.dataset.crob){C.robot=b.dataset.crob;render()}
+ if(b.id==='cconn'){connect();render()}
+ if(b.id==='estop'){C.estop=true;cOut('비상 정지',{robot_id:C.robot,command:'stop'},true,'비상 정지: 이동·팔 명령 모두 거부')}
+ if(b.id==='estopOff'){C.estop=false}
+ if(b.dataset.drv)drive(b.dataset.drv);
+ if(b.dataset.arm){const a=b.dataset.arm,r=R(C.robot);
+  if(!C.cal[C.robot]&&a!=='home')cOut('팔',{robot_id:C.robot,action:a},false,'팔 위치를 맞추기 전이라 거부');
+  else if((a==='pick'||a==='place')&&r.battery<7.6)cOut('팔',{robot_id:C.robot,action:a},false,'배터리 '+r.battery.toFixed(2)+' V: 7.6 V 미만이라 집기·놓기 거부');
+  else{const js=JOINTS.filter(([n])=>n!==4).map(([n])=>({joint:n,position:a==='home'?500:C.j[n]}));cSend(a==='home'?'홈 자세':a==='ai'?'AI 팔 동작':a==='pick'?'집기':'놓기',{robot_id:C.robot,joints:js,note:'4번 손목 제외'})}}
+ if(b.id==='ccal'){if(C.estop)cOut('팔',{},false,'비상 정지 중이라 거부');else{C.cal[C.robot]=true;cOut('팔 맞춤',{robot_id:C.robot},true,'목업: 맞춤 끝으로 표시')}}
+ if(b.id==='refill'){S.stock={red:3,blue:3,green:3}}
+ if(b.id==='memoBtn'){S.memo=!S.memo;try{localStorage.setItem('mockMemo',S.memo?'1':'0')}catch(e){}render()}
+ if(b.id==='bell'){location.hash='dash';setTimeout(()=>{const a=$('#lv-alerts');a&&a.scrollIntoView({behavior:'smooth',block:'center'})},50)}
+ if(b.classList.contains('chip')){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));const v=b.querySelector('input').value;$('#os').value=v}
+ setTimeout(live,0);
+});
+document.addEventListener('change',e=>{if(e.target.dataset.joint){const n=+e.target.dataset.joint;if(n!==4){C.j[n]=Math.min(900,Math.max(100,+e.target.value));cSend('팔',{robot_id:C.robot,joint:n,position:C.j[n]})}}if(e.target.id==='clin')C.lin=+e.target.value;if(e.target.id==='cang')C.ang=+e.target.value;if(e.target.id==='sp')S.speed=+e.target.value;if(e.target.id==='ss')S.showStatus=e.target.checked;live()});
+document.addEventListener('submit',e=>{e.preventDefault();const f=orderVals();for(let i=0;i<f.c;i++)makeTask(f.i,f.s,+f.p,f.c>1&&f.r==='auto'?'auto':f.r);assign();$('#omsg').textContent=f.c+'건을 지시했습니다. 대시보드에서 움직임을 보세요.';live()});
+document.addEventListener('keydown',e=>{if(route()[0]!=='control'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.key!==' ')return;
+ const k={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];
+ if(e.key===' '&&e.target.id!=='cu'){e.preventDefault();C.estop=true;cOut('비상 정지',{robot_id:C.robot,command:'stop'},true,'스페이스 키: 비상 정지');live()}
+ else if(k){e.preventDefault();drive(k);live()}});
+render();setInterval(live,500);
+}
+</script>
+</body>
+</html>
