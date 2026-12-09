@@ -138,7 +138,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <p class="note">제안 단계입니다. 팀장 1명과 부팀장 1명이 머지와 일정을 맡고, 역할 배정과 주제 확정은 팀 회의에서 정합니다. <span class="fixed">주황색</span>은 공지로 이미 정해진 것입니다.</p>
   <div class="hub" aria-label="초안 바로 가기">
     <p class="note" style="margin:0 0 6px"><b>12/09까지 만든 초안</b> · 누르면 바로 그 칸으로 갑니다. 모두 확정안이 아닙니다.</p>
-    <a class="btn" href="#scenario">시나리오 초안</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#panels">두 패널 비교</a>
+    <a class="btn" href="#scenario">시나리오 초안</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#roles-draw">인수인계·그림 규칙</a><a class="btn" href="#roles-agent">에이전트 사용 방침</a><a class="btn" href="#panels">두 패널 비교</a>
   </div>
   <nav class="toc" aria-label="목차">
     <a href="#build">만들 것</a><a href="#topic">주제 제안</a><a href="#rules">운영 방향</a><a href="#day">하루 흐름</a>
@@ -270,7 +270,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <div class="card"><span class="num">4</span><h3>매일 자동으로</h3><p>월~목 17:20, 금 16:20에 각자 PC에서 자기 가지가 자동으로 올라갑니다. 아침에는 한 마디로 어제까지 된 일과 오늘 할 일을 봅니다. 머지는 팀장과 부팀장이 합니다.</p></div>
     <div class="card"><span class="num">5</span><h3>타임라인 사이트와 시험</h3><p>누가 언제 무엇을 올렸는지 날짜순으로 보고, 작업 내용을 그림·사진과 함께 정리합니다. 단계별 시험은 80점을 넘어야 다음 단계가 열리고, 틀린 문제는 오답 노트에 쌓입니다. 작업 기록, 시험 문제, 진도는 따로 날을 잡지 않고 작업이 나올 때마다 그날 내용으로 갱신합니다.</p></div>
     <div class="card"><span class="num">6</span><h3>연결 기능</h3><p>Claude Code에 Chrome, Notion, Slack, GitHub를 연결합니다. 모르면 팀장에게 묻습니다.</p></div>
-    <div class="card"><span class="num">7</span><h3>Codex도 같은 규칙</h3><p>규칙을 MD 파일로 두기 때문에 Claude Code는 <code>CLAUDE.md</code>, Codex는 <code>AGENTS.md</code>를 읽고 똑같이 일합니다.</p></div>
+    <div class="card"><span class="num">7</span><h3>에이전트는 적극적으로, 규칙은 같게</h3><p>Claude Code, Codex 등 에이전트를 적극적으로 써도 됩니다. 규칙을 MD 파일로 두어 Claude Code는 <code>CLAUDE.md</code>, Codex는 <code>AGENTS.md</code>를 읽고 똑같이 일합니다. <a href="#roles-agent">방침 보기</a></p></div>
     <div class="card"><span class="num">8</span><h3>기술과 환경 설정 문서</h3><p>설치부터 자동 push 등록까지 한 문서(<code>docs/환경설정.md</code>)를 따라 하면 끝납니다.</p></div>
   </div>
 </section>
@@ -423,7 +423,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <p><b>확정안이 아닙니다.</b> <a href="#scenario">시나리오 초안</a>(플랜 A)을 그대로 만든다고 하면 "이렇게 나눌 수 있다"를 보여 주는 예시입니다. 자리 이름, 폴더, 날짜는 팀 회의에서 바뀔 수 있습니다.</p>
   <p class="note">사람 이름 대신 자리 번호(A1~B4)와 역할 번호(M1~M8)를 씁니다. 배치는 최소 조건을 갖춘 사람부터 하고, 나머지는 따라잡기 과제 후 합류합니다.</p>
   <nav class="toc" aria-label="역할 분담 안의 목차">
-    <a href="#scenario">시나리오 초안</a><a href="#roles-parts">두 파트</a><a href="#roles-seats">자리·폴더 표</a><a href="#roles-rot">순환 표</a><a href="#roles-join">합류 순서</a><a href="#roles-hand">자리 넘기는 날</a><a href="#roles-gap">부족한 점</a>
+    <a href="#scenario">시나리오 초안</a><a href="#roles-parts">두 파트</a><a href="#roles-seats">자리·폴더 표</a><a href="#roles-rot">순환 표</a><a href="#roles-join">합류 순서</a><a href="#roles-hand">자리 넘기는 날</a><a href="#roles-draw">그림 규칙</a><a href="#roles-agent">에이전트 사용</a><a href="#roles-gap">부족한 점</a>
   </nav>
 
   <h3 id="roles-parts" style="margin-top:26px">두 파트, 한 약속</h3>
@@ -504,10 +504,34 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
 
   <h3 id="roles-hand" style="margin-top:26px">자리 넘기는 날 (12/24 → 12/28)</h3>
   <div class="flow">
-    <div class="step"><b>이전 주인</b><span>12/24(목)까지 마지막 PR. 넘길 것 다섯 줄을 자기 진행 파일에</span></div>
+    <div class="step"><b>이전 주인</b><span>12/24(목)까지 마지막 PR. 인수인계 문서를 양식대로: 구조도, 흐름도, 변경 전/후 그림</span></div>
     <div class="step"><b>팀장·부팀장</b><span>머지하고, 계획 파일의 가지·폴더를 새 주인으로</span></div>
     <div class="step"><b>새 주인</b><span>최신을 받고 새 자리 가지로 옮김. 자동 push 확인</span></div>
-    <div class="step"><b>둘이 30분</b><span>코드를 같이 돌려 봄. 이전 주인은 이제 그 자리의 리뷰어</span></div>
+    <div class="step"><b>둘이 30분</b><span>코드를 같이 돌려 보고, 새 주인이 그림과 코드가 맞는지 확인. 이전 주인은 이제 리뷰어</span></div>
+  </div>
+
+  <h3 id="roles-draw" style="margin-top:26px">바뀐 것은 그림으로 남깁니다 <span class="pill">규칙</span></h3>
+  <p>자리를 돌아가며 맡으므로, 다음 사람이 읽고 바로 이어받을 수 있어야 합니다. 그래서 <b>구조나 흐름이 바뀌면 글만 쓰지 않고 그림을 같이 올립니다.</b> 그림은 Mermaid(글자로 쓰면 GitHub이 그림으로 보여 주는 형식)로 그려 저장소 문서 안에 둡니다. 따로 그림 파일을 만들지 않아 고치기 쉽고, 바뀐 줄이 PR에 보입니다.</p>
+  <div class="tw"><table>
+    <tr><th>때</th><th>그리는 것</th><th>두는 곳</th></tr>
+    <tr><td>자리를 넘길 때</td><td>내 자리의 구조도, 가장 중요한 흐름 하나, 이번 기간 변경 전/후</td><td>인수인계 문서(양식 있음)</td></tr>
+    <tr><td>폴더·파일·모듈을 새로 만들거나 나누거나 합칠 때</td><td>구조도 변경 전/후</td><td>PR 설명 + 자기 폴더 README</td></tr>
+    <tr><td>관제-로봇 약속이 바뀔 때</td><td>주고받는 순서 그림</td><td>약속 문서</td></tr>
+    <tr><td>DB 표나 항목이 바뀔 때</td><td>ERD 변경 전/후</td><td>DB 폴더 README</td></tr>
+    <tr><td>작업·로봇 상태, 인터락이 바뀔 때</td><td>상태 그림, 조건 → 막힘 흐름도</td><td>그 기능 문서, 인터락 문서</td></tr>
+  </table></div>
+  <div class="grid shots" style="margin-top:14px">
+    <figure style="grid-column:1/-1"><img src="img/rule-struct.png" alt="구조도 예시: 관제 화면, 관제 서버, DB, 로봇 연결·이동·팔, 인식, 가짜 로봇의 연결" loading="lazy" width="664" height="192"><figcaption><b>구조도 예시</b>폴더 이름 그대로, 한 그림에 상자 12개 이하.</figcaption></figure>
+    <figure><img src="img/rule-before.png" alt="변경 전: 배정됨, 진행, 완료" loading="lazy" width="664" height="168"><img src="img/rule-after.png" alt="변경 후: 진행에서 기다림(새로 생김)과 실패(바뀜)로 갈라짐" loading="lazy" width="664" height="424"><figcaption><b>변경 전/후 예시</b>위가 전, 아래가 후. 초록은 새로 생김, 주황은 바뀜, 점선 회색은 없어짐.</figcaption></figure>
+  </div>
+  <p class="note" style="margin-top:10px">글자 몇 개나 버그 한 줄처럼 구조가 그대로면 그리지 않습니다. 기준: "다음 사람이 이 PR만 보고 무엇이 바뀌었는지 1분 안에 알 수 있나?" 구조가 바뀐 PR에 그림이 없으면 머지 전에 팀장·부팀장이 그림을 요청합니다. 규칙과 양식은 작업 저장소의 <code>docs/도식화-규칙.md</code>, <code>docs/인수인계/_양식.md</code>에 있습니다.</p>
+
+  <h3 id="roles-agent" style="margin-top:26px">에이전트는 적극적으로 써도 됩니다 <span class="pill ok">방침</span></h3>
+  <div class="grid g4" style="margin-top:10px">
+    <div class="card"><h3>무엇이든 맡겨도 됨</h3><p>Claude Code, Codex 등으로 코드, 문서, 그림, 시험, 리뷰를 만들어도 됩니다. 낯선 자리를 넘겨받았을 때 "이 폴더 구조를 그림으로 설명해 줘"처럼 쓰면 따라잡기가 빠릅니다.</p></div>
+    <div class="card"><h3>책임은 사람에게</h3><p>커밋 전에 사람이 읽고 설명할 수 있어야 합니다. 책임은 PR을 연 사람에게 있습니다. 에이전트로 한 일은 PR 설명에 한 줄 적습니다.</p></div>
+    <div class="card"><h3>규칙은 같게</h3><p>에이전트도 자기 가지, 자기 폴더, 올리면 안 되는 것을 똑같이 지킵니다. 규칙 파일(<code>CLAUDE.md</code>, <code>AGENTS.md</code>)에 같게 적어 두었습니다.</p></div>
+    <div class="card"><h3>로봇과 비밀은 예외</h3><p>로봇 명령은 에이전트 혼자 보내지 않고, 사람이 곁에서 볼 때만 안전 문서대로 합니다. 비밀 값과 로봇 주소는 에이전트 대화에도 넣지 않습니다.</p></div>
   </div>
 
   <h3 id="roles-gap" style="margin-top:26px">부족한 점</h3>
@@ -518,6 +542,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <tr><td>실물 로봇이 두 대뿐</td><td>로봇 쪽 주인과 시험하는 사람이 같은 시간에 로봇을 원함</td><td>팀장이 시간표를 짜고, 나머지는 시뮬레이터로</td></tr>
     <tr><td>한 대는 손목 교체 전</td><td>팔·집기를 그 로봇에서 못 함</td><td>다른 로봇, 탁자 위, 시뮬레이터. 다른 로봇의 상태는 아직 확인하지 못함</td></tr>
     <tr><td>리뷰만 하는 짝</td><td>리뷰를 건너뛰면 맞바꿀 때 낯섦</td><td>짝의 리뷰가 달려야 머지하는 규칙</td></tr>
+    <tr><td>그림 그리기가 일이 됨</td><td>빼먹거나 코드와 어긋날 수 있음</td><td>구조가 바뀔 때만 그리고, 초안은 에이전트에게, 받는 사람이 첫날 대조</td></tr>
     <tr><td>늦게 합류하는 사람</td><td>기 1을 못 겪음</td><td>기 2부터 들어와도 기 3·기 4는 같게 겪음</td></tr>
     <tr><td>시나리오 초안 기준</td><td>주제·시나리오가 바뀌면 자리 이름도 바뀜</td><td>원칙(한 폴더 한 주인, 짝 맞바꾸기, 남의 것 시험)은 그대로 씀</td></tr>
     <tr><td>지금 계획 파일과 다름</td><td>지금은 7자리로 적혀 있음</td><td>회의에서 정해지면 팀장·부팀장이 고침</td></tr>
