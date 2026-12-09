@@ -391,6 +391,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
 <section id="learn">
   <h2>로봇 학습 방법 조사와 적용안 <span class="pill warn">초안</span></h2>
   <p><b>결론:</b> 새 학습 방법을 통째로 들여오기보다, 수업 흐름 위에 <b>YOLO 직접 학습, LLM이 만드는 동작 목록, 관제의 구역 잠금</b>을 얹고 <b>시뮬레이터를 먼저</b> 쓰는 것이 일정(12/16~01/22)과 장비에 맞습니다. 모방학습·강화학습·VLA는 사례는 많지만 우리 로봇에 맞추는 시간과 손목 고장 때문에 이번에는 뺍니다. 공개 자료를 읽고 정리한 것이며 전문 자문이 아닙니다.</p>
+  <nav class="toc" aria-label="학습 방법 안의 목차"><a href="#learn-case">실제 사례</a><a href="#learn-swot">SWOT</a><a href="#learn-plan">기간별 적용</a><a href="#learn-how">적용 방법 자세히</a><a href="#learn-out">뺀 방법</a></nav>
   <div class="tw"><table>
     <tr><th>방법</th><th>우리 쪽 쓰임</th><th>가능성</th><th>근거</th><th>결정</th></tr>
     <tr><td>YOLO 직접 학습</td><td>부품·공정함 찾기, 색이 헷갈릴 때</td><td><span class="pill ok">높음</span></td><td>제조사 교재에 사진 모으기 → 라벨 → 학습 과정이 있음. 수업에서 기본 YOLO가 큐브를 못 찾은 문제를 바로 풂</td><td>쓴다</td></tr>
@@ -401,7 +402,37 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <tr><td>강화학습(Isaac Lab)</td><td>주행·집기를 시행착오로</td><td><span class="pill warn">위험</span></td><td>성공 사례는 주행뿐이고, 주행은 Nav2가 이미 함. GPU와 로봇 모델 작업이 큼</td><td>뺀다</td></tr>
     <tr><td>VLA 미세조정(SmolVLA 등)</td><td>말로 바로 팔 움직이기</td><td><span class="pill warn">위험</span></td><td>공개 성공률 약 78%. 시범 데이터·GPU가 필요하고 손목 문제는 모방학습과 같음</td><td>뺀다</td></tr>
   </table></div>
-  <h3 style="margin-top:22px">구현 기간에 나눠 넣기</h3>
+  <h3 id="learn-case" style="margin-top:22px">조사한 방법과 실제 사례</h3>
+  <p>공개된 결과를 보면, 적은 시범으로 팔을 학습시키는 방법은 "되기는 하지만 들쭉날쭉"하고, 인식 학습과 작업 목록 방식은 교재와 사례가 많아 따라 하기 쉽습니다.</p>
+  <div class="tw"><table>
+    <tr><th>방법</th><th>대표 자료</th><th>실제로 나온 결과</th><th>쓴 장비·조건</th></tr>
+    <tr><td>모방학습 ACT</td><td><a href="https://huggingface.co/docs/lerobot/act">LeRobot ACT 문서</a>, <a href="https://dev.classmethod.jp/en/articles/lerobot-so-arm101-act-training-eval/">SO-101 ACT 실험기</a></td><td>시범 50번(모으는 데 약 45분), 학습 약 7시간. 성공률은 빠른 GPU에서 9/10, 맥북에서 4/10</td><td>학습 GPU 메모리 약 18 GB, 100,000단계</td></tr>
+    <tr><td>모방학습 ACT</td><td><a href="https://discuss.huggingface.co/t/what-is-the-expected-success-rate-for-a-act-trained-model-using-50-episodes/178517">HF 포럼 사례 모음</a></td><td>시범 60번으로 20번 중 60% 성공. 시범이 적은 구석 자리에서 주로 실패. 다른 사람은 시범 50번에도 "잘 안 됐다"(카메라 위치, 팔 보정 차이)</td><td>리더 팔로 직접 시범</td></tr>
+    <tr><td>VLA(말 → 팔 동작)</td><td><a href="https://huggingface.co/blog/smolvla">SmolVLA 소개</a></td><td>SO-100 팔 실제 과제 평균 약 78%(사전학습 없이 약 52%)</td><td>약 4.5억 매개변수, 시범 데이터로 미세조정 필요</td></tr>
+    <tr><td>강화학습 + 시뮬레이터</td><td><a href="https://arxiv.org/pdf/2501.02902">Isaac Sim → Gazebo → 실제 ROS 2 로봇 논문</a></td><td>장애물 피해 목표 가기: 실제 로봇 10번 중 7~10번 성공</td><td>라이다 + 라즈베리파이 4. 위치는 모션캡처 장비로 받음</td></tr>
+    <tr><td>YOLO 직접 학습</td><td><a href="https://wiki.hiwonder.com/projects/LanderPi/en/latest/docs/8_Machine_Learning.html">LanderPi 머신러닝 교재</a></td><td>우리 로봇 제조사가 사진 모으기 → labelImg로 상자 치기 → YOLOv11 학습 → 로봇에서 실행 순서를 교재로 제공</td><td>종류마다 사진 200장 이상 권장, 학습은 GPU PC 권장</td></tr>
+    <tr><td>YOLO 실행 속도</td><td><a href="https://docs.ultralytics.com/guides/raspberry-pi">Ultralytics 라즈베리파이 안내</a></td><td>라즈베리파이 5에서 YOLO26n이 PyTorch 약 299 ms, NCNN으로 바꾸면 약 67 ms(사진 한 장, 640 크기)</td><td>우리 수업에서는 약 4.0~4.5 Hz</td></tr>
+    <tr><td>LLM 작업 계획</td><td><a href="https://arxiv.org/html/2406.19741v3">ROS-LLM 논문</a>, <a href="https://github.com/huawei-noah/HEBO/tree/master/ROSLLM">코드</a></td><td>LLM이 JSON 동작 목록을 만들고 단계마다 결과를 받아 고침. 실제 팔로 12단계 작업 완료. 피드백을 주면 성공률이 대체로 올라감</td><td>7B 모델을 원격 서버에서 실행</td></tr>
+    <tr><td>다중 로봇 관리</td><td><a href="https://jerinpeter.github.io/assets/images/projects/tb3_rmf_multirobotnav/Final_Project_Report.pdf">Open-RMF + TurtleBot3 2대 학생 과제</a></td><td>두 대가 공용 복도를 함께 쓰며 왕복 5번씩 성공. 복도 앞 평균 기다림 2.4초</td><td>경로 그래프를 손으로 그리는 일이 번거롭고, 네트워크가 50 ms 넘게 늦으면 멈추기도 함</td></tr>
+    <tr><td>다중 로봇 관리</td><td><a href="https://discourse.openrobotics.org/t/open-rmf-questions-from-a-real-integration-with-a-diff-robot-vda5050/54057">Open-RMF 실제 연동 질문 글</a></td><td>경유점을 하나씩 보내 경로가 부드럽지 않음, SLAM 지도와 맞추기가 어려움</td><td>실무 팀도 연동에 애먹은 기록</td></tr>
+    <tr><td>두 대 Nav2</td><td><a href="https://github.com/arshadlab/turtlebot3_multi_robot">turtlebot3_multi_robot</a></td><td>로봇마다 이름(namespace)을 붙여 <code>/tb1/navigate_to_pose</code>처럼 따로 띄움. Humble용 가지 있음</td><td>Gazebo에서 여러 대 시험</td></tr>
+  </table></div>
+  <p class="note">숫자는 각 자료에 적힌 것을 옮겼습니다. 원문 실험을 다시 해 보지는 않았습니다.</p>
+
+  <h3 id="learn-swot" style="margin-top:22px">방법별 SWOT</h3>
+  <p>쓸 방법 네 가지는 약점이 "손이 많이 간다" 정도이고, 뺀 세 가지는 약점이 "우리 로봇과 일정에 안 맞는다"는 근본 문제입니다. S는 강점, W는 약점, O는 우리에게 생기는 기회, T는 위협(일이 틀어질 수 있는 것)입니다.</p>
+  <div class="tw"><table>
+    <tr><th>방법</th><th>S 강점</th><th>W 약점</th><th>O 기회</th><th>T 위협</th></tr>
+    <tr><td><b>1. YOLO 직접 학습</b> <span class="pill ok">쓴다</span></td><td>제조사 교재와 수업이 있어 열 명 모두 따라 할 수 있다. 결과가 숫자(정확도)로 바로 나온다</td><td>사진 모으기와 라벨 치기가 지루하고 시간이 든다. 로봇에서 느리다(약 4 Hz)</td><td>여럿이 나눠 할 수 있어 따라잡기 과제로 좋다. 발표에 "직접 학습" 장면이 생긴다</td><td>조명·배경이 바뀌면 정확도가 떨어진다. 학습용 GPU PC가 있는지 확인하지 못했다</td></tr>
+    <tr><td><b>2. LLM 동작 목록 + 단계 결과</b> <span class="pill ok">쓴다</span></td><td>수업 예제와 같은 형식이라 새로 배울 것이 적다. 팔·바퀴는 정해진 코드가 움직여 안전하다</td><td>LLM이 엉뚱한 목록을 낼 수 있다. 클라우드면 요금, 학원 서버면 수료 뒤 못 쓴다</td><td>관제 화면의 작업 지시와 그대로 이어진다. 실패 사유(<code>reason</code>)를 돌려주면 "스스로 다시 계획" 장면을 만들 수 있다</td><td>허용하지 않은 동작(예: 손목)을 목록에 넣을 위험. 반드시 코드에서 걸러야 한다</td></tr>
+    <tr><td><b>3. Nav2 이름 나누기 + 관제 구역 잠금</b> <span class="pill ok">쓴다</span></td><td>인터락 문서 3장 1단계와 같은 생각이다. 구역 잠금은 단순해서 시연이 확실하다</td><td>두 로봇이 같은 지도 좌표를 쓰게 맞추는 일이 필요하다</td><td>플랜 A의 핵심 장면(E4 공용 구역 기다림)을 바로 만든다. Open-RMF 개념(복도 잠금, 우선순위)을 발표에서 설명할 수 있다</td><td>와이파이가 느리면 판단이 늦다. 그래서 로봇의 라이다 정지를 2차로 항상 켜 둔다</td></tr>
+    <tr><td><b>4. 시뮬레이터 먼저</b> <span class="pill ok">쓴다</span></td><td>로봇 두 대를 열 명이 나눠 쓰는 병목을 푼다. 깨질 걱정이 없다</td><td>시뮬레이터와 실물은 다르게 움직인다. Gazebo는 설치와 로봇 모델 준비가 든다</td><td>이미 웹 3D 시뮬레이터가 있다. 관제 시험용 "가짜 로봇"은 같은 약속 형식만 따르면 된다</td><td>시뮬레이터 만들기에 시간을 다 쓰고 실물이 늦어질 수 있다. 범위를 "가짜 로봇"으로 묶어 둔다</td></tr>
+    <tr><td><b>5. 모방학습(ACT)</b> <span class="pill warn">뺀다</span></td><td>사람 시범만으로 복잡한 집기를 배운다. 공개 사례와 코드가 많다</td><td>LanderPi를 LeRobot이 지원하지 않아 연결 코드가 필요하다. 시범용 리더 팔이 없다. 학습에 GPU 수 시간</td><td>성공하면 "직접 학습시킨 로봇"이라는 강한 장면</td><td>1호기 손목은 명령 금지라 시범 자체를 할 수 없다. 50~60번 시범으로도 성공률이 40~90%로 들쭉날쭉</td></tr>
+    <tr><td><b>6. 강화학습(Isaac Lab)</b> <span class="pill warn">뺀다</span></td><td>시뮬레이터에서 수천 번 시행착오를 대신한다</td><td>고성능 NVIDIA GPU, 로봇 모델 작업, 보상 설계가 필요하다</td><td>주행 쪽은 사례가 있다</td><td>우리 주행은 Nav2가 이미 한다. 팔 학습을 실물로 옮기는 것은 일정 안에 어렵다</td></tr>
+    <tr><td><b>7. VLA 미세조정</b> <span class="pill warn">뺀다</span></td><td>말 한마디로 팔이 움직이는 최신 방식</td><td>시범 데이터, GPU, LeRobot 연결이 모두 필요하다(5번의 짐을 다 진다)</td><td>발표에서 "최신 기술"로 언급할 수 있다</td><td>5번과 같은 손목 문제. 공개 성공률도 약 78%라 시연에서 실패할 확률이 크다</td></tr>
+  </table></div>
+
+  <h3 id="learn-plan" style="margin-top:22px">구현 기간에 나눠 넣기</h3>
   <div class="tw"><table>
     <tr><th>기간</th><th>YOLO 직접 학습</th><th>LLM 동작 목록</th><th>두 대 관리</th><th>시뮬레이터</th></tr>
     <tr><td>12/10~12/15 기획</td><td>찾을 물건과 이름 확정</td><td>허용 동작 목록 확정(약속 문서)</td><td>공용 구역 위치 그리기</td><td>가짜 로봇이 보낼 메시지 확정</td></tr>
@@ -409,11 +440,63 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <tr><td>12/28~01/08 구현 2</td><td>실패 사진 모아 다시 학습</td><td>LLM이 목록 만들기 + 관제 검사기</td><td>2대 + 구역 잠금</td><td>E1~E8을 가짜 로봇으로 재현</td></tr>
     <tr><td>01/11~01/15 통합 시험</td><td>조명 바꿔 정확도 재기</td><td>실패 사유를 돌려줘 다시 계획(선택)</td><td>거리 기준(선택)</td><td>실물 결과와 비교</td></tr>
   </table></div>
+  <h3 id="learn-how" style="margin-top:22px">적용 방법 자세히</h3>
+  <p class="note">담당은 역할 이름으로 적었습니다. 실제 배정은 팀 회의 뒤 계획 파일에서 정합니다.</p>
+  <div class="grid g2" style="margin-top:10px">
+    <div class="card"><h3>1. YOLO 직접 학습 <span class="pill">인식 담당 2~3명</span></h3>
+      <ol style="margin:6px 0 8px;padding-left:20px;font-size:15px;color:var(--muted)">
+        <li>찾을 물건을 정한다: <code>red cube</code>, <code>blue cube</code>, <code>green cube</code>, 공정함 3개. 색 인식으로 충분하면 YOLO는 "색이 헷갈릴 때의 대안"으로만 둔다.</li>
+        <li>사진을 모은다. 로봇 카메라로 시연장과 같은 조명·바닥에서 직접 찍는다. 종류마다 200장 이상, 거리·각도·기울기를 바꿔 가며. 사람이 찍히면 쓰지 않는다.</li>
+        <li>라벨을 친다. 제조사 교재대로 labelImg, 여럿이 나눠 하려면 웹 라벨 도구(예: Roboflow). 이름은 약속 문서와 똑같이.</li>
+        <li>학습은 로봇이 아니라 PC에서. 출발점은 <code>yolo11n.pt</code>(작은 모델). GPU PC가 없으면 Google Colab 무료 GPU(쓸 수 있는지는 확인하지 못함).</li>
+        <li>로봇에 올린다. 라즈베리파이면 NCNN으로 바꾸면 빨라진다(공식 문서 기준 약 4배). 젯슨이면 TensorRT. 우리 로봇 보드는 확인하지 못함.</li>
+        <li>잰다: <code>ros2 topic hz /yolo_node/object_detect</code>로 속도, 시험 사진 50장으로 맞힌 비율.</li>
+        <li>고친다: 실패한 장면 사진을 모아 다시 학습(구현 2). 발표에서 "학습 → 실패 분석 → 재학습" 흐름으로 보여 준다.</li>
+      </ol>
+      <p><b>필요한 것</b> 로봇 카메라, 라벨 도구, GPU PC 또는 Colab, 큰 사진 묶음을 둘 곳(저장소에는 올리지 않음). <b>끝 기준</b> 시연장 조명에서 세 색 큐브 90% 이상.</p></div>
+    <div class="card"><h3>2. LLM 동작 목록 + 단계 결과 <span class="pill">로봇 + 관제 담당</span></h3>
+      <ol style="margin:6px 0 8px;padding-left:20px;font-size:15px;color:var(--muted)">
+        <li>허용 동작을 고정한다: <code>move</code>, <code>pick</code>, <code>place</code>와 그 대상 이름만. 관제-로봇 약속 문서에 적는다.</li>
+        <li>구현 1에서는 LLM 없이 관제가 고정 목록을 보낸다(예: 빨강 → 1번은 항상 같은 네 줄).</li>
+        <li>구현 2에서 LLM을 붙인다. 운영자의 말이나 작업 표를 받아 동작 목록 JSON을 만든다(수업의 <code>vllm_navigation_transport</code>와 같은 형식).</li>
+        <li>검사기를 둔다: 보내기 전에 관제가 검사해 허용 목록에 없는 동작, 없는 이름, 손목 관련 명령을 거부한다. 이것은 인터락이다.</li>
+        <li>로봇은 단계마다 결과(<code>ok</code>, 실패 사유 <code>reason</code>, 걸린 시간)를 돌려준다.</li>
+        <li>(선택) 실패 사유를 LLM에 돌려줘 다시 계획한다. 예: <code>not_found</code>면 다른 보관대를 훑는 목록을 새로 만든다. ROS-LLM의 "피드백" 방식을 줄인 것.</li>
+      </ol>
+      <p><b>필요한 것</b> 학원 안 AI 서버 또는 클라우드 키(<code>.env</code>에만), 약속 문서. <b>끝 기준</b> 잘못된 목록 10개를 넣었을 때 검사기가 모두 거부.</p></div>
+    <div class="card"><h3>3. 두 대 관리: Nav2 이름 나누기 + 구역 잠금 <span class="pill">관제 + 로봇 담당</span></h3>
+      <ol style="margin:6px 0 8px;padding-left:20px;font-size:15px;color:var(--muted)">
+        <li>로봇마다 이름을 붙여 띄운다: <code>robot1</code>, <code>robot2</code>. 길 찾기 명령도 <code>/robot1/navigate_to_pose</code>처럼 나뉜다. 예제 저장소의 Humble 가지 구조를 참고. 우리 로봇의 ROS 2 버전은 확인하지 못함.</li>
+        <li>두 로봇이 같은 지도를 쓰게 한다. 한 대로 지도를 만들고 같은 파일을 두 대에 넣은 뒤, 각자 시작 위치를 지도에 맞춘다.</li>
+        <li>관제에 공용 구역 잠금을 만든다(인터락 문서 3장 1단계). 들어가기 전에 관제에 묻고, 사용 중이면 <code>waiting</code>.</li>
+        <li>로봇의 앞 장애물 정지(라이다 0.3 m)는 항상 켜 둔다. 관제 잠금이 1차, 라이다가 2차.</li>
+        <li>시간이 남으면 거리 기준(0.6 m)을 더한다. 길 예약(3단계)과 Open-RMF 설치는 하지 않는다.</li>
+      </ol>
+      <p><b>필요한 것</b> 지도 파일, 두 로봇이 같은 와이파이에서 섞이지 않게 하는 설정(ROS 도메인 번호 등). <b>끝 기준</b> 두 작업을 동시에 내려 E4가 5번 연속 부딪힘 없이 됨.</p></div>
+    <div class="card"><h3>4. 시뮬레이터 먼저 <span class="pill">관제 담당 1명 + 따라잡기 팀원</span></h3>
+      <ol style="margin:6px 0 8px;padding-left:20px;font-size:15px;color:var(--muted)">
+        <li>1단계는 "가짜 로봇" 프로그램. 약속 형식대로 상태를 1초마다 보내고, 지시를 받으면 단계 결과를 시간 차를 두고 돌려준다. 관제 개발은 실물 없이 여기서 한다.</li>
+        <li>2단계는 이미 있는 웹 3D 시뮬레이터에 같은 형식을 붙인다(선택).</li>
+        <li>Gazebo는 LanderPi 로봇 모델을 구할 수 있을 때만 쓴다(구할 수 있는지는 확인하지 못함).</li>
+      </ol>
+      <p><b>끝 기준</b> 돌발상황 E1~E8을 가짜 로봇에서 버튼으로 일으켜 관제 화면에 보임.</p></div>
+  </div>
+
   <div class="grid g3" style="margin-top:14px">
     <div class="card"><h3>끝 기준 (제안)</h3><p>시연장 조명에서 세 색 큐브 90% 이상 맞힘. 잘못된 동작 목록 10개를 검사기가 모두 거부. E4가 5번 연속 부딪힘 없이 됨. E1~E8을 가짜 로봇에서 버튼으로 일으켜 화면에 보임.</p></div>
     <div class="card"><h3>검사기는 인터락</h3><p>LLM이 만든 목록은 로봇에 보내기 전에 관제가 검사합니다. 허용 목록에 없는 동작, 없는 이름, 손목 관련 명령은 거부합니다.</p></div>
     <div class="card"><h3>공통 안전 조건</h3><p>1호기 손목(4번)에는 명령을 보내지 않습니다. 배터리 7.0 V 이상에서만 팔 시험. "성공" 보고도 사진으로 다시 확인. 새 동작은 시뮬레이터에서 먼저.</p></div>
   </div>
+  <h3 id="learn-out" style="margin-top:22px">뺀 방법과 다시 볼 조건</h3>
+  <p>모두 "좋은 기술이지만 이번 일정과 로봇 상태로는 시연까지 가기 어렵다"는 이유로 뺐습니다. 조건이 바뀌면 다시 봅니다.</p>
+  <div class="tw"><table>
+    <tr><th>뺀 방법</th><th>빼는 이유</th><th>대신 하는 것</th><th>다시 볼 조건</th></tr>
+    <tr><td>모방학습(LeRobot ACT)</td><td>LeRobot이 LanderPi를 지원하지 않아 연결 코드를 새로 짜야 함. 시범용 리더 팔이 없음. 1호기 손목은 명령 금지. 공개 사례도 성공률 40~90%</td><td>정해진 집기 코드 + 사진 확인 + 다시 집기(E2)</td><td>2호기 팔이 정상이고, 12/24 점검에서 기본 집기가 끝났고, GPU PC가 있을 때. 그래도 "덤 실험"으로만</td></tr>
+    <tr><td>강화학습(Isaac Lab)</td><td>고성능 NVIDIA GPU와 로봇 모델 작업이 필요. 성공 사례는 주행인데 주행은 Nav2가 이미 함</td><td>Nav2 길 찾기 + 라이다 정지</td><td>수료 뒤 개인 공부 주제로</td></tr>
+    <tr><td>VLA 미세조정(SmolVLA 등)</td><td>모방학습의 준비물이 모두 필요하고 공개 성공률도 약 78%</td><td>말 → LLM → 동작 목록(2번 방법)</td><td>모방학습과 같음</td></tr>
+    <tr><td>Open-RMF 전체 설치</td><td>실무 팀도 지도 맞추기와 경로 그래프에 애를 먹음. 두 대에는 과함</td><td>관제의 구역 잠금(생각만 빌림)</td><td>로봇이 셋 이상이거나 문·엘리베이터가 있을 때</td></tr>
+  </table></div>
+
   <p class="note" style="margin-top:10px">확인하지 못한 것: 로봇 보드(라즈베리파이 5인지 젯슨인지)와 ROS 2 버전, 2호기 팔 상태, 학습용 GPU PC, LanderPi용 Gazebo 모델. 숫자는 각 자료에 적힌 값이며 다시 실험하지 않았습니다.<br>
   자료: <a href="https://wiki.hiwonder.com/projects/LanderPi/en/latest/docs/8_Machine_Learning.html">LanderPi 머신러닝 교재</a> · <a href="https://docs.ultralytics.com/guides/raspberry-pi">Ultralytics 라즈베리파이 안내</a> · <a href="https://arxiv.org/html/2406.19741v3">ROS-LLM 논문</a> · <a href="https://jerinpeter.github.io/assets/images/projects/tb3_rmf_multirobotnav/Final_Project_Report.pdf">Open-RMF + 로봇 2대 과제</a> · <a href="https://github.com/arshadlab/turtlebot3_multi_robot">turtlebot3_multi_robot</a> · <a href="https://huggingface.co/docs/lerobot/act">LeRobot ACT</a> · <a href="https://huggingface.co/blog/smolvla">SmolVLA</a> · <a href="https://arxiv.org/pdf/2501.02902">시뮬레이터 → 실물 강화학습 논문</a></p>
 </section>
