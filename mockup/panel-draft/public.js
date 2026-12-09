@@ -35,6 +35,7 @@
     d.style.cssText = 'background:#ffd6e0;color:#3a0d18;padding:8px 14px;font:14px/1.5 system-ui,"Malgun Gothic",sans-serif';
     d.innerHTML = '<b>공개 목업 (초안)</b>: 모의 모드로만 열립니다. 실제 로봇에는 연결하지 않고, 화면의 값은 모두 가짜입니다. ' +
       'PC 서버가 하는 일(설정 파일, 연결 진단)은 여기서 되지 않습니다. 확정된 화면이 아닙니다. ' +
+      '<a href="../../index.html#two-robots" style="color:inherit">두 대를 같이 연결할 때 주의할 점</a> · ' +
       '<a href="../../index.html#mockup" style="color:inherit">운영안 사이트로</a>';
     document.body.prepend(d);
   }

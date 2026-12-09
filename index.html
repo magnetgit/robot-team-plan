@@ -138,7 +138,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <p class="note">제안 단계입니다. 팀장 1명과 부팀장 1명이 머지와 일정을 맡고, 역할 배정과 주제 확정은 팀 회의에서 정합니다. <span class="fixed">주황색</span>은 공지로 이미 정해진 것입니다.</p>
   <div class="hub" aria-label="초안 바로 가기">
     <p class="note" style="margin:0 0 6px"><b>12/09까지 만든 초안</b> · 누르면 바로 그 칸으로 갑니다. 모두 확정안이 아닙니다.</p>
-    <a class="btn" href="#scenario">시나리오 초안</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="mockup/panel-draft/">새 패널 초안 (모의로 열기)</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#roles-draw">인수인계·그림 규칙</a><a class="btn" href="#roles-agent">에이전트 사용 방침</a><a class="btn" href="#panels">두 패널 비교</a>
+    <a class="btn" href="#scenario">시나리오 초안</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="mockup/panel-draft/">새 패널 초안 (모의로 열기)</a><a class="btn" href="#two-robots">두 대 연결 주의</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#roles-draw">인수인계·그림 규칙</a><a class="btn" href="#roles-agent">에이전트 사용 방침</a><a class="btn" href="#panels">두 패널 비교</a>
   </div>
   <nav class="toc" aria-label="목차">
     <a href="#build">만들 것</a><a href="#topic">주제 제안</a><a href="#rules">운영 방향</a><a href="#day">하루 흐름</a>
@@ -371,6 +371,21 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <figure><a href="mockup/panel.html"><img src="img/mock-panel.jpg" alt="로봇 패널 목업: 두 대 운영 화면과 늘 보이는 모두 정지 버튼" loading="lazy" width="1280" height="800"></a><figcaption><b>로봇 패널 목업</b>관제의 "로봇 제어" 탭에 들어갈 자리. 두 대 운영, 직접 조종(누르는 동안만), 출발 전 점검, 두 패널에서 무엇을 골랐는지. 시연 도구로 돌발상황을 일으켜 볼 수 있습니다.<br><a class="btn" href="mockup/panel.html">패널 목업 열기</a></figcaption></figure>
     <figure><a href="mockup/panel-draft/"><img src="img/mock-paneldraft.jpg" alt="새 패널 초안: 1호기와 2호기 패널을 나란히 띄운 두 대 같이 보기 화면, 모의 모드" loading="lazy" width="1280" height="800"></a><figcaption><b>새 패널 초안 (모의 모드)</b>팀장 패널을 바탕으로 부팀장 패널의 생각을 더한 실제 코드(작업 저장소 panel-draft 가지, PR 2)를 공개용으로 옮긴 것. 가짜 로봇 두 대로 움직여 볼 수 있습니다. 실제 로봇에는 연결하지 않습니다.<br><a class="btn" href="mockup/panel-draft/">새 패널 초안 열기</a></figcaption></figure>
   </div>
+  <h3 id="two-robots" style="margin-top:22px">로봇 두 대를 같이 연결할 때 주의할 점 <span class="pill warn">초안</span></h3>
+  <p>패널 쪽은 <b>로봇마다 연결(웹소켓)이 따로</b>라서 두 화면을 같이 열어도 서로의 연결을 방해하지 않습니다(코드에서 확인). <b>진짜 위험은 로봇 쪽</b>입니다. 두 로봇이 같은 와이파이에 있고 ROS 2 설정이 기본값(도메인 0)이면, 1호기에 보낸 주행 명령을 2호기도 받을 수 있습니다. 실제 두 대로는 아직 확인하지 못했습니다.</p>
+  <div class="grid" style="margin-top:10px">
+    <figure style="margin:0"><a href="img/two-before.png"><img src="img/two-before.png" width="1049" height="286" alt="지금: 두 로봇의 rosbridge가 같은 ROS 2 도메인 0으로 명령을 내보내, 1호기 명령이 2호기 바퀴에도 닿을 수 있다" loading="lazy" style="width:100%;max-width:1049px;height:auto;border:1px solid #ddd;border-radius:8px;background:#fff"></a><p class="note">지금(기본값): 둘 다 도메인 0이라 명령이 섞일 수 있음</p></figure>
+    <figure style="margin:0"><a href="img/two-after.png"><img src="img/two-after.png" width="741" height="310" alt="바꾼 뒤: 1호기는 도메인 11, 2호기는 도메인 12로 나눠 각자 자기 바퀴에만 명령이 간다" loading="lazy" style="width:100%;max-width:741px;height:auto;border:1px solid #ddd;border-radius:8px;background:#fff"></a><p class="note">바꾼 뒤: 로봇마다 도메인을 따로 두면 섞이지 않음. 관제·패널은 웹소켓으로 붙으므로 바꿀 것 없음</p></figure>
+  </div>
+  <div class="tw"><table>
+    <tr><th>#</th><th>무엇</th><th>어떻게 되나</th><th>막는 방법</th><th>위험</th><th>확인</th></tr>
+    <tr><td>1</td><td>로봇끼리 토픽 섞임</td><td>1호기 주행 명령에 2호기도 움직임, 라이다·배터리 값이 섞여 보임</td><td>로봇마다 다른 <code>ROS_DOMAIN_ID</code>(예: 11, 12). 또는 로봇 안에서만 찾게 설정</td><td><span class="pill warn">높음</span></td><td>확인하지 못함. 두 대 시험 전 가장 먼저</td></tr>
+    <tr><td>2</td><td>와이파이 부족</td><td>카메라 두 대를 같이 받으면 화면이 끊기고 명령이 늦게 감</td><td>고른 로봇만 카메라, 화질·초당 장수 낮추기</td><td>보통</td><td>확인하지 못함</td></tr>
+    <tr><td>3</td><td>엉뚱한 로봇 조종</td><td>2호기를 보면서 1호기를 움직임</td><td>고른 화면만 패드·키보드를 받음(코드에 있음), 화면 색·이름 구분</td><td>보통</td><td>모의 모드에서만 확인</td></tr>
+    <tr><td>4</td><td>한 로봇에 패널 둘</td><td>두 사람이 같은 로봇에 명령</td><td>로봇 하나에 패널 하나, 조작 권한(조작자 / 보기 전용)</td><td>보통</td><td>규칙만 있음</td></tr>
+    <tr><td>5</td><td>패널끼리 방해</td><td>한 화면의 끊김이 다른 화면에 번짐</td><td>이미 따로: 화면마다 웹소켓 따로. 탭을 숨기면 두 대 모두 바퀴 0</td><td>낮음</td><td>코드에서 확인</td></tr>
+  </table></div>
+  <p class="note">두 대 시험 전 확인(명령을 보내지 않는 것만): 두 로봇에서 <code>echo $ROS_DOMAIN_ID</code>, 1호기에서 <code>ros2 node list</code>(2호기 노드가 보이면 섞인 것), <code>ros2 topic info /controller/cmd_vel</code>(구독자가 2 이상이면 섞인 것). 로봇 안 설정을 바꾸기 전에는 사본을 만들고 팀장에게 알립니다. 자세한 것은 작업 저장소의 <code>docs/두-대-연결-주의.md</code>. 참고: <a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Domain-ID.html">ROS 2 Domain ID 문서</a>, <a href="https://wiki.hiwonder.com/projects/LanderPi/en/latest/docs/13_Group_Control.html">제조사 Group Control 문서</a>. 전문 자문이 아닙니다.</p>
   <h3 style="margin-top:22px">화면에서 뽑은 기능과 데이터 (초안)</h3>
   <div class="tw"><table>
     <tr><th>화면</th><th>기능</th><th>필요한 데이터 (DB 표 초안)</th></tr>
