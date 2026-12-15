@@ -1,0 +1,118 @@
+/* 조종석 배치 (2026-12-14): 보는 곳(위) · 누르는 곳(가운데) · 가끔 쓰는 것(아래 탭). robot.html 의 색 변수를 씀 */
+:root{--ck-top:132px}
+header{padding:7px 14px;gap:6px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+header::-webkit-scrollbar{display:none}
+header>*{flex:none}
+header h1{font-size:15px}
+#urlInput{width:170px}
+#estopBtn{order:20;padding:8px 22px;font-size:16px;border-radius:8px;position:sticky;right:0;z-index:2;box-shadow:-10px 0 10px #0b0e12}   /* 폭이 좁아도 늘 보이게 */
+#releaseBtn{order:21}#settingsBtn{order:22}
+#modePill,#speedPill{display:none}                                        /* 주행 칸에 같은 값이 있음 */
+@media (max-width:1500px){#urlInput{width:130px}#latPill,#refreshBtn{display:none}}
+@media (max-width:1250px){header .hsep,#padText{display:none}#urlInput{width:110px}}
+@media (max-width:1000px){#urlInput,#inputBtn,header .pill:has(#padDot){display:none}}
+.barrow{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.ctlbar{padding:4px 14px;border-bottom:0;flex:0 1 auto;max-width:56%}
+.ctlbar.owner>span{display:none}
+.barrow .ready{flex:1;min-width:0;border-bottom:0}
+.ready{padding:5px 14px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.ready::-webkit-scrollbar{display:none}.ready>*{flex:none}
+#ckState{font-weight:700;max-width:min(40vw,520px);overflow:hidden;text-overflow:ellipsis}
+#ckState.ok{border-color:#1f6b4d;color:var(--ok)}#ckState.warn{border-color:var(--warn);color:var(--warn)}#ckState.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+
+main{display:block;padding:10px 12px 24px;max-width:none}
+.ck{display:grid;gap:10px;grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:minmax(210px,1.05fr) minmax(252px,1fr);height:max(500px,calc(100vh - var(--ck-top)));grid-template-areas:"cam map radar" "drive pick arm"}
+.ck>.card{display:flex;flex-direction:column;padding:8px 10px;overflow:hidden;min-height:0}
+.ck>.card>h2{margin:0 0 6px;flex:none;color:var(--text);font-size:13px;min-height:24px}
+.ck>.card>h2 .right{color:var(--muted)}
+#ckCam{grid-area:cam}#ckMap{grid-area:map}#ckRadar{grid-area:radar}#ckDrive{grid-area:drive}#ckPick{grid-area:pick}#ckArm{grid-area:arm}
+.ck .fill{flex:1;min-height:0;position:relative}
+/* 카메라 */
+.ck .cam{aspect-ratio:auto;flex:1;min-height:0}
+.hud{position:absolute;left:8px;bottom:8px;display:flex;gap:6px;pointer-events:none;z-index:2}
+.hud span{background:#000b;border-radius:6px;padding:3px 9px;font-size:12px;font-variant-numeric:tabular-nums}
+.hud .bad{background:var(--bad);color:#fff}.hud .warn{color:var(--warn)}
+/* 지도 */
+.ck .mapbox{height:100%;min-height:0!important;background:#5b6068}
+.ck #mapPair{height:100%;flex-wrap:nowrap!important;align-items:stretch!important}
+.ck #mapPair>div{min-width:0}
+.ck .mapbox img{max-width:100%;max-height:100%}
+.ck #mapLiveWrap{display:flex;flex-direction:column}.ck #mapLiveWrap[hidden]{display:none}.ck #mapLiveWrap .mapbox{flex:1}
+.ck .statusbox{flex:none;margin-top:6px;max-height:3.4em;overflow:auto}
+.ck canvas.ckcv{position:absolute;inset:0;width:100%;height:100%;border-radius:8px}
+/* 주행 */
+.drv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;flex:1;min-height:0;align-items:center}
+.drv .tpad{grid-template-columns:repeat(3,clamp(54px,5.2vw,78px));margin:0;gap:6px}
+.drv .tpad button{min-height:clamp(48px,7.4vh,70px);font-size:22px;border-radius:10px;padding:0}
+.drv .tpad button[data-t=""]{background:#3a1a1c;border-color:#7a2b2f;color:#ffb3b3}
+.drvside{display:flex;flex-direction:column;gap:8px;min-width:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;padding:8px 4px;background:var(--panel2);font-variant-numeric:tabular-nums}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--accent);color:#06121f;font-weight:700}
+.lab{font-size:12px;color:var(--muted);margin-bottom:3px}
+.ck #tpadWhy{margin:0;min-height:1.3em;grid-column:1/-1;color:var(--warn)}
+/* 집기 */
+.cubes button{white-space:nowrap}
+#ckPick{container-type:inline-size}
+@container (max-width:380px){.pkc{grid-template-columns:1fr}}
+.pk{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.pkc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cubes{display:flex;gap:6px}
+.cubes button{flex:1;min-width:0;padding:6px 2px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
+.cubes i{width:14px;height:14px;border-radius:3px;flex:none}
+.cubes.box i{border-radius:2px;background:transparent!important;border:3px solid var(--c);border-top-width:0;height:12px;width:16px}
+.cubes button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#16304a}
+.flow{display:grid;grid-template-columns:1fr 16px 1fr 16px 1fr;align-items:stretch}
+.flow .ar{align-self:center;text-align:center;color:var(--muted)}
+.flow button{min-height:54px;border-radius:10px;font-weight:700;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 4px}
+.flow button small{font-weight:400;font-size:11px;color:var(--muted)}
+.flow button.run{background:#16304a;border-color:var(--accent)}.flow button.run small{color:var(--accent)}
+.flow button.okk{border-color:var(--ok)}.flow button.okk small{color:var(--ok)}
+.flow button.err{border-color:var(--bad)}.flow button.err small{color:#ff9d9d}
+.pkrow{display:flex;gap:8px}.pkrow button{flex:1;padding:8px}
+.pklog{flex:1;min-height:34px;overflow:auto;background:#0a0d11;border-radius:8px;padding:6px 8px;font-size:12px;white-space:pre-wrap;color:#c7d2de}
+/* 로봇팔 */
+.armw{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(138px,1fr);gap:8px;flex:1;min-height:0}
+.sv{display:flex;flex-direction:column;justify-content:space-between;gap:3px;min-width:0;overflow:auto}
+.sv .s{display:grid;grid-template-columns:56px minmax(0,1fr) 32px;gap:6px;align-items:center;font-size:12px;border-radius:6px;padding:2px 4px}
+.sv .s>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .bar{height:9px;border-radius:5px;background:var(--panel2);position:relative;overflow:hidden}
+.sv .bar i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--ok);transition:width .5s,background .5s}
+.sv .bar u{position:absolute;top:0;bottom:0;width:2px;background:#fff8;left:72.2%}
+.sv b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.sv .warm .bar i{background:var(--warn)}.sv .warm b{color:var(--warn)}
+.sv .hot,.sv .stall{background:#3a1216}.sv .hot .bar i,.sv .stall .bar i{background:var(--bad)}
+.sv .none{opacity:.5}
+.sv .st{grid-column:1/-1;color:#ff9d9d;display:flex;gap:6px;align-items:center;justify-content:space-between}
+.sv .st button{padding:1px 8px;font-size:11px;flex:none}
+/* 아래 탭 */
+.tabsbar{position:sticky;top:var(--ck-head,48px);z-index:3;display:flex;gap:4px;overflow-x:auto;margin:12px 0 10px;padding:6px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabsbar button{flex:none;border-radius:8px;padding:7px 16px}
+.tabsbar button.on{background:var(--text);color:#0b0e12;border-color:var(--text);font-weight:700}
+.tabpane{display:none}
+.tabpane.on{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));align-items:start}
+.tabpane.one.on{grid-template-columns:minmax(0,1fr)}
+.tabpane #log{max-height:60vh!important;min-height:200px}
+.tabpane details.card>summary h2::before{content:none!important}
+.tabpane details.card>summary{pointer-events:none}
+.tabpane details.card>summary button,.tabpane details.card>summary input{pointer-events:auto}
+.oldpick{display:none!important}
+/* 좁은 화면 */
+@media (max-width:1180px){
+ .ck{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(270px,auto);height:auto;grid-template-areas:"cam radar" "drive pick" "map arm"}
+ #ckCam,#ckMap,#ckRadar,#ckArm{height:320px}
+}
+@media (max-width:720px){
+ header,.ready{flex-wrap:wrap;overflow:visible}.barrow{display:block}.ctlbar{max-width:none}.ready .trend,.ready .fresh{display:none}header h1{width:100%}
+ #urlInput,#inputBtn,#latPill,#modePill,#speedPill,header .hsep,header .spacer{display:none}
+ #estopBtn{flex:1}
+ .ck{display:flex;flex-direction:column}
+ .ck>.card{flex:none}
+ #ckCam{height:64vw;min-height:230px}#ckRadar,#ckMap,#ckArm{height:300px}#ckPick{min-height:330px}
+ .drv{grid-template-columns:1fr}.drv .tpad{grid-template-columns:repeat(3,1fr)}
+ .tabsbar{position:static}
+ .pkc{grid-template-columns:1fr}.cubes button{padding:9px 2px}header .pill:has(#padDot){display:none}
+}
+@media (prefers-reduced-motion:reduce){.sv .bar i{transition:none}}
+.tabpane .card h2,.tabpane .card h2 .right,.tabpane .row{flex-wrap:wrap;min-width:0}

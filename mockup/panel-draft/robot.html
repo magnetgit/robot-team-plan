@@ -167,6 +167,7 @@ details.sub.fold[open]>summary::before{content:"▾"}
 @media (min-width:1500px){#log{max-height:calc(100vh - 380px);min-height:220px}}
 </style>
 <link rel="stylesheet" href="robot_plus.css">
+<link rel="stylesheet" href="robot_cockpit.css">
 </head>
 <body>
 <header>
@@ -938,6 +939,7 @@ const ctl = {
 };
 function ctlAllows(topic, msg){
   if (ctl.role === 'owner' || CTL_TOPICS.has(topic)) return true;
+  if (topic === '/panel/servo_query') return true;          // 2026-12-14: 팔 위치 읽기(움직이지 않음). 막으면 연결 직후 한 번 묻는 것이 20초 동안 헛돌았음
   if (topic === '/panel/robot_cmd') { try { if (CTL_READ_CMDS.has(JSON.parse(msg.data).action)) return true; } catch {} }
   const ua = navigator.userActivation;
   if (ua && ua.isActive && Date.now() - ctl.lastWarn > 4000) {
@@ -3605,5 +3607,6 @@ document.querySelectorAll('details.fold[data-fold]').forEach(d => {
 });
 </script>
 <script src="robot_plus.js"></script>
+<script src="robot_cockpit.js"></script>
 </body>
 </html>

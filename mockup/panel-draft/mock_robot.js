@@ -15,7 +15,9 @@
   const ROOM = 1.5;                                   // 방 반쪽 길이 (m)
   const BOXES = [{ x: 0.8, y: 0.6, r: 0.12 }, { x: -0.7, y: -0.5, r: 0.12 }];
   const world = { x: 0, y: 0, th: 0, vx: 0, vy: 0, wz: 0, lastCmd: 0, mv: 7900, t0: Date.now(),
-                  servo: { 1: 497, 2: 728, 3: 122, 4: 97, 5: 500, 10: 149 }, estop: false };
+                  servo: { 1: 497, 2: 728, 3: 122, 4: 97, 5: 500, 10: 149 }, estop: false,
+                  now: { 1: 497, 2: 728, 3: 122, 4: 97, 5: 500, 10: 149 }, temp: { 1: 27, 2: 31, 3: 33, 4: 28, 5: 25, 10: 26 },
+                  jam: {}, hold: {} };                // jam: 화면 시험용. 예) __mockWorld.jam[4] = 1 이면 손목이 안 움직임
   window.__mockWorld = world;
 
   function rayDist(ox, oy, ang) {
@@ -77,6 +79,18 @@
         this._pub('/scan', { header: { frame_id: 'lidar_frame' }, angle_min: 0, angle_max: 2 * Math.PI, angle_increment: 2 * Math.PI / n,
                              range_min: 0.05, range_max: 12, ranges, intensities: [] });
       }, 200));
+      this.timers.push(setInterval(() => {                // 서보 보호 프로그램(servo_guard.py)이 보내는 값 흉내
+        const N = { 1: '밑동', 2: '어깨', 3: '팔꿈치', 4: '손목', 5: '손목 회전', 10: '그리퍼' }, servos = {}, w = world;
+        for (const i in N) {
+          if (!w.jam[i]) w.now[i] += (w.servo[i] - w.now[i]) * 0.7;
+          const stuck = w.jam[i] && Math.abs(w.servo[i] - w.now[i]) > 30;
+          w.hold[i] = stuck ? (w.hold[i] || 0) + 1 : 0;
+          w.temp[i] += stuck && w.hold[i] < 6 ? 3 : (27 - w.temp[i]) * 0.02;
+          const st = w.temp[i] >= 65 ? 'hot' : w.hold[i] >= 6 ? 'stall' : w.temp[i] >= 55 ? 'warm' : 'ok';
+          servos[i] = { name: N[i], pos: Math.round(w.now[i]), target: w.servo[i], temp: Math.round(w.temp[i]), state: st, left: st === 'stall' ? 6 : null };
+        }
+        this._pub('/panel/servo_guard', { data: JSON.stringify({ t: Date.now() / 1000, period: 1, gate: true, servos, events: [] }) });
+      }, 1000));
       this.timers.push(setInterval(() => this._pub('/panel/camera/compressed', { format: 'jpeg', data: cameraJpeg() }), 200));
     }
     send(raw) {

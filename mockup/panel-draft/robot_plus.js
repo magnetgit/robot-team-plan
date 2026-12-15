@@ -1,6 +1,6 @@
 /* 팀 패널 추가 기능 (2026-12-09 초안)
    robot.html 의 본문 스크립트 다음에 읽힘. 본문의 ros, cfg, ctl, state, panelIn, ROBOT_ID 등을 그대로 씀.
-   부팀장 패널에서 가져온 생각: 준비 체크리스트, 배터리 추세, 토픽 신선도 점, 누르는 동안만 주행 버튼,
+   부팀장 패널(RobotControlUI)에서 가져온 생각: 준비 체크리스트, 배터리 추세, 토픽 신선도 점, 누르는 동안만 주행 버튼,
    보내는 명령 미리 보기. 로봇 쪽 코드는 바꾸지 않음. */
 (function () {
   'use strict';
@@ -59,7 +59,7 @@
       ['비상 정지', state.estop ? 'bad' : 'ok', state.estop ? '걸림' : '풀림', state.estop ? ['풀기', () => $id('releaseBtn').click()] : ''],
       ['배터리', mv == null ? 'warn' : mv >= 7400 ? 'ok' : mv >= 7000 ? 'warn' : 'bad', mv == null ? '모름' : (mv / 1000).toFixed(2) + ' V' + (mv < 7000 ? ' · 팔 막힘' : ''), ''],
       ['라이다', freshCls(cfg.scanTopic), age(cfg.scanTopic) < 5 ? '받는 중' : '안 들어옴', ''],
-      ['손목 4번', WRIST_LOCK ? 'ok' : 'bad', WRIST_LOCK ? '잠김(명령 안 보냄)' : '풀림', '']
+      ['손목 4번', 'ok', WRIST_LOCK ? '잠김(명령 안 보냄)' : '사용', '']
     ];
   }
   function drawReady() {
