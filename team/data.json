@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15 12:29",
+ "generated": "2026-12-15 12:35",
  "source": {
   "main": "b375a24",
   "branches": 16,
@@ -67,51 +67,37 @@
  "members": [
   {
    "id": "m1",
-   "role": "팀장 · 머지 · 로봇 연동",
-   "branch": "robot",
+   "role": "팀장 · 로봇 C · 인식·YOLO · 머지",
+   "branch": "ai",
+   "set": true,
+   "hasBranch": true
+  },
+  {
+   "id": "m2",
+   "role": "로봇 A · 1호기 · 팔·집기",
+   "branch": "robot1",
    "set": true,
    "hasBranch": false
   },
   {
-   "id": "m2",
-   "role": "부팀장 · 머지 · 관제 서버",
-   "branch": "server",
-   "set": false,
-   "hasBranch": false
-  },
-  {
    "id": "m3",
-   "role": "로봇 A · 1호기 · 팔·집기",
-   "branch": "robot1",
-   "set": false,
-   "hasBranch": false
+   "role": "로봇 B · 2호기 · 이동·지도·통로",
+   "branch": "robot2",
+   "set": true,
+   "hasBranch": true
   },
   {
    "id": "m4",
-   "role": "로봇 B · 2호기 · 이동·지도·통로",
-   "branch": "robot2",
-   "set": false,
-   "hasBranch": true
-  },
-  {
-   "id": "m5",
-   "role": "로봇 C · 인식·YOLO 학습",
-   "branch": "ai",
-   "set": false,
-   "hasBranch": true
-  },
-  {
-   "id": "m6",
-   "role": "관제 A · 관제 서버·DB·로봇 연결",
-   "branch": "link",
-   "set": false,
+   "role": "부팀장 · 관제 A · 관제 서버·DB·로봇 연결 · 머지",
+   "branch": "server",
+   "set": true,
    "hasBranch": false
   },
   {
-   "id": "m7",
+   "id": "m5",
    "role": "관제 B · 관제 화면·로봇 제어 패널",
    "branch": "web",
-   "set": false,
+   "set": true,
    "hasBranch": false
   }
  ],
@@ -149,7 +135,7 @@
   {
    "id": "P4",
    "phase": "plan",
-   "owner": "m2",
+   "owner": "m4",
    "title": "전체 시스템 구조 설계",
    "weight": 3,
    "due": "2026-12-11",
@@ -159,7 +145,7 @@
   {
    "id": "P5",
    "phase": "plan",
-   "owner": "m2",
+   "owner": "m4",
    "title": "DB 모델링: 개념 → 논리(ERD) → 물리, SQL, DBMS 설치",
    "weight": 3,
    "due": "2026-12-14",
@@ -230,7 +216,7 @@
    "id": "D1601",
    "phase": "build1",
    "owner": "all",
-   "title": "아침: 오늘 자리와 로봇 쓰는 순서를 팀 채널에 올리고, 로봇 시험마다 정지 담당 1명 정하기",
+   "title": "아침: 오늘 자리와 로봇 쓰는 순서를 팀 채널에 올리기. 팀장이 없어 로봇 A·B가 서로의 시험에서 정지 담당을 맡음",
    "weight": 1,
    "due": "2026-12-16",
    "status": "todo",
@@ -239,28 +225,28 @@
   {
    "id": "D1602",
    "phase": "build1",
-   "owner": "m3",
-   "title": "1호기 움직이지 않고 점검: ROS_DOMAIN_ID, 배터리, 떠 있는 노드 (두 대 점검표 A, C)",
+   "owner": "m2",
+   "title": "오전: 1호기 움직이지 않고 점검: ROS_DOMAIN_ID, 배터리, 떠 있는 노드 (두 대 점검표 A, C)",
    "weight": 2,
    "due": "2026-12-16",
    "status": "todo",
    "check": "robot1/점검기록.md 에 번호·배터리 값"
   },
   {
-   "id": "D1603",
+   "id": "D1706",
    "phase": "build1",
-   "owner": "m3",
+   "owner": "m2",
    "title": "1호기 손목(4번) 실제 블록 집기 시험 3번: 정지 담당 옆에서, 로봇-안전.md 순서대로",
    "weight": 2,
-   "due": "2026-12-16",
+   "due": "2026-12-17",
    "status": "todo",
    "check": "robot1/점검기록.md 에 성공·실패와 사진 확인 결과"
   },
   {
    "id": "D1604",
    "phase": "build1",
-   "owner": "m4",
-   "title": "2호기 조종기 노드 끄고 바퀴 정지 시험(버튼·연결 끊기·앞 장애물) 각 5번",
+   "owner": "m3",
+   "title": "오전: 2호기 조종기 노드 끄고 바퀴 정지 시험(버튼·연결 끊기·앞 장애물) 각 5번, 정지 담당은 로봇 A",
    "weight": 3,
    "due": "2026-12-16",
    "status": "todo",
@@ -269,8 +255,8 @@
   {
    "id": "D1605",
    "phase": "build1",
-   "owner": "m4",
-   "title": "맵에 붙일 태그 자리 그림 초안 만들기, 쌤·다른 팀에 붙여도 되는지 물어보기 (허락 전에는 붙이지 않음)",
+   "owner": "m3",
+   "title": "오후: 맵에 붙일 태그 자리 그림 초안 만들기, 쌤·다른 팀에 붙여도 되는지 물어보기 (허락 전에는 붙이지 않음)",
    "weight": 1,
    "due": "2026-12-16",
    "status": "todo",
@@ -279,47 +265,47 @@
   {
    "id": "D1606",
    "phase": "build1",
-   "owner": "m5",
-   "title": "패널로 YOLO 학습 사진 모으기: X 표시 큐브, 피규어, 회색 상자, 색 상자 (종류마다 50장 이상)",
+   "owner": "m2",
+   "title": "오후: 패널로 1호기 카메라 YOLO 학습 사진 모으기(2호기 시험이 끝난 뒤 로봇 B도 2호기로 함께): X 표시 큐브, 피규어, 회색 상자, 색 상자 (종류마다 50장 이상)",
    "weight": 2,
    "due": "2026-12-16",
    "status": "todo",
-   "check": "ai/데이터-목록.md 에 종류별 장수와 보관 위치(사진은 저장소 밖)"
+   "check": "robot1/사진-모음.md 에 종류별 장수와 보관 위치(사진은 저장소 밖), 팀장이 12/17에 확인"
   },
   {
-   "id": "D1607",
+   "id": "D1707",
    "phase": "build1",
-   "owner": "m5",
-   "title": "사람이 직접 확인한 시험용 사진 묶음 규칙 정하기(종류마다 20장, 학습에 안 씀)",
+   "owner": "m1",
+   "title": "12/16에 모은 사진 확인하고, 사람이 직접 확인한 시험용 사진 묶음 규칙 정하기(종류마다 20장, 학습에 안 씀)",
    "weight": 1,
-   "due": "2026-12-16",
+   "due": "2026-12-17",
    "status": "todo",
    "check": "ai/데이터-목록.md 의 시험셋 규칙"
   },
   {
    "id": "D1608",
    "phase": "build1",
-   "owner": "m6",
-   "title": "공용 공간 바닥 표시 재료 목록과 값 알아보기(색 테이프·폭·길이), 사기 전에 팀장·쌤 확인",
+   "owner": "m4",
+   "title": "공용 공간 바닥 표시 재료 목록과 값 알아보기(색 테이프·폭·길이), 사기 전에 팀장(메시지)·쌤 확인",
    "weight": 1,
    "due": "2026-12-16",
    "status": "todo",
-   "check": "link/준비물.md 에 목록·값, 산 사람·영수증 칸"
+   "check": "server/준비물.md 에 목록·값, 산 사람·영수증 칸"
   },
   {
    "id": "D1609",
    "phase": "build1",
-   "owner": "m6",
+   "owner": "m4",
    "title": "관제-로봇 약속 v1 확정 준비: 메시지 표(hello, status, task, result, zone, judge)에 빠진 칸 표시",
    "weight": 2,
    "due": "2026-12-16",
    "status": "todo",
-   "check": "link/약속-v1-점검.md"
+   "check": "server/약속-v1-점검.md"
   },
   {
    "id": "D1610",
    "phase": "build1",
-   "owner": "m7",
+   "owner": "m5",
    "title": "패널 초안(panel-draft, PR 2)을 받아 모의 모드로 켜 보고 고칠 것 목록 만들기",
    "weight": 2,
    "due": "2026-12-16",
@@ -329,7 +315,7 @@
   {
    "id": "D1611",
    "phase": "build1",
-   "owner": "m7",
+   "owner": "m5",
    "title": "관제 화면(React) 뼈대 만들기: 대시보드·지도·작업 탭 빈 화면",
    "weight": 2,
    "due": "2026-12-16",
@@ -339,7 +325,7 @@
   {
    "id": "D1701",
    "phase": "build1",
-   "owner": "m3",
+   "owner": "m2",
    "title": "1호기 정지 시험(버튼·연결 끊기·앞 장애물) 각 5번",
    "weight": 3,
    "due": "2026-12-17",
@@ -349,7 +335,7 @@
   {
    "id": "D1702",
    "phase": "build1",
-   "owner": "m4",
+   "owner": "m3",
    "title": "허락받은 자리에 찍찍이 태그 붙이고, 2호기로 지도 다시 만들어 맞는지 보기",
    "weight": 2,
    "due": "2026-12-17",
@@ -359,7 +345,7 @@
   {
    "id": "D1703",
    "phase": "build1",
-   "owner": "m5",
+   "owner": "m1",
    "title": "모은 사진 자동 라벨 후 사람이 고치기, YOLO26n으로 6차 학습 시작",
    "weight": 2,
    "due": "2026-12-17",
@@ -369,17 +355,17 @@
   {
    "id": "D1704",
    "phase": "build1",
-   "owner": "m6",
+   "owner": "m4",
    "title": "관제 서버 뼈대(FastAPI): 로봇 hello·status를 받아 메모리에 두고 /robots 로 보여 주기",
    "weight": 3,
    "due": "2026-12-17",
    "status": "todo",
-   "check": "link/ 에서 가짜 로봇으로 /robots 응답"
+   "check": "server/ 에서 가짜 로봇으로 /robots 응답"
   },
   {
    "id": "D1705",
    "phase": "build1",
-   "owner": "m7",
+   "owner": "m5",
    "title": "패널 고도화 1차: 로봇 1·2 고르기, 배터리·연결 표시, 비상 정지 버튼 크게",
    "weight": 2,
    "due": "2026-12-17",
@@ -389,7 +375,7 @@
   {
    "id": "D1801",
    "phase": "build1",
-   "owner": "m3",
+   "owner": "m2",
    "title": "1호기 ROS_DOMAIN_ID를 2호기(3)와 다르게 맞추고, 두 대 점검표 A 통과",
    "weight": 2,
    "due": "2026-12-18",
@@ -399,7 +385,7 @@
   {
    "id": "D1802",
    "phase": "build1",
-   "owner": "m4",
+   "owner": "m3",
    "title": "공용 공간 표시 깔기(재료가 오면): 통로 폭 재고 zone_common 좌표 기록",
    "weight": 2,
    "due": "2026-12-18",
@@ -409,7 +395,7 @@
   {
    "id": "D1803",
    "phase": "build1",
-   "owner": "m5",
+   "owner": "m1",
    "title": "6차 모델을 시험셋으로 재고, 로봇에서 1장 처리 시간 재기",
    "weight": 2,
    "due": "2026-12-18",
@@ -419,7 +405,7 @@
   {
    "id": "D1804",
    "phase": "build1",
-   "owner": "m6",
+   "owner": "m4",
    "title": "가짜 로봇(시뮬레이터) 방식 정하기: 웹 가짜 로봇 / ROS 2 노드 중 하나, 약속 v1과 같은 메시지",
    "weight": 2,
    "due": "2026-12-18",
@@ -429,7 +415,7 @@
   {
    "id": "D1805",
    "phase": "build1",
-   "owner": "m7",
+   "owner": "m5",
    "title": "관제 화면 대시보드에 가짜 로봇 상태 표시(서버 /robots 사용)",
    "weight": 2,
    "due": "2026-12-18",
@@ -439,7 +425,7 @@
   {
    "id": "W2-RA",
    "phase": "build1",
-   "owner": "m3",
+   "owner": "m2",
    "title": "1호기 연결 프로그램: 관제에 hello, 1초마다 status (R1), 하트비트 2.5초 끊기면 정지(S3)",
    "weight": 3,
    "due": "2026-12-24",
@@ -449,7 +435,7 @@
   {
    "id": "W2-RB",
    "phase": "build1",
-   "owner": "m4",
+   "owner": "m3",
    "title": "2호기 같은 연결 프로그램 + 순찰 지점 3곳 이동(move)과 사진(snap)",
    "weight": 3,
    "due": "2026-12-24",
@@ -459,7 +445,7 @@
   {
    "id": "W2-RC",
    "phase": "build1",
-   "owner": "m5",
+   "owner": "m1",
    "title": "YOLO 모델을 로봇에서 미리 불러 두기(N9), 색 → YOLO 순서 찾기 함수",
    "weight": 3,
    "due": "2026-12-24",
@@ -469,7 +455,7 @@
   {
    "id": "W2-CA",
    "phase": "build1",
-   "owner": "m6",
+   "owner": "m4",
    "title": "관제 서버: 로봇 연결(WebSocket), 작업 표·로봇 표 DB 저장(PostgreSQL)",
    "weight": 3,
    "due": "2026-12-24",
@@ -479,7 +465,7 @@
   {
    "id": "W2-CB",
    "phase": "build1",
-   "owner": "m7",
+   "owner": "m5",
    "title": "구현 1 목표: 관제 화면에 실제 로봇 1대 상태 표시 (F1 일부)",
    "weight": 3,
    "due": "2026-12-24",
@@ -489,7 +475,7 @@
   {
    "id": "W3-RA",
    "phase": "build2",
-   "owner": "m3",
+   "owner": "m2",
    "title": "1호기 pick·inspect·place: 위에서 찍은 사진으로 성공 확인(R4), 3번 실패면 grasp_fail(R5)",
    "weight": 3,
    "due": "2026-12-31",
@@ -499,7 +485,7 @@
   {
    "id": "W3-RB",
    "phase": "build2",
-   "owner": "m4",
+   "owner": "m3",
    "title": "공용 통로 허락 받기(zone_request/grant, R9)와 앞 장애물 멈춤·돌아가기(R8)",
    "weight": 3,
    "due": "2026-12-31",
@@ -509,7 +495,7 @@
   {
    "id": "W3-RC",
    "phase": "build2",
-   "owner": "m5",
+   "owner": "m1",
    "title": "X 표시 점수(inspect, R6)와 애매한 사진 보내기(J3), 판정 기준값 1차",
    "weight": 3,
    "due": "2026-12-31",
@@ -519,7 +505,7 @@
   {
    "id": "W3-CA",
    "phase": "build2",
-   "owner": "m6",
+   "owner": "m4",
    "title": "작업 배정(F4)·통로 주인 한 대(D7)·작업 하나만(D8), 관제 AI 판정 연결(Bedrock, 안 되면 Ollama)",
    "weight": 3,
    "due": "2026-12-31",
@@ -529,7 +515,7 @@
   {
    "id": "W3-CB",
    "phase": "build2",
-   "owner": "m7",
+   "owner": "m5",
    "title": "작업 지시(F3)·작업 목록 멈춤/이어서/취소(F5)·판정 요청 화면(F14)",
    "weight": 3,
    "due": "2026-12-31",
@@ -539,7 +525,7 @@
   {
    "id": "W4-RA",
    "phase": "build2",
-   "owner": "m3",
+   "owner": "m2",
    "title": "장애물(피규어) 집어 불량함에 두기(R11), 불량이면 같은 색 다시(F16)와 맞춤",
    "weight": 2,
    "due": "2027-01-08",
@@ -549,7 +535,7 @@
   {
    "id": "W4-RB",
    "phase": "build2",
-   "owner": "m4",
+   "owner": "m3",
    "title": "두 대 함께 켜기(두 대 점검표 E), 통로 한 대씩 지키기 시험",
    "weight": 3,
    "due": "2027-01-08",
@@ -559,7 +545,7 @@
   {
    "id": "W4-RC",
    "phase": "build2",
-   "owner": "m5",
+   "owner": "m1",
    "title": "순찰 사진에서 장애물 찾기(R7, obstacle_found)",
    "weight": 2,
    "due": "2027-01-08",
@@ -569,7 +555,7 @@
   {
    "id": "W4-CA",
    "phase": "build2",
-   "owner": "m6",
+   "owner": "m4",
    "title": "돌발상황 알림 저장(F7), 이력·성공률·실패 사유(F9) 쿼리",
    "weight": 2,
    "due": "2027-01-08",
@@ -579,7 +565,7 @@
   {
    "id": "W4-CB",
    "phase": "build2",
-   "owner": "m7",
+   "owner": "m5",
    "title": "지도에 두 로봇 위치·통로 주인 표시(F2), 알림(F7), 통계(F9) 화면",
    "weight": 3,
    "due": "2027-01-08",
@@ -599,7 +585,7 @@
   {
    "id": "W5-RA",
    "phase": "test",
-   "owner": "m3",
+   "owner": "m2",
    "title": "집기 성공률 10번 중 7번 이상(N6), 실패 사유 기록",
    "weight": 2,
    "due": "2027-01-15",
@@ -609,7 +595,7 @@
   {
    "id": "W5-RB",
    "phase": "test",
-   "owner": "m4",
+   "owner": "m3",
    "title": "정지 시험 전부 다시 5번 중 5번(N7), 두 대 동시 운용 시험",
    "weight": 2,
    "due": "2027-01-15",
@@ -619,7 +605,7 @@
   {
    "id": "W5-RC",
    "phase": "test",
-   "owner": "m5",
+   "owner": "m1",
    "title": "인식 정확도 최종 측정, 판정 기준값 확정",
    "weight": 2,
    "due": "2027-01-15",
@@ -629,7 +615,7 @@
   {
    "id": "W5-CA",
    "phase": "test",
-   "owner": "m6",
+   "owner": "m4",
    "title": "AWS Lightsail 배포(N11)와 DB 파일(ERD·SQL) 정리",
    "weight": 2,
    "due": "2027-01-15",
@@ -639,7 +625,7 @@
   {
    "id": "W5-CB",
    "phase": "test",
-   "owner": "m7",
+   "owner": "m5",
    "title": "시험 중 나온 화면 고칠 것 정리·수정",
    "weight": 2,
    "due": "2027-01-15",
@@ -678,7 +664,25 @@
   }
  ],
  "memberLogs": {
-  "m2": {
+  "m3": {
+   "from": "robot2",
+   "updated": "2026-12-14",
+   "today": [],
+   "doing": [
+    "S1",
+    "S2"
+   ],
+   "done": [],
+   "blocked": [
+    {
+     "task": "S1",
+     "why": "plan.json의 2호기 자리 id가 아직 <m5>로 비어 있어 가지 이름 robot2를 임시 id로 씀"
+    }
+   ],
+   "learn": "",
+   "quiz": []
+  },
+  "m4": {
    "from": "main",
    "updated": "2026-12-11 11:00",
    "today": [
@@ -702,27 +706,23 @@
      "a": 1
     }
    ]
-  },
-  "m4": {
-   "from": "robot2",
-   "updated": "2026-12-14",
-   "today": [],
-   "doing": [
-    "S1",
-    "S2"
-   ],
-   "done": [],
-   "blocked": [
-    {
-     "task": "S1",
-     "why": "plan.json의 2호기 자리 id가 아직 <m5>로 비어 있어 가지 이름 robot2를 임시 id로 씀"
-    }
-   ],
-   "learn": "",
-   "quiz": []
   }
  },
  "commits": [
+  {
+   "t": "2026-12-15 12:35",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "역할 분담을 팀원 5명으로 확정: 팀장이 로봇 C, 부팀장이 관제 A를 함께 맡고 12/16은 로봇 2명 기준으로 다시 짬",
+   "h": "52d1d0c"
+  },
+  {
+   "t": "2026-12-15 12:30",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "팀 페이지 저장본 데이터를 역할 분담 초안 기준으로 새로 넣음: 자리별 체크리스트가 바로 보이게",
+   "h": "be38a13"
+  },
   {
    "t": "2026-12-15 12:28",
    "b": "claude/…",
@@ -985,7 +985,7 @@
   {
    "t": "2026-12-11 17:28",
    "b": "ai",
-   "w": "로봇 C · 인식·YOLO 학습",
+   "w": "팀장 · 로봇 C · 인식·YOLO · 머지",
    "s": "재활용센터 주제 제안과 시나리오 추가: 플랜 A에 검사(B)·순찰(C)을 섞은 방향 초안",
    "h": "a143496"
   },
@@ -1160,13 +1160,13 @@
   },
   {
    "d": "2026-12-15",
-   "n": 12,
+   "n": 14,
    "by": {
     "main": 1,
     "claude/control-device-syslog": 1,
     "claude/control-device-wide": 1,
     "claude/requirements-draft": 1,
-    "claude/team-period-page": 6,
+    "claude/team-period-page": 8,
     "claude/two-robot-check": 1,
     "deck-v22": 1
    }
@@ -1241,7 +1241,7 @@
    },
    {
     "n": 13,
-    "s": "팀 프로젝트 기간 기록·학습 페이지(site/team/) 추가",
+    "s": "팀 프로젝트 기간 기록·학습·진행도 페이지, 자동 갱신 도구, 역할 분담 초안",
     "b": "claude/…",
     "t": "2026-12-15 12:14"
    }
