@@ -49,7 +49,7 @@ function build(st) {
   sun.position.set(2.6, 4.2, 2.4); sun.target.position.set(1.5, 0, 1);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.5, far: 10 });
-  sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
+  sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x0f141a, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(1.5, -0.002, 1); ground.receiveShadow = true; scene.add(ground);
@@ -213,10 +213,15 @@ function hudText(st) {
 }
 
 /* ---------- 바깥에서 부르는 것 ---------- */
+/* WebGL2 가 되는 브라우저인지 먼저 본다 (three.js r171 은 WebGL2 만 씀) */
+let why = '';
+const supported = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2')); } catch (e) { why = String(e.message || e); return false; } })();
+if (!supported && !why) why = 'WebGL2 를 켤 수 없음';
 function init() {
+  if (!supported) { failed = true; return false; }
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  } catch (e) { failed = true; return false; }
+  } catch (e) { failed = true; why = String(e.message || e); return false; }
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -252,6 +257,6 @@ export function setMode(m) { mode = m === 'top' ? 'top' : 'chase'; hudLast = '';
 export function setFollow(id) { if (robots[id] || !scene) follow = id; hudLast = ''; wake(); }
 export function getView() { return { mode, follow }; }
 
-window.MAP3D = { mount, wake, setMode, setFollow, getView, ready: true };
+window.MAP3D = { mount, wake, setMode, setFollow, getView, ready: true, get supported() { return supported && !failed; }, get why() { return why; } };
 window.dispatchEvent(new Event('map3d-ready'));
 document.addEventListener('visibilitychange', wake);
