@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-15 17:30",
+ "generated": "2026-12-15 20:30",
  "source": {
-  "main": "ded402e",
-  "branches": 19,
+  "main": "2f6113d",
+  "branches": 20,
   "plan": "main"
  },
  "project": {
@@ -715,6 +715,27 @@
  },
  "commits": [
   {
+   "t": "2026-12-15 20:22",
+   "b": "main",
+   "w": "main",
+   "s": "1·2호기 점검표와 요구사항 초안을 main에 올림 (12/16 구현 첫날 점검용) (#17)",
+   "h": "2f6113d"
+  },
+  {
+   "t": "2026-12-15 20:18",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "요구사항 초안(claude/requirements-draft)을 main에 합침: 구현 시작 전에 번호 붙은 기준을 팀이 보도록",
+   "h": "e3b9bca"
+  },
+  {
+   "t": "2026-12-15 20:18",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "1·2호기 함께 쓰기 전 점검표(claude/two-robot-check)를 main에 합침: 12/16 구현 첫날 로봇 점검에 쓰기 위해",
+   "h": "e287059"
+  },
+  {
    "t": "2026-12-15 17:28",
    "b": "main",
    "w": "main",
@@ -1242,16 +1263,16 @@
   },
   {
    "d": "2026-12-15",
-   "n": 25,
+   "n": 28,
    "by": {
-    "main": 6,
+    "main": 7,
     "claude/control-device-syslog": 1,
     "claude/control-device-wide": 1,
     "claude/control-map3d": 1,
     "claude/requirements-draft": 1,
     "claude/sim-edit": 2,
     "claude/team-period-page": 10,
-    "claude/two-robot-check": 1,
+    "claude/two-docs-to-main": 3,
     "deck-v22": 1,
     "robot2": 1
    }
@@ -1328,6 +1349,11 @@
     "n": 16,
     "t": "2026-12-15 17:28",
     "s": "관제 목업 시뮬레이터: 경기장 실제 크기·임의 배치, 3D 시점 끌기, 장애물·블록 추가·제거, 1·2호기 키보드 조종"
+   },
+   {
+    "n": 17,
+    "t": "2026-12-15 20:22",
+    "s": "1·2호기 점검표와 요구사항 초안을 main에 올림 (12/16 구현 첫날 점검용)"
    }
   ],
   "open": []
