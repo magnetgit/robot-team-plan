@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>재활용센터 로봇 팀 프로젝트: 기록과 학습</title>
+<meta name="claude:search" content="로봇 두 대와 관제 하나로 만드는 재활용센터 팀 프로젝트의 기록과 학습 페이지입니다. 날짜별 작업 기록, 구조와 흐름을 그린 학습 노트, 일정과 결정, 재확인 필요 목록, 이해 확인 시험이 탭으로 나뉘어 있습니다. 팀 진행판과 학습 노트를 합친 형태입니다.">
+<meta name="description" content="로봇 두 대와 관제 하나로 만드는 재활용센터 팀 프로젝트(12/08~01/25)의 작업 기록, 그림으로 보는 학습 노트, 일정과 결정, 이해 확인 시험을 한 페이지에 모았습니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="재활용센터 로봇 팀 프로젝트: 기록과 학습">
+<meta property="og:description" content="작업 기록 · 그림으로 보는 구조와 흐름 · 일정과 결정 · 이해 확인 시험">
+<meta property="og:image" content="https://magnetgit.github.io/robot-team-plan/img/og.png">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* 한 페이지, 다섯 탭: 한눈에 / 작업 기록 / 학습 노트 / 일정·결정 / 시험.
+   내용은 맨 아래 <script> 안의 DATA 하나에 모여 있다. 기록을 더할 때는 DATA.log 맨 앞에 하루를 넣는다. */
+:root{
+  --bg:#f3f5f6; --panel:#ffffff; --ink:#16242b; --muted:#5b6b73; --line:#d5dde1;
+  --steel:#1f4654; --steel-soft:#e3edf0; --signal:#e2570f; --signal-soft:#fdeadf;
+  --ok:#1f7a55; --ok-soft:#e1f2ea; --warn:#a86200; --warn-soft:#fbefd9; --bad:#b3322b; --bad-soft:#f8e1df;
+  --ai:#5b4bb5; --ai-soft:#ebe8fa;
+  --display:"Black Han Sans","IBM Plex Sans KR",sans-serif;
+  --body:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f181c; --panel:#17242a; --ink:#e6eef1; --muted:#9db0b8; --line:#2b3d45;
+  --steel:#8cc3d4; --steel-soft:#1d323a; --signal:#ff8a4c; --signal-soft:#3a2418;
+  --ok:#6fd0a4; --ok-soft:#173428; --warn:#f0b45a; --warn-soft:#3a2a10; --bad:#f08a82; --bad-soft:#3d1c1a;
+  --ai:#b3a8ff; --ai-soft:#262046; color-scheme:dark;}}
+:root[data-theme=dark]{
+  --bg:#0f181c; --panel:#17242a; --ink:#e6eef1; --muted:#9db0b8; --line:#2b3d45;
+  --steel:#8cc3d4; --steel-soft:#1d323a; --signal:#ff8a4c; --signal-soft:#3a2418;
+  --ok:#6fd0a4; --ok-soft:#173428; --warn:#f0b45a; --warn-soft:#3a2a10; --bad:#f08a82; --bad-soft:#3d1c1a;
+  --ai:#b3a8ff; --ai-soft:#262046; color-scheme:dark;}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.7;-webkit-text-size-adjust:100%}
+a{color:var(--steel);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+header.top{padding:40px 0 22px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--signal);text-transform:uppercase}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,4.6vw,44px);line-height:1.18;margin:8px 0 10px;letter-spacing:-.01em;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:70ch}
+.stamp{margin-top:12px;font-family:var(--mono);font-size:12.5px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.stamp b{color:var(--ink);font-weight:500}
+nav.tabs{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs .wrap::-webkit-scrollbar{display:none}
+nav.tabs a{flex:none;padding:13px 14px 11px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14.5px;border-bottom:3px solid transparent;white-space:nowrap}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--signal)}
+nav.tabs a:hover{color:var(--ink)}
+nav.tabs .num{font-family:var(--mono);font-size:11px;color:var(--signal);margin-right:6px}
+main{padding:26px 0 70px}
+section.tab{display:none;flex-direction:column;gap:38px}
+section.tab.on{display:flex}
+h2{font-size:21px;line-height:1.35;margin:0 0 6px;text-wrap:balance}
+h2 + .sub{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+h3{font-size:16.5px;margin:0 0 6px;line-height:1.4}
+p{margin:0 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:999px;background:var(--steel-soft);color:var(--steel);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.sig{background:var(--signal-soft);color:var(--signal)}
+.pill.ai{background:var(--ai-soft);color:var(--ai)}
+.re{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;border-radius:5px;background:var(--bad-soft);color:var(--bad);border:1px dashed var(--bad);margin-left:4px;white-space:nowrap;vertical-align:1px}
+.re::before{content:"재확인 필요"}
+.recard{border-left:4px solid var(--bad)}
+.recard .where{font-size:12.5px;color:var(--muted);margin-top:4px}
+.recard .next{font-size:13px;margin-top:2px}
+code,.mono{font-family:var(--mono);font-size:.9em}
+code{background:var(--steel-soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+ul.pts{margin:0;padding-left:19px;display:flex;flex-direction:column;gap:5px}
+ul.pts li::marker{color:var(--signal)}
+.muted{color:var(--muted)}
+.small{font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12.5px;color:var(--muted);font-weight:600;background:var(--steel-soft)}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.tscroll table{min-width:620px}
+.tscroll tr:last-child td{border-bottom:none}
+
+/* 한눈에 */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+@media (max-width:820px){.hero{grid-template-columns:1fr}}
+.oneline{font-size:clamp(19px,2.6vw,24px);font-weight:700;line-height:1.45;margin:4px 0 12px;text-wrap:balance}
+.objects{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px}
+.obj{display:flex;gap:10px;align-items:center;background:var(--steel-soft);border-radius:9px;padding:8px 10px;font-size:13.5px;line-height:1.35}
+.obj .ic{flex:none;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
+.obj b{display:block;font-size:13.5px}
+.now h3{display:flex;align-items:center;gap:8px}
+.bar{position:relative;height:10px;border-radius:99px;background:var(--steel-soft);overflow:hidden;margin:10px 0 6px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--signal);border-radius:99px}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+a.lnk{display:flex;flex-direction:column;gap:2px;padding:13px 15px;background:var(--panel);border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);min-width:0}
+a.lnk:hover{border-color:var(--steel)}
+a.lnk b::after{content:" ↗";color:var(--signal);font-weight:400}
+a.lnk span{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-family:var(--display);font-weight:400;font-size:28px;line-height:1.1;color:var(--steel)}
+.stat span{font-size:13px;color:var(--muted)}
+
+/* 작업 기록 */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.filters button{font:inherit;font-size:13.5px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--steel);border-color:var(--steel);color:var(--panel)}
+.days{list-style:none;margin:0;padding:0;position:relative;display:flex;flex-direction:column;gap:20px}
+.days::before{content:"";position:absolute;left:8px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.day{position:relative;padding-left:34px}
+.day::before{content:"";position:absolute;left:1px;top:7px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--steel)}
+.day.today::before{background:var(--signal);border-color:var(--signal)}
+.day .when{font-family:var(--mono);font-size:13px;color:var(--steel);font-weight:500}
+.day .when .stage{font-family:var(--body);color:var(--muted);font-weight:400;margin-left:8px}
+.day h3{font-size:17.5px;margin:2px 0 10px}
+.entries{display:flex;flex-direction:column;gap:8px}
+.entry{display:grid;grid-template-columns:92px 1fr;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+@media (max-width:560px){.entry{grid-template-columns:1fr;gap:4px}}
+.entry .cat{font-size:12px;font-weight:700;padding-top:2px}
+.entry p{margin:0}
+.entry .ref{font-size:12.5px;color:var(--muted);margin-top:3px}
+.decide{border-left:4px solid var(--signal);background:var(--signal-soft);border-radius:0 10px 10px 0;padding:10px 14px}
+.decide b{color:var(--signal)}
+.c-lead{color:var(--signal)} .c-robot{color:var(--ok)} .c-ctrl{color:var(--steel)} .c-db{color:var(--warn)} .c-ai{color:var(--ai)} .c-team{color:var(--muted)} .c-doc{color:var(--bad)}
+
+/* 학습 노트 */
+.toc{display:flex;gap:8px;flex-wrap:wrap}
+.toc a{font-size:13.5px;text-decoration:none;padding:5px 11px;border-radius:8px;background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+.toc a:hover{border-color:var(--steel)}
+.toc a span{font-family:var(--mono);color:var(--signal);margin-right:5px;font-size:12px}
+.lesson{scroll-margin-top:64px}
+.lesson .head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lesson .no{font-family:var(--mono);font-size:13px;color:var(--signal)}
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;margin:10px 0}
+.diagram svg{display:block;width:100%;height:auto;min-width:640px}
+.diagram.narrow svg{min-width:520px}
+svg text{font-family:var(--body);fill:var(--ink)}
+svg .t-s{font-size:13px} svg .t-m{font-size:15px;font-weight:600} svg .t-x{font-size:12px;fill:var(--muted)}
+svg .b{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+svg .b-steel{fill:var(--steel-soft);stroke:var(--steel);stroke-width:1.5}
+svg .b-ok{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5}
+svg .b-ai{fill:var(--ai-soft);stroke:var(--ai);stroke-width:1.5}
+svg .b-sig{fill:var(--signal-soft);stroke:var(--signal);stroke-width:1.5}
+svg .b-bad{fill:var(--bad-soft);stroke:var(--bad);stroke-width:1.5}
+svg .b-warn{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.5}
+svg .zone{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 5}
+svg .ln{fill:none;stroke:var(--muted);stroke-width:1.6}
+svg .ln-sig{fill:none;stroke:var(--signal);stroke-width:2}
+svg .ln-bad{fill:none;stroke:var(--bad);stroke-width:2;stroke-dasharray:5 4}
+svg .ah{fill:var(--muted)} svg .ah-sig{fill:var(--signal)} svg .ah-bad{fill:var(--bad)}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:8px}
+.why > div{background:var(--steel-soft);border-radius:10px;padding:11px 14px;font-size:14px}
+.why b{display:block;margin-bottom:2px}
+.json{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--steel-soft);border-radius:9px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:6px 0 0}
+.msgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.msg .dir{font-size:12.5px;font-weight:700;color:var(--steel)}
+figure{margin:0}
+figure img{width:100%;border-radius:10px;border:1px solid var(--line);display:block;background:var(--panel)}
+figcaption{font-size:13px;color:var(--muted);margin-top:5px}
+.prev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.note{font-size:13.5px;color:var(--muted);border-left:3px solid var(--line);padding-left:10px;margin-top:8px}
+
+/* 일정 */
+.gantt{position:relative;padding-top:26px}
+.gantt .row{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+@media (max-width:560px){.gantt .row{grid-template-columns:92px 1fr;font-size:12.5px}}
+.gantt .track{position:relative;height:26px;background:var(--steel-soft);border-radius:6px}
+.gantt .seg{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--steel);opacity:.85}
+.gantt .seg.fixed{background:var(--signal);opacity:1}
+.gantt .seg.past{opacity:.35}
+.gantt .today{position:absolute;top:0;bottom:-4px;width:2px;background:var(--signal);z-index:2}
+.gantt .today span{position:absolute;top:-22px;left:-26px;font-size:11.5px;font-weight:700;color:var(--signal);white-space:nowrap}
+.gantt .label{position:absolute;left:0;right:0;top:0;height:20px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.gantt .label span{position:absolute;transform:translateX(-50%)}
+.todo{display:flex;flex-direction:column;gap:7px}
+.todo .it{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 13px}
+.todo .it p{margin:0}
+.todo .it .muted{font-size:13px}
+
+/* 시험 */
+.quizbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.quizbar button,.q button.c{font:inherit}
+.btn{font:inherit;font-size:14px;padding:7px 14px;border-radius:9px;border:1px solid var(--steel);background:var(--steel);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--steel)}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.q .qt{font-weight:600;margin-bottom:10px}
+.q .qt .lv{font-family:var(--mono);font-size:11.5px;color:var(--signal);margin-right:6px}
+.q .chs{display:grid;gap:7px}
+.q button.c{text-align:left;font-size:14.5px;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.q button.c:hover:not([disabled]){border-color:var(--steel)}
+.q button.c.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.q button.c.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.q .ex{display:none;margin-top:10px;font-size:14px;background:var(--steel-soft);border-radius:9px;padding:9px 12px}
+.q.done .ex{display:block}
+.q .ex a{font-weight:600}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color:var(--muted)}
+@media print{nav.tabs{display:none} section.tab{display:flex!important;page-break-before:always}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">피지컬AI 2 · 로봇 팀 프로젝트 · 12/08 ~ 01/25</div>
+    <h1>재활용센터 로봇 팀 프로젝트<br>기록과 학습</h1>
+    <p class="lede">로봇 두 대와 관제 하나로 재활용센터를 만드는 동안의 작업 기록, 그림으로 보는 구조와 흐름, 일정과 결정, 이해 확인 시험을 한 페이지에 모았습니다. 계정 없이 열리고, 사람 이름 대신 역할로 적습니다.</p>
+    <div class="stamp"><span>마지막 갱신 <b id="updated"></b></span><span>지금 단계 <b id="stageNow"></b></span><span><span class="re"></span> = 출처를 다시 찾아봤지만 아직 확인되지 않은 것 (<a href="#recheck" id="reCount"></a>)</span></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="탭">
+  <div class="wrap">
+    <a href="#home"><span class="num">01</span>한눈에</a>
+    <a href="#log"><span class="num">02</span>작업 기록</a>
+    <a href="#learn"><span class="num">03</span>학습 노트</a>
+    <a href="#plan"><span class="num">04</span>일정·결정</a>
+    <a href="#quiz"><span class="num">05</span>시험</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 01 한눈에 -->
+<section class="tab" id="home" aria-label="한눈에">
+  <div class="hero">
+    <div class="card">
+      <span class="pill sig">주제 (12/14 확정)</span>
+      <p class="oneline">로봇 두 대가 함께 순찰하고 선별하는 재활용센터 관제 시스템</p>
+      <p class="muted small">관제에서 작업을 내리면 로봇이 작업장을 돌며 확인하고, 재활용품을 집어 살펴본 뒤 재질별 수거함이나 불량함으로 옮깁니다. 두 로봇 모두 순찰과 선별을 하고, 누가 무엇을 할지는 관제가 정합니다.</p>
+      <div class="objects">
+        <div class="obj"><span class="ic" style="background:#c0392b">■</span><div><b>색 큐브</b>재질별 재활용품</div></div>
+        <div class="obj"><span class="ic" style="background:#2e7d32">▢</span><div><b>색 상자</b>재질별 수거함</div></div>
+        <div class="obj"><span class="ic" style="background:#555">✕</span><div><b>X 표시 큐브</b>오염된 불량품</div></div>
+        <div class="obj"><span class="ic" style="background:#8d6e63">▣</span><div><b>회색 상자</b>불량함</div></div>
+        <div class="obj"><span class="ic" style="background:#e2570f">!</span><div><b>피규어</b>통로에 떨어진 장애물</div></div>
+        <div class="obj"><span class="ic" style="background:#5b4bb5">?</span><div><b>애매한 것</b>AI, 그다음 사람이 판정</div></div>
+      </div>
+    </div>
+    <div class="card now">
+      <h3><span class="pill sig">지금</span><span id="nowTitle"></span></h3>
+      <div class="bar" aria-hidden="true"><i id="nowBar"></i></div>
+      <p class="muted small" id="nowSub"></p>
+      <h3 style="margin-top:12px">이번에 할 일</h3>
+      <ul class="pts small" id="nowList"></ul>
+    </div>
+  </div>
+
+  <div class="card recard">
+    <h3>재확인 필요: 12/15에 출처를 다시 찾아봤지만 아직 확인되지 않은 것</h3>
+    <p class="small muted" style="margin:0 0 8px">노션 일일 기록, 팀 저장소 모든 가지, 이전 진행판, 슬랙 공개 채널, GitHub PR 상태를 다시 봤습니다. 아래는 그래도 답이 없어서 로봇이나 사람에게 직접 확인해야 하는 것입니다. 전체 목록은 <a href="#recheck">일정·결정 탭</a>에 있습니다.</p>
+    <ul class="pts small" id="reTop"></ul>
+  </div>
+
+  <div>
+    <h2>숫자로 보는 지금</h2>
+    <p class="sub">팀 저장소와 기록에서 센 값입니다. 12/15 오전 기준.</p>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <div>
+    <h2>바로가기</h2>
+    <p class="sub">이 페이지는 아래 자료를 한데 모은 입구입니다. 자세한 내용은 각 페이지에 있습니다.</p>
+    <div class="links" id="links"></div>
+  </div>
+</section>
+
+<!-- 02 작업 기록 -->
+<section class="tab" id="log" aria-label="작업 기록">
+  <div>
+    <h2>날짜별 작업 기록</h2>
+    <p class="sub">최신이 위입니다. 갈래를 눌러 골라 볼 수 있습니다. "확인하지 못했다"고 적힌 것은 정말로 아직 확인하지 않은 것입니다.</p>
+    <div class="filters" id="filters" role="group" aria-label="갈래 고르기"></div>
+    <ol class="days" id="days"></ol>
+  </div>
+</section>
+
+<!-- 03 학습 노트 -->
+<section class="tab" id="learn" aria-label="학습 노트">
+  <div>
+    <h2>그림으로 보는 학습 노트</h2>
+    <p class="sub">기획 기간에 정한 구조와 흐름을 순서대로 공부하도록 놓았습니다. 각 그림 아래 "왜"를 먼저 읽으면 시험 탭이 쉬워집니다. 수업 내용과 1호기 실험(11/23~12/04)은 <a href="https://magnetgit.github.io/landerpi-progress/study/">이전 학습 노트</a>에 그대로 있습니다.</p>
+    <nav class="toc" aria-label="학습 노트 목차">
+      <a href="#l1"><span>1</span>전체 구조</a>
+      <a href="#l2"><span>2</span>작업 하나의 흐름</a>
+      <a href="#l3"><span>3</span>판정: 로봇 → AI → 사람</a>
+      <a href="#l4"><span>4</span>작업 상태</a>
+      <a href="#l5"><span>5</span>관제·로봇 약속</a>
+      <a href="#l6"><span>6</span>안전 멈춤과 인터락</a>
+      <a href="#l7"><span>7</span>두 로봇 함께 쓰기</a>
+      <a href="#l8"><span>8</span>돌발상황 E1~E11</a>
+      <a href="#l9"><span>9</span>DB: 무엇을 기록하나</a>
+      <a href="#l10"><span>10</span>일하는 방식</a>
+      <a href="#l11"><span>11</span>이전 학습 노트</a>
+    </nav>
+  </div>
+
+  <!-- 1 전체 구조 -->
+  <article class="lesson" id="l1">
+    <div class="head"><span class="no">01</span><h2>전체 구조: 현장과 클라우드</h2><span class="pill warn">초안</span></div>
+    <p class="muted">운영자는 브라우저로 관제 화면을 보고, 로봇은 관제 서버에 <b>먼저 연결</b>합니다. 화면·서버·DB는 AWS 서버 한 대에 함께 올리는 안입니다.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 430" role="img" aria-label="현장의 운영자 브라우저, 1호기, 2호기, 현장 PC가 AWS 서버의 관제 화면과 관제 서버에 연결되고, 관제 서버는 PostgreSQL, 사진 저장소 S3, 사진 판정 Bedrock을 쓴다.">
+        <defs>
+          <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0L10,5L0,10z"/></marker>
+          <marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-sig" d="M0,0L10,5L0,10z"/></marker>
+        </defs>
+        <rect class="zone" x="14" y="30" width="330" height="380" rx="14"/>
+        <text class="t-m" x="34" y="58">현장 (교실)</text>
+        <rect class="b" x="40" y="78" width="278" height="58" rx="10"/>
+        <text class="t-m" x="58" y="103">운영자 브라우저</text><text class="t-x" x="58" y="123">지시·지도·알림·판정 버튼</text>
+        <rect class="b-ok" x="40" y="156" width="278" height="64" rx="10"/>
+        <text class="t-m" x="58" y="182">1호기</text><text class="t-x" x="58" y="203">연결 프로그램 + ROS 2</text>
+        <rect class="b-ok" x="40" y="236" width="278" height="64" rx="10"/>
+        <text class="t-m" x="58" y="262">2호기</text><text class="t-x" x="58" y="283">연결 프로그램 + ROS 2</text>
+        <rect class="b" x="40" y="318" width="278" height="70" rx="10"/>
+        <text class="t-m" x="58" y="344">현장 PC</text><text class="t-x" x="58" y="364">가짜 로봇, 대신 쓸 AI(Ollama)</text>
+
+        <rect class="zone" x="470" y="30" width="516" height="380" rx="14"/>
+        <text class="t-m" x="490" y="58">AWS (시드니)</text>
+        <rect class="b-steel" x="492" y="78" width="270" height="250" rx="12"/>
+        <text class="t-s" x="510" y="102" style="font-weight:600">Lightsail 서버 1대 · Docker</text>
+        <rect class="b" x="512" y="116" width="230" height="52" rx="9"/>
+        <text class="t-m" x="530" y="140">관제 화면</text><text class="t-x" x="530" y="158">React</text>
+        <rect class="b" x="512" y="182" width="230" height="52" rx="9"/>
+        <text class="t-m" x="530" y="206">관제 서버</text><text class="t-x" x="530" y="224">FastAPI · 배정 · 통로 허락</text>
+        <rect class="b" x="512" y="248" width="230" height="58" rx="9"/>
+        <text class="t-m" x="530" y="272">DB</text><text class="t-x" x="530" y="292">PostgreSQL</text>
+        <rect class="b" x="796" y="150" width="170" height="56" rx="9"/>
+        <text class="t-m" x="814" y="175">사진 저장</text><text class="t-x" x="814" y="194">S3</text>
+        <rect class="b-ai" x="796" y="228" width="170" height="60" rx="9"/>
+        <text class="t-m" x="814" y="253">사진 판정 AI</text><text class="t-x" x="814" y="273">Bedrock</text>
+
+        <path class="ln" d="M318,100 C400,100 430,142 508,142" marker-end="url(#a1)"/>
+        <text class="t-x" x="372" y="94">HTTPS</text>
+        <path class="ln-sig" d="M318,188 C410,188 430,208 508,208" marker-end="url(#a1s)"/>
+        <path class="ln-sig" d="M318,268 C410,268 430,214 508,214" marker-end="url(#a1s)"/>
+        <text class="t-x" x="352" y="246" style="fill:var(--signal)">WebSocket</text>
+        <text class="t-x" x="352" y="262" style="fill:var(--signal)">로봇이 먼저 연결</text>
+        <path class="ln" d="M318,352 C420,352 440,226 508,222" marker-end="url(#a1)"/>
+        <text class="t-x" x="350" y="370">같은 형식</text>
+        <path class="ln" d="M627,234 L627,246" marker-end="url(#a1)"/>
+        <path class="ln" d="M742,200 L792,180" marker-end="url(#a1)"/>
+        <path class="ln" d="M742,214 L792,254" marker-end="url(#a1)"/>
+        <path class="ln-bad" d="M640,326 C640,380 400,400 340,372" marker-end="url(#a1)"/>
+        <text class="t-x" x="560" y="396">AI가 안 되면 현장 PC의 Ollama</text>
+      </svg>
+    </div>
+    <div class="why">
+      <div><b>왜 로봇이 먼저 연결하나?</b>교실 공유기 설정을 바꾸지 않아도 되고, 로봇을 인터넷에 열지 않아도 됩니다. 대신 로봇에 작은 연결 프로그램을 새로 만듭니다.</div>
+      <div><b>안전 정지는 어디에?</b>로봇 안에 둡니다. 인터넷이나 서버가 멈춰도 로봇은 스스로 서야 하기 때문입니다.</div>
+      <div><b>현장 PC는 왜 있나?</b>로봇이 없을 때 같은 형식으로 움직이는 가짜 로봇, 인터넷 AI를 못 쓸 때 대신할 AI를 돌립니다.</div>
+    </div>
+    <p class="note"><span class="re"></span> 교실 인터넷에서 로봇이 AWS에 계속 붙어 있는지와 지연, Lightsail 2GB로 충분한지, 시드니 Bedrock 모델 사용 신청 여부. 출처: 팀 저장소 <code>docs/기획/구조.md</code></p>
+  </article>
+
+  <!-- 2 작업 흐름 -->
+  <article class="lesson" id="l2">
+    <div class="head"><span class="no">02</span><h2>작업 하나의 흐름: 지시에서 끝 보고까지</h2></div>
+    <p class="muted">"빨강 재활용품을 1번 수거함으로"라는 지시 하나가 어떻게 흘러가는지입니다. 로봇이 하는 동작은 <code>move</code> · <code>snap</code> · <code>pick</code> · <code>inspect</code> · <code>place</code> 다섯 가지입니다.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 360" role="img" aria-label="운영자 지시, 관제가 로봇 배정, 순찰 로봇이 지점 사진, 선별 로봇이 찾고 집기, 살펴보기 후 정상이면 수거함, 불량이면 불량함과 같은 색 다시 지시, 애매하면 판정 요청, 마지막에 끝 보고.">
+        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+        <rect class="b" x="10" y="40" width="130" height="70" rx="10"/><text class="t-m" x="26" y="68">① 지시</text><text class="t-x" x="26" y="90">운영자 → 관제</text>
+        <rect class="b-steel" x="170" y="40" width="140" height="70" rx="10"/><text class="t-m" x="186" y="68">② 배정</text><text class="t-x" x="186" y="90">쉬는 로봇, 7.0V 이상</text>
+        <rect class="b-ok" x="340" y="40" width="150" height="70" rx="10"/><text class="t-m" x="356" y="68">③ 순찰 snap</text><text class="t-x" x="356" y="90">지점 사진, 통로 확인</text>
+        <rect class="b-ok" x="520" y="40" width="150" height="70" rx="10"/><text class="t-m" x="536" y="68">④ 찾고 집기</text><text class="t-x" x="536" y="90">move → pick</text>
+        <rect class="b-ok" x="700" y="40" width="150" height="70" rx="10"/><text class="t-m" x="716" y="68">⑤ 살펴보기</text><text class="t-x" x="716" y="90">inspect: X 표시?</text>
+        <path class="ln" d="M140,75 H166" marker-end="url(#a2)"/><path class="ln" d="M310,75 H336" marker-end="url(#a2)"/>
+        <path class="ln" d="M490,75 H516" marker-end="url(#a2)"/><path class="ln" d="M670,75 H696" marker-end="url(#a2)"/>
+        <path class="ln" d="M775,110 V150" marker-end="url(#a2)"/>
+        <polygon class="b-sig" points="775,150 850,190 775,230 700,190"/><text class="t-m" x="750" y="196">판정</text>
+        <path class="ln" d="M700,190 H600 V262" marker-end="url(#a2)"/><text class="t-x" x="614" y="182">정상</text>
+        <rect class="b-ok" x="520" y="266" width="170" height="64" rx="10"/><text class="t-m" x="536" y="292">⑥ 수거함에 place</text><text class="t-x" x="536" y="314">사진으로 놓기 확인</text>
+        <path class="ln" d="M775,230 V262" marker-end="url(#a2)"/><text class="t-x" x="782" y="252">불량</text>
+        <rect class="b-bad" x="700" y="266" width="160" height="64" rx="10"/><text class="t-m" x="716" y="292">불량함으로</text><text class="t-x" x="716" y="314">같은 색 작업 다시</text>
+        <path class="ln" d="M850,190 H880" marker-end="url(#a2)"/><text class="t-x" x="852" y="182">애매</text>
+        <rect class="b-ai" x="884" y="150" width="106" height="80" rx="10"/><text class="t-m" x="896" y="178">판정 요청</text><text class="t-x" x="896" y="198">AI → 사람</text><text class="t-x" x="896" y="216">③번 그림</text>
+        <path class="ln" d="M520,298 H330" marker-end="url(#a2)"/>
+        <path class="ln" d="M780,330 V348 H330" marker-end="url(#a2)"/>
+        <rect class="b-steel" x="170" y="266" width="160" height="64" rx="10"/><text class="t-m" x="186" y="292">⑦ 끝 보고</text><text class="t-x" x="186" y="314">결과·시간·사진 기록</text>
+      </svg>
+    </div>
+    <div class="tscroll"><table>
+      <thead><tr><th>동작</th><th>로봇 안의 순서</th><th>성공 기준</th><th>실패하면</th></tr></thead>
+      <tbody>
+        <tr><td><code>move(자리)</code></td><td>배터리 확인 → 통로면 허락 요청 → Nav2로 이동</td><td>정한 자리에 멈춤</td><td>옆으로 돌아감, 못 돌면 <code>blocked</code></td></tr>
+        <tr><td><code>snap(지점)</code></td><td>멈춤 → 사진 → 통로에 물건이 있나</td><td>사진이 관제에 도착</td><td>있으면 <code>obstacle_found</code></td></tr>
+        <tr><td><code>pick(물건)</code></td><td>팔로 둘러봄 → 색으로 찾음 → 집음 → 사진으로 확인</td><td>손가락 전체로 잡힘</td><td>없으면 <code>not_found</code>, 3번 실패 <code>grasp_fail</code></td></tr>
+        <tr><td><code>inspect(물건)</code></td><td>든 채로 사진 → X 표시 점수</td><td>정상/불량으로 정해짐</td><td>애매하면 든 채 기다림</td></tr>
+        <tr><td><code>place(자리)</code></td><td>상자 찾음 → 놓음 → 사진으로 확인</td><td>큐브가 상자 안</td><td>사진을 보내고 멈춤</td></tr>
+      </tbody></table></div>
+    <p class="note">그리퍼가 닫힌 값만으로 "집었다"고 하지 않고, 위에서 찍은 사진으로 다시 봅니다. 출처: <code>docs/기획/로봇-시나리오.md</code>, <code>docs/기획/구조.md</code> 4장</p>
+  </article>
+
+  <!-- 3 판정 -->
+  <article class="lesson" id="l3">
+    <div class="head"><span class="no">03</span><h2>판정: 분명하면 로봇, 애매하면 AI, 그래도 애매하면 사람</h2><span class="pill ok">12/14 결정</span></div>
+    <p class="muted">AI는 판정을 돕고, 안전 멈춤은 규칙이 맡고, AI도 애매한 것만 사람이 정합니다. 누가 정했는지는 매번 기록합니다.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="로봇이 사진을 찍고 점수를 낸다. 분명하면 로봇이 분류. 아니면 관제 AI가 판정. AI가 확신하면 AI 결과로 분류, 아니면 운영자가 화면에서 정한다. 세 경우 모두 누가 정했는지와 사진을 기록한다.">
+        <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+        <rect class="b-ok" x="10" y="100" width="170" height="70" rx="10"/><text class="t-m" x="26" y="128">로봇</text><text class="t-x" x="26" y="150">사진 → 0~1 점수</text>
+        <path class="ln" d="M180,135 H220" marker-end="url(#a3)"/>
+        <polygon class="b-sig" points="285,95 350,135 285,175 220,135"/><text class="t-s" x="256" y="140">분명?</text>
+        <path class="ln" d="M285,95 V40 H430" marker-end="url(#a3)"/><text class="t-x" x="292" y="62">예</text>
+        <rect class="b-ok" x="434" y="12" width="190" height="56" rx="10"/><text class="t-m" x="450" y="38">로봇이 바로 분류</text><text class="t-x" x="450" y="57">수거함 또는 불량함</text>
+        <path class="ln" d="M350,135 H420" marker-end="url(#a3)"/><text class="t-x" x="362" y="127">아니오</text>
+        <rect class="b-ai" x="424" y="100" width="200" height="70" rx="10"/><text class="t-m" x="440" y="128">관제 AI 판정</text><text class="t-x" x="440" y="150">Bedrock, 안 되면 Ollama</text>
+        <path class="ln" d="M624,135 H660" marker-end="url(#a3)"/>
+        <polygon class="b-sig" points="725,95 790,135 725,175 660,135"/><text class="t-s" x="696" y="140">확신?</text>
+        <path class="ln" d="M725,95 V40 H630" marker-end="url(#a3)"/><text class="t-x" x="733" y="62">예: AI 결과로 분류</text>
+        <path class="ln" d="M725,175 V230 H630" marker-end="url(#a3)"/><text class="t-x" x="733" y="212">아니오</text>
+        <rect class="b-sig" x="404" y="200" width="222" height="66" rx="10"/><text class="t-m" x="420" y="226">운영자가 화면에서 정함</text><text class="t-x" x="420" y="248">로봇은 물건을 든 채 기다림 (E10)</text>
+        <rect class="b-steel" x="830" y="100" width="160" height="70" rx="10"/><text class="t-m" x="846" y="128">기록</text><text class="t-x" x="846" y="150">누가(로봇·AI·사람)</text>
+        <path class="ln" d="M790,135 H826" marker-end="url(#a3)"/>
+      </svg>
+    </div>
+    <div class="why">
+      <div><b>기준 점수는? <span class="re"></span></b>아직 없습니다. 종류마다 사진 20장 이상으로 정확도를 재고 정합니다.</div>
+      <div><b>AI가 하지 않는 것</b>사진 판정만 돕고 로봇 명령은 만들지 않습니다(요구사항 A3).</div>
+      <div><b>DB가 막는 것</b>판정이 끝났으면 누가 언제 했는지가 꼭 있어야 하고, AI가 정했으면 AI 결과와 같아야 합니다.</div>
+    </div>
+  </article>
+
+  <!-- 4 상태 -->
+  <article class="lesson" id="l4">
+    <div class="head"><span class="no">04</span><h2>작업 상태: 한 작업이 거치는 칸</h2></div>
+    <p class="muted">이름은 DB <code>task.status</code>와 같습니다. 통로 앞에서 기다리는 것은 작업 상태가 아니라 <b>로봇 상태</b> <code>waiting</code>입니다.</p>
+    <div class="diagram narrow">
+      <svg viewBox="0 0 900 250" role="img" aria-label="queued에서 assigned, running을 거쳐 done 또는 failed. running과 paused는 오갈 수 있고, done 전에는 어느 칸에서든 cancelled로 갈 수 있다.">
+        <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+        <rect class="b" x="10" y="80" width="120" height="56" rx="28"/><text class="t-m" x="34" y="104">queued</text><text class="t-x" x="34" y="122">지시됨</text>
+        <rect class="b-steel" x="180" y="80" width="130" height="56" rx="28"/><text class="t-m" x="204" y="104">assigned</text><text class="t-x" x="204" y="122">로봇 정해짐</text>
+        <rect class="b-ok" x="360" y="80" width="130" height="56" rx="28"/><text class="t-m" x="386" y="104">running</text><text class="t-x" x="386" y="122">하는 중</text>
+        <rect class="b-warn" x="360" y="180" width="130" height="56" rx="28"/><text class="t-m" x="386" y="204">paused</text><text class="t-x" x="386" y="222">멈춤·판정·끊김</text>
+        <rect class="b-ok" x="560" y="30" width="120" height="56" rx="28"/><text class="t-m" x="590" y="54">done</text><text class="t-x" x="590" y="72">끝</text>
+        <rect class="b-bad" x="560" y="120" width="120" height="56" rx="28"/><text class="t-m" x="590" y="144">failed</text><text class="t-x" x="590" y="162">사유 필수</text>
+        <rect class="b" x="740" y="180" width="140" height="56" rx="28"/><text class="t-m" x="764" y="204">cancelled</text><text class="t-x" x="764" y="222">운영자가 취소</text>
+        <path class="ln" d="M130,108 H176" marker-end="url(#a4)"/><path class="ln" d="M310,108 H356" marker-end="url(#a4)"/>
+        <path class="ln" d="M490,100 L556,62" marker-end="url(#a4)"/><path class="ln" d="M490,116 L556,144" marker-end="url(#a4)"/>
+        <path class="ln" d="M410,136 V176" marker-end="url(#a4)"/><path class="ln" d="M440,180 V140" marker-end="url(#a4)"/>
+        <path class="ln" d="M490,208 H736" marker-end="url(#a4)"/>
+        <text class="t-x" x="560" y="200">어느 칸에서든(끝나기 전) 취소</text>
+      </svg>
+    </div>
+  </article>
+
+  <!-- 5 약속 -->
+  <article class="lesson" id="l5">
+    <div class="head"><span class="no">05</span><h2>관제와 로봇이 주고받는 약속</h2><span class="pill warn">v0 초안, v1 제안</span></div>
+    <p class="muted">수업 예제(<code>vllm_navigation_transport</code>)의 <code>action</code> · <code>response</code> 형식을 그대로 쓰고, 관제에 필요한 작업 번호와 로봇 번호만 붙였습니다. 이 형식으로 실제로 주고받아 본 적은 아직 없습니다.</p>
+    <div class="msgs">
+      <div class="card msg"><div class="dir">관제 → 로봇 · 작업 지시</div>
+<pre class="json">{ "task_id": "T-0001", "robot_id": "robot1",
+  "action": ["move('red cube')", "pick('red cube')",
+             "move('red box')", "place('red box')"],
+  "response": "빨간 큐브 배달 출발!" }</pre></div>
+      <div class="card msg"><div class="dir">로봇 → 관제 · 단계 결과</div>
+<pre class="json">{ "task_id": "T-0001", "robot_id": "robot1",
+  "step": 2, "action": "pick('red cube')",
+  "result": "fail", "reason": "grasp_fail",
+  "retry": 1, "took_ms": 8400 }</pre></div>
+      <div class="card msg"><div class="dir">로봇 → 관제 · 상태 (1초마다)</div>
+<pre class="json">{ "robot_id": "robot1", "state": "picking",
+  "task_id": "T-0001", "battery_v": 7.6,
+  "pose": {"x": 0.42, "y": 1.10, "yaw": 1.57} }</pre></div>
+      <div class="card msg"><div class="dir">관제 → 로봇 · 멈춤과 취소</div>
+<pre class="json">{ "robot_id": "robot1", "command": "stop" }
+// stop 지금 멈춤 · resume 이어서 · cancel 버림</pre>
+        <p class="small muted" style="margin-top:8px">물건과 자리 이름은 영어로 정한 것만: <code>red/blue/green cube</code>, <code>red/blue/green box</code>. 노란색은 없습니다.</p></div>
+    </div>
+    <div class="tscroll" style="margin-top:12px"><table>
+      <thead><tr><th>reason</th><th>뜻</th><th>돌발상황</th></tr></thead>
+      <tbody>
+        <tr><td><code>not_found</code></td><td>지시한 물건이 없음</td><td>E3</td></tr>
+        <tr><td><code>grasp_fail</code></td><td>집었지만 놓쳤거나 기준 미달</td><td>E2</td></tr>
+        <tr><td><code>blocked</code></td><td>길이 막혀 돌아가지 못함</td><td>E1</td></tr>
+        <tr><td><code>hand_in</code></td><td>사람 손이 들어와 멈춤</td><td>E5</td></tr>
+        <tr><td><code>waiting</code></td><td>다른 로봇에게 길을 양보 중</td><td>E4</td></tr>
+        <tr><td><code>low_battery</code></td><td>전압이 기준보다 낮음</td><td>E6</td></tr>
+        <tr><td><code>stopped</code></td><td>관제에서 멈춤 지시</td><td>E7</td></tr>
+      </tbody></table></div>
+    <p class="note">v1 제안(12/14)에서 더해진 것: 로봇이 먼저 보내는 <code>hello</code>, 순찰의 <code>obstacle_found</code>, 살펴보기 결과 <code>verdict</code>·<code>score</code>, 통로 허락, 같은 작업 번호 두 번 받으면 무시. 출처: <code>docs/관제-로봇-약속.md</code>, <code>docs/기획/약속-v1-제안.md</code></p>
+  </article>
+
+  <!-- 6 안전 -->
+  <article class="lesson" id="l6">
+    <div class="head"><span class="no">06</span><h2>안전 멈춤과 인터락: 세 겹으로 막는다</h2></div>
+    <p class="muted">인터락은 "조건이 맞지 않으면 코드가 스스로 막는 장치"입니다. 사람이 조심하는 규칙과 다릅니다. 아래로 갈수록 서버나 인터넷이 꺼져도 동작합니다.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 330" role="img" aria-label="세 겹: 사람(현장 정지 담당), 관제(정지 버튼, 한 사람만 조작, 통로 한 대씩), 로봇 안(관제 끊김 2.5초 정지, 앞 0.3미터 정지, 배터리 7.0볼트, 서보 걸림과 과열, 속도와 관절 한도).">
+        <rect class="b" x="10" y="12" width="980" height="86" rx="12"/>
+        <text class="t-m" x="30" y="42">사람</text><text class="t-x" x="30" y="64">S1</text>
+        <text class="t-s" x="160" y="42">실물 시험마다 로봇 옆에 현장 정지 담당 1명. 전원 스위치 위치를 안다.</text>
+        <text class="t-s" x="160" y="66">로봇은 한 번에 한 사람만 조작하고, 누가 쓰는지 팀 채널에 먼저 알린다.</text>
+        <rect class="b-steel" x="10" y="110" width="980" height="96" rx="12"/>
+        <text class="t-m" x="30" y="140">관제</text><text class="t-x" x="30" y="162">S2 · S11 · E4</text>
+        <text class="t-s" x="160" y="140">화면 정지 버튼: stop / resume / cancel</text>
+        <text class="t-s" x="160" y="164">로봇마다 지금 조작하는 사람 한 명의 명령만 받음</text>
+        <text class="t-s" x="160" y="188">공용 통로는 한 번에 한 대 (나중에 온 로봇이 앞에서 waiting)</text>
+        <rect class="b-ok" x="10" y="218" width="980" height="100" rx="12"/>
+        <text class="t-m" x="30" y="248">로봇 안</text><text class="t-x" x="30" y="270">서버가 죽어도</text>
+        <text class="t-s" x="160" y="248">관제 신호 2.5초(초안) 없음 → 이동·팔 모두 멈춤, resume 전엔 안 움직임</text>
+        <text class="t-s" x="160" y="272">앞 0.3m 안에 물체 → 전진 멈춤 (두 로봇 모두 항상 켬)   ·   배터리 7.0V 미만 → 새 집기 안 함</text>
+        <text class="t-s" x="160" y="296">서보 6초 걸림 또는 65°C → 그 서보 명령 막음 (12/14 1호기)   ·   속도·관절 한도</text>
+      </svg>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>이미 있는 것 (1호기, 이전 코드)</h3>
+        <ul class="pts small"><li>비상 정지 (화면·키·패드), 보드에 바퀴 속도 0 직접 쓰기</li><li>속도 한도: 직진 0.5 m/s, 회전 2.0 rad/s (자율은 절반)</li><li>관절 한도, 팔 맞춤 전 차단</li><li>앞 장애물 0.3 m 정지, 패널 신호 2.5초 끊김 정지</li><li>배터리 7.0 V 미만이면 집기·놓기 시작 안 함</li><li>팔 온도 55°C 이상이면 팔을 올리지 않음</li></ul>
+        <p class="note">절반은 패널(브라우저)에 있어서, 로봇 코드를 새로 만들면 <b>옮겨야</b> 합니다.</p></div>
+      <div class="card"><h3>새로 만들 것</h3>
+        <ul class="pts small"><li>로봇 간 충돌 방지: 구역 나누기 → 거리 기준 → 길 예약 순으로</li><li>관제 끊김 정지 (이동과 팔 모두)</li><li>한 번에 한 사람만 조작</li><li>사람 손이 들어오면 팔 정지 (선택)</li><li>걸림 시 자동 정지</li></ul>
+        <p class="note">통과 기준(제안): 버튼·연결 끊기·앞 장애물 세 가지가 각각 5번 중 5번 멈춰야, 바퀴와 팔을 함께 움직입니다.</p></div>
+    </div>
+  </article>
+
+  <!-- 7 두 로봇 -->
+  <article class="lesson" id="l7">
+    <div class="head"><span class="no">07</span><h2>두 로봇 함께 쓰기: 번호가 같으면 명령이 섞인다</h2><span class="pill bad">실제 두 대 시험 전</span></div>
+    <p class="muted">ROS 2는 같은 <code>ROS_DOMAIN_ID</code>를 쓰는 기계끼리 토픽을 나눠 씁니다. 두 로봇의 번호가 같으면 1호기에 보낸 주행 명령(<code>cmd_vel</code>)이 2호기에도 닿을 수 있습니다.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 250" role="img" aria-label="왼쪽: 두 로봇이 같은 번호를 쓰면 패널 명령이 두 로봇에 모두 간다. 오른쪽: 번호가 다르면 각 패널 명령이 자기 로봇에만 간다.">
+        <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker><marker id="a7b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-bad" d="M0,0L10,5L0,10z"/></marker></defs>
+        <rect class="b-bad" x="10" y="10" width="470" height="230" rx="14"/>
+        <text class="t-m" x="30" y="38">번호가 같을 때 (위험)</text>
+        <rect class="b" x="40" y="60" width="150" height="48" rx="9"/><text class="t-s" x="58" y="89">1호기 패널</text>
+        <rect class="b-ok" x="300" y="60" width="150" height="48" rx="9"/><text class="t-s" x="318" y="82">1호기</text><text class="t-x" x="318" y="99">번호 0</text>
+        <rect class="b-ok" x="300" y="160" width="150" height="48" rx="9"/><text class="t-s" x="318" y="182">2호기</text><text class="t-x" x="318" y="199">번호 0</text>
+        <path class="ln" d="M190,84 H296" marker-end="url(#a7)"/>
+        <path class="ln-bad" d="M190,96 C240,130 250,184 296,184" marker-end="url(#a7b)"/>
+        <text class="t-x" x="120" y="160" style="fill:var(--bad)">2호기도 같이 움직임</text>
+        <rect class="b-ok" x="520" y="10" width="470" height="230" rx="14"/>
+        <text class="t-m" x="540" y="38">번호가 다를 때 (안전)</text>
+        <rect class="b" x="550" y="60" width="150" height="48" rx="9"/><text class="t-s" x="568" y="89">1호기 패널</text>
+        <rect class="b" x="550" y="160" width="150" height="48" rx="9"/><text class="t-s" x="568" y="189">2호기 패널</text>
+        <rect class="b-ok" x="810" y="60" width="150" height="48" rx="9"/><text class="t-s" x="828" y="82">1호기</text><text class="t-x" x="828" y="99">번호 A</text>
+        <rect class="b-ok" x="810" y="160" width="150" height="48" rx="9"/><text class="t-s" x="828" y="182">2호기</text><text class="t-x" x="828" y="199">번호 3</text>
+        <path class="ln" d="M700,84 H806" marker-end="url(#a7)"/><path class="ln" d="M700,184 H806" marker-end="url(#a7)"/>
+      </svg>
+    </div>
+    <div class="tscroll"><table>
+      <thead><tr><th>함께 켜기 전에</th><th>확인 방법</th><th>12/15 현재</th></tr></thead>
+      <tbody>
+        <tr><td>D1 두 로봇의 번호가 다르다</td><td>각 로봇에서 번호 확인, <code>ros2 node list</code>에 상대 노드가 안 보임</td><td><span class="pill warn">2호기 3</span><span class="re"></span> 1호기 값 기록 없음</td></tr>
+        <tr><td>D2 2호기 조종기 노드가 꺼져 있다</td><td>노드 목록에 <code>joystick_control</code> 없음</td><td><span class="pill bad">12/14 켜져 있었음</span></td></tr>
+        <tr><td>D3 각 로봇이 혼자 정지 시험 통과</td><td>버튼·끊김·앞 장애물 각 5/5</td><td><span class="re"></span> 둘 다 결과 없음</td></tr>
+        <tr><td>D4 배터리 7.0 V 이상</td><td>배터리 토픽</td><td><span class="pill ok">2호기 7.8 V</span> <span class="re"></span> 1호기 값 없음</td></tr>
+        <tr><td>D5 같은 방 지도가 있다</td><td>저장된 지도와 지금 방 비교</td><td><span class="re"></span> 2호기 지도 4개, 맞는지 모름</td></tr>
+      </tbody></table></div>
+    <p class="note">점검 순서와 결과 칸은 팀 저장소 <code>docs/두-대-점검표.md</code>(가지 <code>claude/two-robot-check</code>)와 <code>docs/두-대-연결-주의.md</code>에 있습니다.</p>
+  </article>
+
+  <!-- 8 돌발상황 -->
+  <article class="lesson" id="l8">
+    <div class="head"><span class="no">08</span><h2>돌발상황 E1~E11</h2></div>
+    <p class="muted">플랜 A(물류)에서 E1~E8, 플랜 B(선별)에서 E9~E10, 플랜 C(순찰)에서 E11을 가져왔습니다.</p>
+    <div class="tscroll"><table>
+      <thead><tr><th>번호</th><th>상황</th><th>로봇과 관제가 하는 일</th><th>나온 곳</th></tr></thead>
+      <tbody id="eRows"></tbody></table></div>
+  </article>
+
+  <!-- 9 DB -->
+  <article class="lesson" id="l9">
+    <div class="head"><span class="no">09</span><h2>DB: 무엇을 기록하나</h2><span class="pill warn">PGlite에서만 시험</span></div>
+    <p class="muted">순찰, 선별, 장애물 치우기는 모두 하나의 "작업" 표에 넣고 종류(<code>type</code>)만 다르게 둡니다. 그래야 배정·목록·이력을 한 표로 봅니다.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 300" role="img" aria-label="운영자가 작업을 지시하고, 작업은 로봇이 맡는다. 작업에는 단계가 있고, 단계에는 사진과 판정 요청이 붙는다. 순찰 중 찾은 통로 장애물은 다시 치우기 작업이 된다. 로봇 상태와 알림도 기록한다.">
+        <defs><marker id="a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+        <rect class="b" x="10" y="120" width="130" height="56" rx="9"/><text class="t-m" x="26" y="144">app_user</text><text class="t-x" x="26" y="162">운영자</text>
+        <rect class="b-steel" x="200" y="120" width="150" height="56" rx="9"/><text class="t-m" x="216" y="144">task</text><text class="t-x" x="216" y="162">작업 (type, status)</text>
+        <rect class="b-ok" x="200" y="12" width="150" height="56" rx="9"/><text class="t-m" x="216" y="36">robot</text><text class="t-x" x="216" y="54">1호기 · 2호기</text>
+        <rect class="b" x="410" y="120" width="150" height="56" rx="9"/><text class="t-m" x="426" y="144">task_step</text><text class="t-x" x="426" y="162">단계 결과</text>
+        <rect class="b" x="620" y="60" width="130" height="56" rx="9"/><text class="t-m" x="636" y="84">photo</text><text class="t-x" x="636" y="102">사진 (S3 주소)</text>
+        <rect class="b-ai" x="620" y="180" width="170" height="56" rx="9"/><text class="t-m" x="636" y="204">judge_request</text><text class="t-x" x="636" y="222">AI 결과, 누가 정했나</text>
+        <rect class="b-sig" x="200" y="232" width="150" height="56" rx="9"/><text class="t-m" x="216" y="256">obstacle</text><text class="t-x" x="216" y="274">통로 장애물</text>
+        <rect class="b" x="410" y="12" width="150" height="56" rx="9"/><text class="t-m" x="426" y="36">robot_status</text><text class="t-x" x="426" y="54">상태 (바뀔 때·10초)</text>
+        <rect class="b" x="840" y="120" width="150" height="56" rx="9"/><text class="t-m" x="856" y="144">zone · alert</text><text class="t-x" x="856" y="162">통로, 알림</text>
+        <path class="ln" d="M140,148 H196" marker-end="url(#a9)"/><text class="t-x" x="150" y="140">지시</text>
+        <path class="ln" d="M275,120 V72" marker-end="url(#a9)"/><text class="t-x" x="282" y="100">맡음</text>
+        <path class="ln" d="M350,148 H406" marker-end="url(#a9)"/>
+        <path class="ln" d="M560,140 L616,96" marker-end="url(#a9)"/>
+        <path class="ln" d="M560,158 L616,200" marker-end="url(#a9)"/><text class="t-x" x="570" y="196">애매하면</text>
+        <path class="ln" d="M350,40 H406" marker-end="url(#a9)"/>
+        <path class="ln" d="M260,232 V180" marker-end="url(#a9)"/><text class="t-x" x="140" y="214">치우기 작업으로</text>
+      </svg>
+    </div>
+    <div class="tscroll"><table>
+      <thead><tr><th>DB가 스스로 막는 것</th><th>제약 이름</th><th>관련</th></tr></thead>
+      <tbody>
+        <tr><td>로봇 한 대는 동시에 작업 하나만</td><td><code>ux_task_active_robot</code></td><td>배정</td></tr>
+        <tr><td>통로는 한 번에 한 대만</td><td><code>zone.holder_robot_id</code> 칸이 하나</td><td>E4</td></tr>
+        <tr><td>실패한 작업에는 사유가 있어야 함</td><td><code>ck_task_failed</code></td><td>E1~E3</td></tr>
+        <tr><td>판정했으면 누가·언제가 있어야 함, AI가 정했으면 AI 결과와 같아야 함</td><td><code>ck_judge_done</code>, <code>ck_judge_ai</code></td><td>E10</td></tr>
+        <tr><td>불량이면 다시 만든 작업이 원래 작업을 가리킴</td><td><code>retry_of_task_id</code></td><td>E9</td></tr>
+      </tbody></table></div>
+    <p class="note">12/14 PGlite(PC용 PostgreSQL)에서 표 만들기·가짜 자료·조회를 돌렸고 잘못된 자료 7가지가 막히는 것을 확인했습니다. 실제 서버의 PostgreSQL에서는 아직입니다. 출처: <code>db/erd.md</code>, <code>db/schema.sql</code></p>
+  </article>
+
+  <!-- 10 일하는 방식 -->
+  <article class="lesson" id="l10">
+    <div class="head"><span class="no">10</span><h2>일하는 방식: 내 가지 → PR → 머지</h2></div>
+    <div class="diagram">
+      <svg viewBox="0 0 1000 200" role="img" aria-label="git fetch와 main 받기, 자기 가지에서 자기 폴더만 고치기, 한 단위마다 커밋, 정해진 시각 자동 push, PR 열기, 팀장 또는 부팀장이 머지, 사이트와 진행도에 반영.">
+        <defs><marker id="a10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0L10,5L0,10z"/></marker></defs>
+        <rect class="b" x="10" y="60" width="130" height="76" rx="10"/><text class="t-m" x="24" y="88">① 최신 받기</text><text class="t-x" x="24" y="110">fetch 후</text><text class="t-x" x="24" y="126">merge origin/main</text>
+        <rect class="b-steel" x="160" y="60" width="140" height="76" rx="10"/><text class="t-m" x="174" y="88">② 내 가지</text><text class="t-x" x="174" y="110">내 폴더만 고침</text><text class="t-x" x="174" y="126">main 직접 X</text>
+        <rect class="b" x="320" y="60" width="130" height="76" rx="10"/><text class="t-m" x="334" y="88">③ 커밋</text><text class="t-x" x="334" y="110">"무엇을 왜"</text><text class="t-x" x="334" y="126">한국어 한 줄</text>
+        <rect class="b" x="470" y="60" width="140" height="76" rx="10"/><text class="t-m" x="484" y="88">④ 자동 push</text><text class="t-x" x="484" y="110">월~목 17:20</text><text class="t-x" x="484" y="126">금 16:20</text>
+        <rect class="b-sig" x="630" y="60" width="110" height="76" rx="10"/><text class="t-m" x="644" y="88">⑤ PR</text><text class="t-x" x="644" y="110">여기까지가</text><text class="t-x" x="644" y="126">팀원 몫</text>
+        <rect class="b-ok" x="760" y="60" width="110" height="76" rx="10"/><text class="t-m" x="774" y="88">⑥ 머지</text><text class="t-x" x="774" y="110">팀장·부팀장</text><text class="t-x" x="774" y="126">서로 검토</text>
+        <rect class="b" x="890" y="60" width="100" height="76" rx="10"/><text class="t-m" x="902" y="88">⑦ 반영</text><text class="t-x" x="902" y="110">진행도 %는</text><text class="t-x" x="902" y="126">merged만</text>
+        <path class="ln" d="M140,98 H156" marker-end="url(#a10)"/><path class="ln" d="M300,98 H316" marker-end="url(#a10)"/><path class="ln" d="M450,98 H466" marker-end="url(#a10)"/><path class="ln" d="M610,98 H626" marker-end="url(#a10)"/><path class="ln" d="M740,98 H756" marker-end="url(#a10)"/><path class="ln" d="M870,98 H886" marker-end="url(#a10)"/>
+        <text class="t-x" x="10" y="178">강제 push 금지 · 남의 가지 삭제 금지 · 비밀 값·로봇 주소·사람 찍힌 사진은 올리지 않음 · 팀 저장소에서 /init 금지</text>
+      </svg>
+    </div>
+    <div class="grid g3">
+      <div class="card"><h3>할 일 상태</h3><p class="small"><code>todo</code> → <code>doing</code> → <code>done</code>(본인 체크) → <code>merged</code>(팀장 확인). 팀 진행도 %는 merged만 셉니다.</p></div>
+      <div class="card"><h3>그림으로 남기기</h3><p class="small">폴더·약속·DB 표·상태·인터락이 바뀌면 변경 전/후 Mermaid 그림을 같이 올립니다(<code>docs/도식화-규칙.md</code>).</p></div>
+      <div class="card"><h3>에이전트</h3><p class="small">Claude Code·Codex를 적극적으로 써도 됩니다. 같은 규칙을 따르고, PR 설명에 에이전트로 한 일을 한 줄 적습니다. 로봇 명령은 사람이 옆에 있을 때만.</p></div>
+    </div>
+  </article>
+
+  <!-- 11 이전 -->
+  <article class="lesson" id="l11">
+    <div class="head"><span class="no">11</span><h2>이전 학습 노트에서 이어 보기 (11/23 ~ 12/04)</h2></div>
+    <p class="muted">팀 프로젝트 전, 1호기로 수업 예제와 우리 패널을 실험하며 정리한 내용입니다. 로봇 코드를 새로 만들 때 실습 교재로 씁니다.</p>
+    <div class="links">
+      <a class="lnk" href="https://magnetgit.github.io/landerpi-progress/study/#class"><b>수업에서 배운 것</b><span>지도 만들기 → 찾아가기 → 집기 → 말로 시키기</span></a>
+      <a class="lnk" href="https://magnetgit.github.io/landerpi-progress/study/#panel"><b>패널 버튼이 로봇 안에서 하는 일</b><span>브라우저 → 와이파이 → 로봇 프로그램</span></a>
+      <a class="lnk" href="https://magnetgit.github.io/landerpi-progress/study/#pick"><b>찾기 → 집기 → 놓기 알고리즘</b><span>12/03 실제 로봇에서 성공한 순서</span></a>
+      <a class="lnk" href="https://magnetgit.github.io/landerpi-progress/study/#files"><b>파일 지도</b><span>로봇·PC·시뮬레이터에 무엇이 있나</span></a>
+      <a class="lnk" href="https://magnetgit.github.io/landerpi-progress/study/#pm1204"><b>12/04 처음으로 끝까지 성공</b><span>파란 블록을 노란 상자 안에</span></a>
+      <a class="lnk" href="https://magnetgit.github.io/landerpi-progress/study/#yolo1204"><b>YOLO와 로컬 모델</b><span>12/04 저녁</span></a>
+    </div>
+  </article>
+</section>
+
+<!-- 04 일정·결정 -->
+<section class="tab" id="plan" aria-label="일정과 결정">
+  <div>
+    <h2>일정</h2>
+    <p class="sub">주황은 공지로 정해진 날, 남색은 팀 제안입니다. 빨간 세로선이 오늘입니다.</p>
+    <div class="card"><div class="gantt" id="gantt"></div></div>
+  </div>
+  <div>
+    <h2>다음에 할 일</h2>
+    <p class="sub">12/14 기록의 "내일 할 일"과 12/15 점검에서 나온 것입니다.</p>
+    <div class="todo" id="todo"></div>
+  </div>
+  <div>
+    <h2>지금까지 정한 것</h2>
+    <p class="sub">한 번 정한 것을 바꿀 때는 이 목록과 근거 문서를 같이 고칩니다.</p>
+    <div class="tscroll"><table>
+      <thead><tr><th style="width:84px">날짜</th><th>결정</th><th>근거</th></tr></thead>
+      <tbody id="decisions"></tbody></table></div>
+  </div>
+  <div>
+    <h2 id="recheck" style="scroll-margin-top:64px">재확인 필요</h2>
+    <p class="sub">12/15에 출처를 다시 찾아본 결과입니다. "다시 본 곳"에서도 답이 없었고, "확인 방법"대로 로봇이나 담당자에게서 확인하면 이 목록에서 빼고 위 표나 작업 기록에 넣습니다.</p>
+    <div class="grid g2" id="open"></div>
+  </div>
+</section>
+
+<!-- 05 시험 -->
+<section class="tab" id="quiz" aria-label="시험">
+  <div>
+    <h2>이해 확인 시험</h2>
+    <p class="sub">학습 노트에서 나온 문제입니다. 고르면 바로 채점되고, 틀린 문제는 이 브라우저의 오답 노트에 쌓입니다(서버에 보내지 않습니다). 오답만 다시 풀 수 있고, 맞히면 노트에서 빠집니다.</p>
+    <div class="quizbar">
+      <button class="btn" id="qAll">전체 문제</button>
+      <button class="btn ghost" id="qWrong">오답만 다시 (<span id="wrongN">0</span>)</button>
+      <span class="muted small" id="qScore"></span>
+    </div>
+    <div id="qList"></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>원본: 팀 저장소 <code>site/team/index.html</code> · 공개본: <code>robot-team-plan/team/</code>. 기록을 더할 때는 이 파일 아래쪽의 <code>DATA.log</code> 맨 앞에 하루를 넣습니다. 이름·연락처·로봇 주소·키는 넣지 않고, 사람은 역할로 적습니다.</p>
+    <p>더 보기: <a href="../">팀 프로젝트 운영안</a> · <a href="https://magnetgit.github.io/landerpi-progress/">이전 팀 진행판</a> · <a href="https://magnetgit.github.io/landerpi-progress/study/">이전 학습 노트</a></p>
+  </div>
+</footer>
+
+<script>
+const DATA = {
+  updated: "2026-12-15 12:10",
+  today: "2026-12-15",
+  phases: [
+    {name:"기획", start:"2026-12-08", end:"2026-12-15", fixed:true, mile:"12/15(화) 점심 후 기획 발표"},
+    {name:"구현 1: 뼈대", start:"2026-12-16", end:"2026-12-24", mile:"관제 화면에 로봇 1대 상태가 보임"},
+    {name:"구현 2: 기능", start:"2026-12-28", end:"2027-01-08", mile:"기본 시나리오 로봇에서 1번 성공"},
+    {name:"통합 시험", start:"2027-01-11", end:"2027-01-15", mile:"성공률·실패 사유 표"},
+    {name:"촬영·자료", start:"2027-01-18", end:"2027-01-21", mile:"영상 초안, 발표 자료"},
+    {name:"리허설", start:"2027-01-22", end:"2027-01-22", fixed:true, mile:"1/22(금) 점심 후"},
+    {name:"결과 발표", start:"2027-01-25", end:"2027-01-25", fixed:true, mile:"PPT·Git 주소·서비스 주소·DB 파일"}
+  ],
+  now: [
+    "오늘 점심 후 기획 발표 (발표용은 부팀장이 고친 v22)",
+    "내일(12/16)부터 구현 1: 가짜 로봇이 서버에 연결해 상태 보내기부터",
+    "1·2호기 로봇 번호가 겹치는지 로봇에서 확인하기",
+    "PR 6(DB·구조)·PR 2(새 패널) 검토 요청 걸기 (지금은 리뷰 0)"
+  ],
+  stats: [
+    {n:"11", t:"팀 저장소 PR (머지 9, 열림 2)"},
+    {n:"17", t:"관제 기능 요구사항 F1~F17"},
+    {n:"11", t:"돌발상황 E1~E11"},
+    {n:"13", t:"DB 표"},
+    {n:String(0), t:"재확인 필요", id:"reStat"},
+    {n:"10", t:"팀원 (2팀+3팀)"}
+  ],
+  links: [
+    {label:"팀 프로젝트 운영안", url:"../", note:"주제·로드맵·요구사항 초안·역할 예시안"},
+    {label:"요구사항 초안 (12/15)", url:"../#req", note:"기능·판정·안전 멈춤·두 대 운용 조건"},
+    {label:"관제 목업", url:"../mockup/control.html", note:"대시보드·작업·순찰·판정·디바이스 탭"},
+    {label:"로봇 패널 초안 (모의)", url:"../mockup/panel-draft/", note:"서버 없이 열리는 1·2호기 패널"},
+    {label:"3D 시뮬레이터", url:"https://magnetgit.github.io/landerpi-sim/", note:"로봇 없이 집기·놓기 순서 시험"},
+    {label:"이전 팀 진행판", url:"https://magnetgit.github.io/landerpi-progress/", note:"11/23~ 1호기 작업 기록과 할 일"},
+    {label:"이전 학습 노트", url:"https://magnetgit.github.io/landerpi-progress/study/", note:"수업 흐름·패널·집기 알고리즘·퀴즈"},
+    {label:"팀 저장소", url:"https://github.com/magnetgit/robot-team-project", note:"초대받은 팀원만 열림"}
+  ],
+  cats: {lead:"팀장 업무", robot:"로봇", ctrl:"관제", db:"DB·구조", ai:"인식·AI", doc:"발표·문서", team:"팀 운영"},
+  log: [
+    {date:"2026-12-15", wd:"화", stage:"기획 마지막 날", title:"기획 발표 날: 요구사항, 두 대 점검표, 검토 담당, 관제 목업 손보기", items:[
+      {c:"doc", t:"발표 v22 10장의 요약 문장을 9장 흐름(AI가 먼저, 애매하면 사람)에 맞게 고쳤다.", r:"PR 10 (deck-v22)"},
+      {c:"doc", t:"요구사항 초안을 만들었다: 관제 F1~F17, 로봇 R1~R11, AI A1~A4, 판정 J1~J7, 안전 멈춤 S1~S11, 두 대 운용 D1~D11, 확인 필요 16건. 운영안 사이트에 요구사항 절로 올렸다.", r:"docs/기획/요구사항.md (가지 claude/requirements-draft), 발표 v23 부록 7"},
+      {c:"robot", t:"1·2호기 함께 켜기 전 점검표를 만들었다. 1호기 로봇 번호(ROS_DOMAIN_ID)는 노션·저장소·진행판 어디에도 기록이 없어 로봇에서 직접 확인해야 한다.", r:"docs/두-대-점검표.md (가지 claude/two-robot-check)", re:1},
+      {c:"team", t:"PR 1~10 중 리뷰를 받은 PR이 없었다. 검토 담당을 정했다: PR 6(DB·구조)은 부팀장, PR 2(새 패널)는 부팀장과 2호기 담당. GitHub에는 아직 검토 요청이 걸려 있지 않다.", re:1},
+      {c:"ctrl", t:"관제 목업: 대시보드 오른쪽에 시스템 로그(수준·출처로 걸러 보기), '로봇 제어'를 '디바이스'로 바꾸고 세로 탭(로봇1·로봇2·올라마·AWS 베드락, 로봇 추가 자리). 팀 저장소 PR 11로 main에 들어갔다.", r:"PR 11, site/mockup/control.html"},
+      {c:"team", t:"공개 운영안 저장소는 팀원이 초대돼 있지 않아 볼 수 없는 문제가 있어, 앞으로 사이트·목업 변경은 팀 저장소에도 같이 올리기로 했다. 이 기록·학습 페이지도 그렇게 올린다."}
+    ], decide:"사이트·목업 변경은 팀 저장소(robot-team-project)에도 함께 올린다."},
+    {date:"2026-12-14", wd:"월", stage:"기획", title:"주제 확정(재활용센터), 1호기 손목 교체, 2호기 첫 점검", items:[
+      {c:"lead", t:"주제를 재활용센터로 확정하고 시나리오·관제 목업·DB 초안을 main에 머지했다.", r:"PR 5, PR 6, PR 7, PR 8, PR 9"},
+      {c:"db", t:"DB를 PGlite(PC용 PostgreSQL)에서 표 만들기·가짜 자료·조회까지 돌렸고, 잘못된 자료 7가지가 막히는 것을 확인했다. 실제 PostgreSQL 서버에서는 아직이다.", r:"db/schema.sql, db/erd.md"},
+      {c:"robot", t:"1호기의 고장 난 손목 서보(4번)를 새것으로 바꿨다. 새 서보의 출고 번호가 1번이라 밑동을 잠시 20번으로 바꿨다가 되돌렸다. 들린 각도는 보정값으로 맞춰 계산과 실제 차이를 약 7°에서 2°로 줄였다."},
+      {c:"robot", t:"집기 코드를 손목까지 쓰게 고쳐 블록 위에서 똑바로 내려가게 했다. 손끝 흔들림이 계산상 1.8 cm에서 0.2 cm. PC의 가짜 로봇 시험 60번 통과, 로봇에서는 빈손으로 높이 2 cm까지만 내려 봤다."},
+      {c:"robot", t:"서보 보호 프로그램: 서보가 6초 걸리거나 65°C가 되면 그 서보 명령을 막는다. 막는 기능은 로봇에서, 실제 걸림·과열은 PC 가짜 서보로만 시험했다."},
+      {c:"ctrl", t:"새 로봇 패널 화면을 '보는 곳(카메라·지도·로봇 주변)'과 '누르는 곳(주행·집기·로봇팔)'으로 다시 배치하고 1호기에 붙여 카메라·라이다·배터리·팔 자세·온도가 나오는 것을 확인했다.", r:"PR 2 (panel-draft, 초안)"},
+      {c:"robot", t:"2호기 첫 점검(2호기 담당): 배터리 7.8 V, 손목 정상, 조종기 노드가 켜져 있어 움직이기 전에 꺼야 함, 로봇 번호 3, 저장된 지도 4개. 바퀴 정지 시험 결과는 아직 비어 있다.", r:"robot2 가지 robot2/점검기록.md", re:1},
+      {c:"ai", t:"12/07 초록 블록 집기가 느렸던 까닭: 약 129초 중 52초(40%)가 멈춰 기다린 시간이었다. 프로그램과 YOLO 모델을 불러오는 시간으로 추정한다. 블록 인식은 직접 학습을 유지하고 YOLO26n으로 시작, ONNX·NCNN 내보내기를 권하는 조사 문서를 만들었다."},
+      {c:"doc", t:"기획 발표 초안을 v13 → v19로 다듬었다(비슷한 사례, DB, AI 역할, 판정 흐름). 부팀장이 고친 v22(21장)가 발표용이다.", r:"PR 10 (아직 머지 전)"}
+    ], decide:"두 로봇 모두 순찰·선별, 맡길 로봇은 관제가 정한다 · 애매한 판정은 AI 먼저, 그다음 사람 · DB는 PostgreSQL · AWS는 부팀장 프로젝트에 초대받아 함께 씀 · 1호기 손목 명령 금지 해제 (노션 기록. 저장소 안전 문서는 아직 금지라 재확인 필요)"},
+    {date:"2026-12-12", wd:"토", stage:"기획", title:"재활용센터 시나리오에 순찰·장애물 치우기·불량 선별", items:[
+      {c:"doc", t:"시나리오에 순찰, 통로 장애물 치우기, 불량 선별(E9~E11)을 반영했다. 두 로봇 모두 순찰과 작업을 하고, 1호기 팔은 가동 범위 안에서 쓴다.", r:"docs/기획/시나리오.md, 시나리오-상세.md"},
+      {c:"ctrl", t:"관제 목업에 순찰·통로 장애물 치우기·불량 선별·판정 요청 화면을 더했다.", r:"web/design/index.html"}
+    ]},
+    {date:"2026-12-11", wd:"금", stage:"기획", title:"재활용센터 주제 제안, 역할 예시안, AWS 규칙", items:[
+      {c:"team", t:"팀원이 재활용센터 주제를 제안했다: 순찰 로봇과 선별 로봇이 함께 일하는 관제. 색 큐브=재활용품, X 스티커 큐브=불량품, 피규어=통로 장애물. 돌발상황 E9~E11을 더했다.", r:"PR 4"},
+      {c:"lead", t:"역할 분담 예시안(로봇 파트 A1~A4는 팀장, 관제 파트 B1~B4는 부팀장 관리, 12/28에 짝과 자리 바꾸기), 그림으로 남기기 규칙, 인수인계 양식, 에이전트 적극 사용 방침을 넣었다. 역할은 아직 확정이 아니다.", r:"PR 1"},
+      {c:"team", t:"부팀장이 AWS 사용 규칙을 올렸다: 리전은 시드니, 팀이 만드는 것은 robot-team-으로 시작, 월 요금 한도에 닿으면 그달 말까지 모두 멈춤.", r:"PR 3, docs/AWS-사용규칙.md"}
+    ]},
+    {date:"2026-12-10", wd:"목", stage:"기획", title:"팀 회의에서 기획 기한을 정함", items:[
+      {c:"team", t:"팀 회의록 기한: 12/14까지 DB 모델링, 관제 웹 디자인, 로봇 시나리오 구체화. 12/15 기획 발표. 시스템 구조는 12/11 제안."},
+      {c:"robot", t:"'두 로봇을 같이 연결할 때 주의'(토픽 섞임, 전후 그림, 시험 전 확인 순서)가 운영안 사이트에 올라간 것을 확인했다.", r:"docs/두-대-연결-주의.md"}
+    ]},
+    {date:"2026-12-09", wd:"수", stage:"기획", title:"두 패널 대조, 새 로봇 패널 초안", items:[
+      {c:"ctrl", t:"팀장 패널과 부팀장 패널을 코드 기준으로 대조했다. 팀장 패널은 브라우저가 로봇(rosbridge)에 바로 붙고, 부팀장 패널은 로봇 안의 FastAPI 서버를 거친다.", r:"docs/두-패널-비교.md"},
+      {c:"ctrl", t:"새 로봇 패널 초안: 로봇 없이 여는 모의 모드, 새 서버(8790), 로봇 주소는 설정 파일에서, 1·2호기 고르기, 두 대 모두 비상 정지, 손목 4번 화면 잠금, 준비 체크리스트. 모의 모드에서만 확인했다.", r:"PR 2 (panel-draft)"},
+      {c:"robot", t:"12/07 시험 영상 확인: 빨강 블록을 빨강 상자, 초록 블록을 초록 상자 안에 놓았다(빨강 17:12 → 초록 17:26). 초록은 집기까지 약 2분."},
+      {c:"doc", t:"시연 시나리오 초안(플랜 A, 돌발상황 8가지), 역할 분담 예시안, 관제 목업(화면별 기능·데이터 표)을 올렸다. 두 로봇을 같이 연결할 때 주의 문서도 썼다."}
+    ], decide:"새 패널은 PR로 두고 머지 전까지 초안 · 팔 시험은 배터리 7.0 V 이상에서만"},
+    {date:"2026-12-08", wd:"화", stage:"기획 시작", title:"팀 합치기, 운영안과 팀 저장소, 약속·인터락 초안", items:[
+      {c:"lead", t:"2팀과 3팀을 합쳐 10명이 로봇 두 대를 관제 하나로 관리하는 프로젝트로 방향을 잡았다. 주제는 공장 물류(플랜 A)를 제안했다.", r:"운영안 사이트, 운영안 PPT 18장"},
+      {c:"lead", t:"비공개 팀 저장소를 열고 규칙 파일(Claude Code용·Codex용), 환경 설정·운영 규칙, 일정 데이터, /morning·/evening 명령, 자동 push 스크립트를 올렸다. 머지는 커밋을 하나로 합치는 방식만 켰다."},
+      {c:"ctrl", t:"관제·로봇 약속 초안: 작업 지시, 단계 결과, 끝 보고, 상태, 멈춤. 수업 동작 목록(move·pick·place)에 작업 번호와 로봇 번호를 붙였다. 실제로 주고받아 보지는 않았다.", r:"docs/관제-로봇-약속.md"},
+      {c:"robot", t:"인터락 문서: 이미 있는 것 14가지와 새로 만들 것 5가지(로봇 간 충돌 방지, 사람 손 정지, 한 번에 한 사람, 관제 끊김 정지, 걸림 자동 정지).", r:"docs/인터락.md"},
+      {c:"robot", t:"3D 시뮬레이터를 공개 주소에 올렸다. 울타리 배치를 실제 사진대로 바로잡고 배속 버튼을 넣어, 2분 반 걸리던 집기·넣기가 최대 속도에서 34초."},
+      {c:"team", t:"수업: Codex CLI 설치와 사용(AGENTS.md는 Claude Code의 CLAUDE.md에 해당)."}
+    ], decide:"관제는 목업 먼저 만들고 기능·데이터를 거꾸로 뽑는다 · 로봇 코드는 팀 저장소에서 수업 예제부터 다시 · 각자 가지, 자동 push, 머지는 팀장 쪽 · 팀 저장소에서 /init 쓰지 않음"}
+  ],
+  events: [
+    ["E1","가는 길에 장애물","멈춘 뒤 옆으로 돌아감, 못 돌면 보고","A 물류"],
+    ["E2","집기 실패","다시 집기, 3번 실패하면 보고","A 물류"],
+    ["E3","지시한 재활용품이 없음","보고하고 다음 작업으로","A 물류"],
+    ["E4","두 로봇이 같은 곳으로","나중에 온 로봇이 통로 앞에서 기다림","A 물류"],
+    ["E5","사람 손이 들어옴","팔 즉시 정지, 치우면 이어서","A 물류"],
+    ["E6","배터리 부족","새 집기를 하지 않고 보고, 관제가 다른 로봇에 다시 배정","A 물류"],
+    ["E7","운영자가 멈춤·취소","그 자리 멈춤, 이어서, 버림","A 물류"],
+    ["E8","관제와 연결이 끊김","이동·팔 모두 멈추고 안전 자세","A 물류"],
+    ["E9","집은 것이 불량(X 스티커)","불량함으로 옮기고, 관제가 같은 색으로 다시 지시","B 선별"],
+    ["E10","판정하지 못함","든 채 멈추고 보고. 관제 AI가 한 번 더, 그래도 애매하면 운영자","B 선별"],
+    ["E11","순찰 중 통로에 장애물(피규어)","순찰 로봇이 보고, 치울 수 있으면 관제가 다른 로봇에 치우라고 지시","C 순찰"]
+  ],
+  todo: [
+    {s:"warn", st:"오늘", t:"기획 발표 (점심 후)", m:"발표 자료 v22 PR 10 머지 여부도 정하기"},
+    {s:"warn", st:"로봇", t:"1호기와 2호기 로봇 번호가 겹치는지 확인", m:"점검표 D1. 1호기 번호는 기록이 없음"},
+    {s:"warn", st:"로봇", t:"2호기 조종기 노드를 끄고 바퀴 정지 시험", m:"점검표 D2·D3"},
+    {s:"", st:"로봇", t:"1호기 실제 블록으로 찾기 → 집기 → 넣기 시험", m:"사람이 옆에 있을 때. 껐다 켜서 부팅 자세·서보 보호가 시작되는지도 확인. 손목 명령은 문서마다 달라 시험 뒤 맞춤"},
+    {s:"", st:"검토", t:"PR 6(DB·구조) 부팀장 검토", m:"12/16(수) 오전까지 제안. GitHub 검토 요청은 아직 없음"},
+    {s:"", st:"검토", t:"PR 2(새 패널) 부팀장·2호기 담당 검토", m:"12/18(금)까지 제안. GitHub 검토 요청은 아직 없음"},
+    {s:"", st:"구현 1", t:"가짜 로봇 → 서버 연결 → 화면·DB → 실제 로봇 1대(읽기만) → 정지 시험 → 이동", m:"12/16~12/24 뼈대 순서 (docs/기획/구조.md 8장)"},
+    {s:"", st:"문서", t:"로봇-안전 문서 3장(손목 금지)과 패널 설정 예시를 12/14 결정에 맞게 고치기", m:"1호기 손목 명령 허용이 문서마다 다름"}
+  ],
+  open: [
+    {top:1, t:"1호기 로봇 번호(ROS_DOMAIN_ID)", m:"두 대 D1", w:"노션 12/14, 팀 저장소 모든 가지, 이전 진행판, 슬랙 공개 채널. 2호기는 3으로 적혀 있고 1호기 값은 어디에도 없음", n:"1호기 터미널에서 echo $ROS_DOMAIN_ID (빈칸이면 0), 2호기와 다른지 확인"},
+    {top:1, t:"2호기 바퀴 정지 시험", m:"두 대 D3", w:"robot2 가지 점검 기록(마지막 저장 12/14 17:20), 결과 칸이 비어 있음", n:"조종기 노드를 끄고 버튼·끊김·앞 장애물 각 5번 시험"},
+    {top:1, t:"1호기 손목 명령: 노션은 금지 해제, 저장소 안전 문서는 아직 금지", m:"로봇 안전", w:"노션 12/14 결정 사항(금지 해제), 저장소 docs/로봇-안전.md 3장·시나리오·화면 기능표(금지). 실제 블록 집기와 껐다 켜기 확인은 기록 없음", n:"실제 블록으로 손목 집기 시험, 껐다 켜서 부팅 자세 확인 뒤 문서를 한쪽으로 맞춤"},
+    {top:1, t:"1호기 배터리 전압", m:"두 대 D4", w:"노션 12/14, 이전 진행판. 12/14 값이 적혀 있지 않음", n:"배터리 토픽 값 기록 (7.0 V 이상인지)"},
+    {top:1, t:"PR 6·PR 2 검토 요청", m:"검토", w:"GitHub: 두 PR 모두 리뷰 0개, 검토 요청도 걸려 있지 않음(12/15 12시 기준). 담당은 정했지만 전달됐는지는 기록 없음", n:"부팀장·2호기 담당에게 직접 알리거나 GitHub에서 검토 요청"},
+    {t:"12/15 기획 발표 뒤 정한 것", m:"결정", w:"노션 12/15 페이지 없음, 슬랙 공개 채널 결과 없음", n:"발표 뒤 오늘 정한 것을 기록"},
+    {t:"2호기 지도 4개가 지금 방과 맞는지", m:"두 대 D5", w:"robot2 점검 기록(map_01~04)", n:"시연 장소에서 지도를 띄워 비교"},
+    {t:"관제 끊김 정지 시간 2.5초", m:"안전 멈춤 S3", w:"인터락 문서(패널 신호 2.5초), 약속 v1 제안. 관제 서버 기준으로 잰 적 없음", n:"실제 와이파이에서 지연을 재고 확정"},
+    {t:"판정 기준 점수 (로봇 혼자, AI 혼자 정하는 선)", m:"판정", w:"로봇 시나리오, 발표 v22 9장", n:"종류마다 사진 20장 이상으로 정확도를 잰 뒤 정함"},
+    {t:"AI 응답 시간과 최대 대기 시간", m:"판정", w:"발표 v22, 시나리오", n:"Bedrock·Ollama로 재기"},
+    {t:"시연 물건(큐브·피규어)을 집을 수 있는지, X 스티커 판정 정확도", m:"시나리오", w:"노션 12/14, 시나리오 상세", n:"실제 물건으로 집기·판정 시험"},
+    {t:"치운 장애물을 어디에 두는지, 사진 전송 방법, 약속 v1 확정", m:"약속·시나리오", w:"시나리오 상세 E11, 약속 v1 제안", n:"로봇·관제·화면 담당이 함께 정함"},
+    {t:"시연 바닥 크기와 공용 통로 너비", m:"구역", w:"기록 없음", n:"장소가 정해지면 잼"},
+    {t:"교실 인터넷에서 로봇이 AWS에 계속 붙어 있는지, Lightsail 2GB로 충분한지, 시드니 Bedrock 사용 신청", m:"구조·AWS", w:"docs/기획/구조.md 확인 필요 표", n:"구현 1에서 가짜 로봇으로 먼저 시험"},
+    {t:"DB를 실제 PostgreSQL 서버에서 돌리기", m:"DB", w:"노션 12/14(PGlite에서만 시험)", n:"서버를 만든 뒤 db/schema.sql 실행"},
+    {t:"수업 예제에 어떤 인터락이 있는지, 2호기에 인터락이 있는지", m:"인터락", w:"docs/인터락.md", n:"수업 자료와 2호기 코드 확인"}
+  ],
+  quiz: [
+    {lv:1, q:"재활용센터 시나리오에서 피규어는 무엇을 뜻하나요?", c:["불량품","통로에 떨어진 장애물","재질별 수거함","사람이 판단할 물건"], a:1, why:"불량 판정은 X 스티커 큐브로만 하고, 피규어는 통로 장애물(E11)로 씁니다.", ref:"#home"},
+    {lv:1, q:"로봇이 물건을 찾을 때 쓰는 순서는?", c:["YOLO → 색 → VLLM","VLLM → YOLO → 색","색 → YOLO → VLLM","색만 쓴다"], a:2, why:"가볍고 빠른 것부터: 색 → YOLO → 필요하면 VLLM. 팀 규칙과 요구사항 R3에 있습니다.", ref:"#l2"},
+    {lv:1, q:"팀원이 할 수 있는 마지막 단계는?", c:["main에 직접 push","PR 열기","다른 사람 가지 정리","강제 push로 맞추기"], a:1, why:"팀원은 자기 가지에서 PR을 열기까지. 머지는 팀장·부팀장이 서로 검토해서 합니다.", ref:"#l10"},
+    {lv:2, q:"관제 서버와 로봇의 연결은 누가 먼저 거나요? (제안)", c:["관제 서버가 로봇의 rosbridge에","로봇이 관제 서버에 웹소켓으로","운영자 브라우저가 로봇에","현장 PC가 둘을 이어 줌"], a:1, why:"로봇이 먼저 걸면 교실 공유기 설정을 바꾸지 않고, 로봇을 인터넷에 열지 않아도 됩니다.", ref:"#l1"},
+    {lv:2, q:"인터넷이나 서버가 멈춰도 동작해야 하는 안전 멈춤은 어디에 두나요?", c:["관제 화면","관제 서버","로봇 안","AWS Bedrock"], a:2, why:"관제 끊김 정지, 앞 장애물 정지, 배터리, 서보 보호는 로봇 안에 둡니다. 관제 인터락이 1차, 로봇의 라이다 정지가 2차입니다.", ref:"#l6"},
+    {lv:2, q:"통로 앞에서 다른 로봇을 기다리는 것은 어디에 기록되나요?", c:["작업 상태 paused","작업 상태 failed","로봇 상태 waiting","알림만 남김"], a:2, why:"기다림은 작업이 아니라 로봇의 상태입니다. 단계 결과의 reason도 waiting입니다.", ref:"#l4"},
+    {lv:2, q:"집기 성공은 무엇으로 확인하나요?", c:["그리퍼가 닫힌 값","위에서 찍은 사진","걸린 시간","운영자 눈"], a:1, why:"그리퍼 값만으로는 헛집기를 못 가립니다. 위에서 찍은 사진으로 다시 봅니다(R4).", ref:"#l2"},
+    {lv:3, q:"로봇이 X 표시 점수를 애매하게 냈습니다. 다음은?", c:["바로 불량함으로","관제 AI가 한 번 더 판정하고, 그래도 애매하면 운영자","운영자에게 바로 물음","다시 집기"], a:1, why:"12/14 결정: AI 먼저, 그다음 사람. 사람이 정하는 동안 로봇은 물건을 든 채 기다리고, 누가 정했는지 기록합니다.", ref:"#l3"},
+    {lv:3, q:"집은 것이 불량(E9)이었을 때 관제가 하는 일은?", c:["작업을 failed로 끝냄","불량함으로 옮기고 같은 색 작업을 다시 만들어 원래 작업을 가리킴","운영자에게 판정 요청","2호기에 같은 작업을 넘김"], a:1, why:"불량도 로봇은 할 일을 한 것입니다. 새 작업의 retry_of_task_id가 원래 작업을 가리킵니다.", ref:"#l9"},
+    {lv:3, q:"두 로봇의 ROS_DOMAIN_ID가 같으면 생길 수 있는 일은?", c:["지도가 지워진다","한 로봇에 보낸 주행 명령이 다른 로봇에도 닿는다","배터리가 빨리 닳는다","카메라가 꺼진다"], a:1, why:"같은 번호끼리 토픽을 나눠 씁니다. 함께 켜기 전에 번호가 다른지(D1)부터 확인합니다.", ref:"#l7"},
+    {lv:4, q:"관제 신호가 2.5초 끊긴 뒤 다시 연결됐습니다. 로봇은?", c:["멈췄던 일을 바로 이어서 한다","resume을 받기 전에는 움직이지 않는다","작업을 버린다","전원을 끈다"], a:1, why:"S3: 끊기면 이동과 팔을 모두 멈추고, 다시 연결돼도 운영자가 이어서를 누르기 전에는 움직이지 않습니다. 2.5초는 초안 값이라 실제 와이파이에서 재고 다시 정합니다.", ref:"#l6"},
+    {lv:4, q:"12/07 초록 블록 집기가 129초나 걸린 가장 큰 까닭으로 추정한 것은?", c:["바퀴가 미끄러져서","프로그램과 YOLO 모델을 불러오며 멈춰 기다린 시간","배터리 부족","그리퍼 고장"], a:1, why:"52초(40%)가 멈춰 기다린 시간이었습니다. 개선안은 찾기와 집기를 한 프로그램으로 잇기, YOLO 미리 켜 두기, 먼 초록 블록 추가 학습입니다.", ref:"#log"}
+  ]
+};
+
+/* ---------- 그리기 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+const day = s => new Date(s + "T00:00:00+09:00");
+const today = day(DATA.today);
+
+$("#updated").textContent = DATA.updated;
+const cur = DATA.phases.find(p => today >= day(p.start) && today <= day(p.end)) || DATA.phases.find(p => day(p.start) > today);
+$("#stageNow").textContent = cur ? cur.name : "-";
+if (cur){
+  const total = (day(cur.end) - day(cur.start)) / 864e5 + 1, done = Math.min(total, (today - day(cur.start)) / 864e5 + 1);
+  $("#nowTitle").textContent = `${cur.name} (${cur.start.slice(5).replace("-","/")}~${cur.end.slice(5).replace("-","/")})`;
+  $("#nowBar").style.width = Math.round(done / total * 100) + "%";
+  $("#nowSub").textContent = `${Math.round(done)}일째 / ${Math.round(total)}일 · 목표: ${cur.mile}`;
+}
+$("#nowList").innerHTML = DATA.now.map(t => `<li>${esc(t)}</li>`).join("");
+DATA.stats.forEach(s => { if (s.id === "reStat") s.n = String(DATA.open.length); });
+$("#stats").innerHTML = DATA.stats.map(s => `<div class="stat"><b>${esc(s.n)}</b><span>${esc(s.t)}</span></div>`).join("");
+$("#links").innerHTML = DATA.links.map(l => `<a class="lnk" href="${esc(l.url)}"><b>${esc(l.label)}</b><span>${esc(l.note)}</span></a>`).join("");
+
+/* 작업 기록 */
+let filter = "all";
+function drawLog(){
+  $("#filters").innerHTML = [["all","전체"], ...Object.entries(DATA.cats)].map(([k,v]) =>
+    `<button type="button" data-k="${k}" aria-pressed="${filter===k}">${esc(v)}</button>`).join("");
+  $("#days").innerHTML = DATA.log.map(d => {
+    const items = d.items.filter(i => filter === "all" || i.c === filter);
+    if (!items.length) return "";
+    return `<li class="day${d.date===DATA.today?" today":""}">
+      <div class="when">${d.date.slice(5).replace("-","/")} (${d.wd})<span class="stage">${esc(d.stage)}</span></div>
+      <h3>${esc(d.title)}</h3>
+      <div class="entries">${items.map(i => `<div class="entry"><div class="cat c-${i.c}">${esc(DATA.cats[i.c])}</div><div><p>${esc(i.t)}${i.re?'<span class="re"></span>':""}</p>${i.r?`<div class="ref">근거: ${esc(i.r)}</div>`:""}</div></div>`).join("")}
+      ${d.decide && filter==="all" ? `<div class="decide"><b>정한 것</b> · ${esc(d.decide)}</div>` : ""}</div></li>`;
+  }).join("");
+}
+$("#filters").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; filter = b.dataset.k; drawLog(); });
+drawLog();
+
+/* 돌발상황 */
+$("#eRows").innerHTML = DATA.events.map(e => `<tr><td><b>${e[0]}</b></td><td>${esc(e[1])}</td><td>${esc(e[2])}</td><td><span class="pill">${esc(e[3])}</span></td></tr>`).join("");
+
+/* 일정 */
+(function(){
+  const s = day("2026-12-08"), e = day("2027-01-27"), span = e - s;
+  const pct = d => ((day(d) - s) / span * 100).toFixed(2) + "%";
+  const ticks = ["2026-12-08","2026-12-16","2026-12-28","2027-01-11","2027-01-22"];
+  const tp = ((today - s) / span * 100).toFixed(2) + "%";
+  $("#gantt").innerHTML = `<div class="row"><div></div><div class="track" style="background:none;height:0"><div class="label">${ticks.map(t=>`<span style="left:${pct(t)}">${t.slice(5).replace("-","/")}</span>`).join("")}</div></div></div>` +
+    DATA.phases.map(p => {
+      const w = ((day(p.end) - day(p.start)) / 864e5 + 1) / (span / 864e5) * 100;
+      const past = day(p.end) < today;
+      return `<div class="row"><div><b>${esc(p.name)}</b></div><div class="track" title="${esc(p.mile)}">
+        <div class="seg${p.fixed?" fixed":""}${past?" past":""}" style="left:${pct(p.start)};width:${Math.max(w,1.2).toFixed(2)}%"></div>
+        ${today>=s&&today<=e?`<div class="today" style="left:${tp}"></div>`:""}</div></div>`;
+    }).join("") +
+    `<p class="small muted" style="margin:12px 0 0">목표: ${DATA.phases.map(p=>`<b>${esc(p.name)}</b> ${esc(p.mile)}`).join(" · ")}. 12/25, 1/1은 공휴일.</p>`;
+})();
+$("#todo").innerHTML = DATA.todo.map(t => `<div class="it"><span class="pill ${t.s}">${esc(t.st)}</span><div><p><b>${esc(t.t)}</b></p><p class="muted">${esc(t.m)}</p></div></div>`).join("");
+$("#decisions").innerHTML = DATA.log.filter(d => d.decide).flatMap(d => d.decide.split(" · ").map(x => `<tr><td class="mono">${d.date.slice(5).replace("-","/")}</td><td>${esc(x)}</td><td class="muted">${d.date.slice(5)} 기록</td></tr>`)).join("");
+$("#open").innerHTML = DATA.open.map(o => `<div class="card recard"><span class="pill warn">${esc(o.m)}</span><span class="re"></span><p style="margin:6px 0 0"><b>${esc(o.t)}</b></p><div class="where">다시 본 곳: ${esc(o.w)}</div><div class="next">확인 방법: ${esc(o.n)}</div></div>`).join("");
+$("#reTop").innerHTML = DATA.open.filter(o => o.top).map(o => `<li><b>${esc(o.t)}</b> · ${esc(o.n)}</li>`).join("");
+$("#reCount").textContent = DATA.open.length + "건";
+
+/* 시험 */
+const KEY = "robotTeamWrong";
+let wrong = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+let mode = "all", answered = 0, right = 0;
+function saveWrong(){ localStorage.setItem(KEY, JSON.stringify([...wrong])); $("#wrongN").textContent = wrong.size; }
+function drawQuiz(){
+  answered = 0; right = 0;
+  const list = DATA.quiz.map((q,i)=>({...q,i})).filter(q => mode === "all" || wrong.has(q.i));
+  $("#qScore").textContent = list.length ? `${list.length}문제` : "오답 노트가 비어 있습니다.";
+  $("#qList").innerHTML = list.map(q => `<div class="q" data-i="${q.i}"><div class="qt"><span class="lv">${q.lv}단계</span>${esc(q.q)}</div>
+    <div class="chs">${q.c.map((c,k)=>`<button type="button" class="c" data-k="${k}">${esc(c)}</button>`).join("")}</div>
+    <div class="ex">${esc(q.why)} <a href="${q.ref}">관련 내용 보기</a></div></div>`).join("");
+  saveWrong();
+}
+$("#qList").addEventListener("click", e => {
+  const b = e.target.closest("button.c"); if (!b) return;
+  const box = b.closest(".q"), i = +box.dataset.i, q = DATA.quiz[i];
+  if (box.classList.contains("done")) return;
+  box.classList.add("done");
+  box.querySelectorAll("button.c").forEach(x => { x.disabled = true; if (+x.dataset.k === q.a) x.classList.add("right"); });
+  answered++;
+  if (+b.dataset.k === q.a){ right++; wrong.delete(i); } else { b.classList.add("wrong"); wrong.add(i); }
+  saveWrong();
+  $("#qScore").textContent = `${answered}문제 중 ${right}개 맞음`;
+});
+$("#qAll").onclick = () => { mode = "all"; drawQuiz(); };
+$("#qWrong").onclick = () => { mode = "wrong"; drawQuiz(); };
+drawQuiz();
+
+/* 탭 (주소 끝 #home #log #learn #plan #quiz, 학습 노트 안 #l1~#l11) */
+const TABS = ["home","log","learn","plan","quiz"];
+function route(){
+  const h = (location.hash || "#home").slice(1);
+  const target = document.getElementById(h);
+  const sec = target && target.closest("section.tab");
+  const tab = TABS.includes(h) ? h : (sec ? sec.id : "home");
+  document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("on", s.id === tab));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + tab ? "page" : "false"));
+  if (TABS.includes(h) || !target) window.scrollTo({top: 0}); else target.scrollIntoView();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
