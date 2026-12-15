@@ -3,19 +3,20 @@
    - 데이터는 control.html 의 가짜 상태(window.MAP3D_STATE)를 매 프레임 읽기만 한다. 바꾸지 않는다.
    - three.js 는 vendor/ 에 같이 둔다(r171, MIT). 인터넷이 없어도 열린다.
    - 로봇 모양은 robot_model.js 에 따로 있다. 그 파일만 바꾸면 모양을 갈아 끼울 수 있다.
-   좌표: 목업 지도는 cm (가로 0~300, 세로 0~200, 세로는 아래로 +). 3D 는 m, X=가로, Z=세로, Y=위. */
+   - 경기장 크기·바닥 그림·공용 구역·놓을 상자·집을 블록·대기 자리는 layout.js (window.LAYOUT) 에서 읽는다. 자리는 지금 임의 배치.
+   좌표: 목업 지도는 cm (울타리 안쪽 북서 모서리가 0, 가로는 오른쪽 +, 세로는 아래로 +). 3D 는 m, X=가로, Z=세로, Y=위. */
 import * as THREE from './vendor/three.module.min.js';
 import { makeRobot } from './robot_model.js';
 
 const COLORS = { robot1: 0x22d3ee, robot2: 0xf59e0b };
-const ST_OFF = -24, IT_OFF = -22;                 // 공정함·부품을 로봇이 멈추는 곳보다 조금 앞(위)에 그림 (cm)
 const v3 = (x, y, h = 0) => new THREE.Vector3(x / 100, h, y / 100);
 
 let renderer, scene, cam, host, hud, ro, raf = 0, lastT = 0, failed = false;
 let mode = 'chase', follow = 'robot1', zoom = 1;
 const robots = {}, bins = {}, stocks = {}, paths = {};
 let zone, zoneEdge, zoneLabel;
-const camPos = new THREE.Vector3(1.5, 3, 2.6), camLook = new THREE.Vector3(1.5, 0, 1);
+let AW = 3.1, AD = 2.7;                            // 경기장 가로·세로 (m), build 에서 layout 으로 바꿈
+const camPos = new THREE.Vector3(1.55, 3.4, 2.9), camLook = new THREE.Vector3(1.55, 0, 1.35);
 
 /* ---------- 글자 표 (스프라이트) ---------- */
 function makeLabel(text, { h = 0.06, bg = 'rgba(9,13,18,.82)', fg = '#e8eef5', bold = true } = {}) {
@@ -41,71 +42,73 @@ function makeLabel(text, { h = 0.06, bg = 'rgba(9,13,18,.82)', fg = '#e8eef5', b
 
 /* ---------- 장면 만들기 (한 번) ---------- */
 function build(st) {
+  const L = st.L, D = L.drop.size;
+  AW = L.arena.w / 100; AD = L.arena.h / 100;
+  const cx = AW / 2, cz = AD / 2, R = Math.max(AW, AD);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0e13);
-  scene.fog = new THREE.Fog(0x0a0e13, 4.5, 10);
-  scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x0a0e13, 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.8);
-  sun.position.set(2.6, 4.2, 2.4); sun.target.position.set(1.5, 0, 1);
+  scene.fog = new THREE.Fog(0x0a0e13, 4.5 + R, 10 + R);
+  scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x0a0e13, 0.95));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.7);
+  sun.position.set(cx + 1.1, 4.2, cz + 1.4); sun.target.position.set(cx, 0, cz);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.5, far: 10 });
+  const sh = R * 0.85;
+  Object.assign(sun.shadow.camera, { left: -sh, right: sh, top: sh, bottom: -sh, near: 0.5, far: 10 });
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x0f141a, roughness: 1 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(1.5, -0.002, 1); ground.receiveShadow = true; scene.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: 0x0f141a, roughness: 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.002, cz); ground.receiveShadow = true; scene.add(ground);
 
-  /* 작업장 바닥 3 m × 2.15 m (공정함 자리 때문에 위쪽을 조금 더 그림) */
-  const top = -0.15, A = { w: 3, d: 2 - top };
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(A.w, A.d), new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.85, metalness: 0.05 }));
-  floor.rotation.x = -Math.PI / 2; floor.position.set(1.5, 0, top + A.d / 2); floor.receiveShadow = true; scene.add(floor);
-  const gl = [];
-  for (let x = 0; x <= 3.001; x += 0.25) gl.push(x, 0.001, top, x, 0.001, 2);
-  for (let z = 0; z <= 2.001; z += 0.25) gl.push(0, 0.001, z, 3, 0.001, z);
-  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(gl, 3));
-  scene.add(new THREE.LineSegments(gg, new THREE.LineBasicMaterial({ color: 0x2b3744, transparent: true, opacity: 0.8 })));
-  const wallM = new THREE.MeshStandardMaterial({ color: 0x3b4756, roughness: 0.6 });
-  for (const [w, d, x, z] of [[3.04, 0.02, 1.5, top - 0.01], [3.04, 0.02, 1.5, 2.01], [0.02, A.d, -0.01, top + A.d / 2], [0.02, A.d, 3.01, top + A.d / 2]]) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.05, d), wallM); m.position.set(x, 0.025, z); m.castShadow = m.receiveShadow = true; scene.add(m);
+  /* 경기장 바닥: 12월 초 실제 경기장 깔개 그림 (layout.js 의 arena.floor) */
+  const floorM = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.9, metalness: 0 });
+  new THREE.TextureLoader().load(L.arena.floor, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; floorM.map = t; floorM.color.set(0xffffff); floorM.needsUpdate = true; });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(AW, AD), floorM);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(cx, 0, cz); floor.receiveShadow = true; scene.add(floor);
+  /* 울타리 (실제 높이 약 42 cm 를 낮게 그림: 따라가기 화면을 가리지 않게) */
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xc9d1da, roughness: 0.6, transparent: true, opacity: 0.55 });
+  const t = 0.015, H = 0.1;
+  for (const [w, d, x, z] of [[AW + 2 * t, t, cx, -t / 2], [AW + 2 * t, t, cx, AD + t / 2], [t, AD, -t / 2, cz], [t, AD, AW + t / 2, cz]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), wallM); m.position.set(x, H / 2, z); m.castShadow = true; scene.add(m);
   }
 
-  /* 공용 구역 띠 */
-  const Z = st.ZONE, zd = (Z.y2 - Z.y1) / 100;
-  zone = new THREE.Mesh(new THREE.PlaneGeometry(3, zd), new THREE.MeshBasicMaterial({ color: 0x00a86b, transparent: true, opacity: 0.16, depthWrite: false }));
-  zone.rotation.x = -Math.PI / 2; zone.position.set(1.5, 0.002, (Z.y1 + Z.y2) / 200); scene.add(zone);
-  const zl = [0, 0.003, Z.y1 / 100, 3, 0.003, Z.y1 / 100, 0, 0.003, Z.y2 / 100, 3, 0.003, Z.y2 / 100];
-  const zg = new THREE.BufferGeometry(); zg.setAttribute('position', new THREE.Float32BufferAttribute(zl, 3));
-  zoneEdge = new THREE.LineSegments(zg, new THREE.LineDashedMaterial({ color: 0x00a86b, dashSize: 0.06, gapSize: 0.04 }));
+  /* 공용 구역 (네모) */
+  const Z = st.ZONE, zw = (Z.x2 - Z.x1) / 100, zd = (Z.y2 - Z.y1) / 100;
+  zone = new THREE.Mesh(new THREE.PlaneGeometry(zw, zd), new THREE.MeshBasicMaterial({ color: 0x00d18a, transparent: true, opacity: 0.16, depthWrite: false }));
+  zone.rotation.x = -Math.PI / 2; zone.position.set((Z.x1 + Z.x2) / 200, 0.003, (Z.y1 + Z.y2) / 200); scene.add(zone);
+  const zp = [[Z.x1, Z.y1], [Z.x2, Z.y1], [Z.x2, Z.y2], [Z.x1, Z.y2], [Z.x1, Z.y1]].map(([x, y]) => v3(x, y, 0.004));
+  zoneEdge = new THREE.Line(new THREE.BufferGeometry().setFromPoints(zp), new THREE.LineDashedMaterial({ color: 0x00d18a, dashSize: 0.06, gapSize: 0.04 }));
   zoneEdge.computeLineDistances(); scene.add(zoneEdge);
-  zoneLabel = makeLabel('공용 구역 · 비어 있음', { h: 0.055 }); zoneLabel.position.set(0.42, 0.06, (Z.y1 + Z.y2) / 200); scene.add(zoneLabel);
+  zoneLabel = makeLabel('공용 구역 · 비어 있음', { h: 0.055 }); zoneLabel.position.copy(v3(Z.x1 + 32, (Z.y1 + Z.y2) / 2, 0.06)); scene.add(zoneLabel);
 
-  /* 공정함 셋 (위가 열린 상자) */
+  /* 놓을 상자 셋 (위가 열린 낮은 상자, 크기는 layout.js) */
   for (const [k, s] of Object.entries(st.STATIONS)) {
     const col = new THREE.Color(st.ITEMS[k].c), g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 });
-    const W = 0.44, D = 0.22, H = 0.09, t = 0.012;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(W, t, D), m); base.position.y = t / 2; g.add(base);
-    for (const [w, d, x, z] of [[W, t, 0, -D / 2], [W, t, 0, D / 2], [t, D, -W / 2, 0], [t, D, W / 2, 0]]) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), m); wall.position.set(x, H / 2, z); wall.castShadow = wall.receiveShadow = true; g.add(wall);
+    const W = D.w / 100, DD = D.d / 100, HH = D.h / 100, t = 0.008;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(W, t, DD), m); base.position.y = t / 2; g.add(base);
+    for (const [w, d, x, z] of [[W, t, 0, -DD / 2], [W, t, 0, DD / 2], [t, DD, -W / 2, 0], [t, DD, W / 2, 0]]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, HH, d), m); wall.position.set(x, HH / 2, z); wall.castShadow = wall.receiveShadow = true; g.add(wall);
     }
     const inside = new THREE.Group(); g.add(inside);
     const lb = makeLabel(s.ko, { h: 0.06 }); lb.position.y = 0.2; g.add(lb);
-    g.position.copy(v3(s.pos.x, s.pos.y + ST_OFF)); scene.add(g);
-    bins[k] = { inside, lb, col, n: -1, ko: s.ko };
+    g.position.copy(v3(s.at.x, s.at.y)); scene.add(g);
+    bins[k] = { inside, lb, col, n: -1, ko: s.ko, W, DD };
   }
 
-  /* 보관대와 부품 */
-  const xs = Object.values(st.ITEMS).map(s => s.pos.x), y = Object.values(st.ITEMS)[0].pos.y + IT_OFF;
-  const shelf = new THREE.Mesh(new THREE.BoxGeometry((Math.max(...xs) - Math.min(...xs)) / 100 + 0.3, 0.02, 0.16), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.7 }));
-  shelf.position.copy(v3((Math.max(...xs) + Math.min(...xs)) / 2, y, 0.01)); shelf.receiveShadow = shelf.castShadow = true; scene.add(shelf);
+  /* 집을 블록 자리 (바닥 점선 네모 + 남은 블록) */
   for (const [k, s] of Object.entries(st.ITEMS)) {
-    const g = new THREE.Group(); g.position.copy(v3(s.pos.x, s.pos.y + IT_OFF, 0.02)); scene.add(g);
-    const lb = makeLabel(s.ko, { h: 0.05 }); lb.position.set(0, 0.22, 0); g.add(lb);
-    stocks[k] = { g, lb, col: new THREE.Color(s.c), n: -1, ko: s.ko };
+    const g = new THREE.Group(); g.position.copy(v3(s.at.x, s.at.y)); scene.add(g);
+    const q = 0.11, sq = [[-q, -q], [q, -q], [q, q], [-q, q], [-q, -q]].map(([x, z]) => new THREE.Vector3(x, 0.004, z));
+    const ol = new THREE.Line(new THREE.BufferGeometry().setFromPoints(sq), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.025, gapSize: 0.018, transparent: true, opacity: 0.75 }));
+    ol.computeLineDistances(); g.add(ol);
+    const cubes = new THREE.Group(); g.add(cubes);
+    const lb = makeLabel(s.ko, { h: 0.05 }); lb.position.set(0, 0.2, 0); g.add(lb);
+    stocks[k] = { g: cubes, lb, col: new THREE.Color(s.c), n: -1, ko: s.ko };
   }
 
   /* 로봇 대기 자리와 로봇 */
   for (const r of st.S.robots) {
     const c = COLORS[r.id] || 0x94a3b8;
-    const pts = [[-14, -10], [14, -10], [14, 10], [-14, 10], [-14, -10]].map(([dx, dy]) => v3(r.home.x + dx, r.home.y + dy, 0.003));
+    const pts = [[-15, -11], [15, -11], [15, 11], [-15, 11], [-15, -11]].map(([dx, dy]) => v3(r.home.x + dx, r.home.y + dy, 0.003));
     const hl = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: c, dashSize: 0.03, gapSize: 0.025, transparent: true, opacity: 0.6 }));
     hl.computeLineDistances(); scene.add(hl);
     const rb = makeRobot(THREE, { color: c, name: r.name });
@@ -122,7 +125,7 @@ function build(st) {
 }
 
 /* 상자 안·보관대 위 블록 개수를 맞춤 */
-const cubeGeo = new THREE.BoxGeometry(0.045, 0.045, 0.045);
+const cubeGeo = new THREE.BoxGeometry(0.04, 0.04, 0.04);   // 실제 블록은 3 cm, 잘 보이게 조금 크게
 function fillCubes(group, n, col, layout) {
   while (group.children.length) group.remove(group.children[0]);
   const m = new THREE.MeshStandardMaterial({ color: col, roughness: 0.45 });
@@ -149,11 +152,11 @@ function frame(ms) {
     zoneLabel.userData.set(own ? '공용 구역 · 사용 중: ' + own.name : '공용 구역 · 비어 있음');
     for (const [k, b] of Object.entries(bins)) {
       const n = st.S.recv[k]; b.lb.userData.set(`${b.ko} · 받음 ${n}`, '#' + b.col.getHexString());
-      if (n !== b.n) { b.n = n; fillCubes(b.inside, Math.min(n, 8), b.col, i => new THREE.Vector3(-0.15 + (i % 4) * 0.1, 0.035, i < 4 ? -0.04 : 0.04)); }
+      if (n !== b.n) { b.n = n; fillCubes(b.inside, Math.min(n, 8), b.col, i => new THREE.Vector3(-b.W / 2 + 0.04 + (i % 4) * (b.W - 0.08) / 3, 0.028, i < 4 ? -b.DD / 4 : b.DD / 4)); }
     }
     for (const [k, s] of Object.entries(stocks)) {
       const n = st.S.stock[k]; s.lb.userData.set(`${s.ko} ${n}`, '#' + s.col.getHexString());
-      if (n !== s.n) { s.n = n; fillCubes(s.g, Math.min(n, 4), s.col, i => new THREE.Vector3(0, 0.0225 + i * 0.047, 0)); }
+      if (n !== s.n) { s.n = n; fillCubes(s.g, Math.min(n, 4), s.col, i => new THREE.Vector3((i % 2 ? 0.03 : -0.03), 0.02, (i < 2 ? -0.03 : 0.03))); }
     }
     for (const r of st.S.robots) {
       const rb = robots[r.id]; if (!rb) continue;
@@ -189,8 +192,8 @@ function moveCamera(dt) {
     wantLook = p.clone().addScaledVector(f, 0.45).add(new THREE.Vector3(0, 0.05, 0));
   } else {
     const asp = cam.aspect || 2, tn = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const h = Math.max(2.35 / (2 * tn), 3.3 / (2 * tn * asp)) * zoom;
-    wantPos = new THREE.Vector3(1.5, h, 0.93 + h * 0.02); wantLook = new THREE.Vector3(1.5, 0, 0.92);
+    const h = Math.max((AD + 0.25) / (2 * tn), (AW + 0.25) / (2 * tn * asp)) * zoom;
+    wantPos = new THREE.Vector3(AW / 2, h, AD / 2 + h * 0.02); wantLook = new THREE.Vector3(AW / 2, 0, AD / 2);
   }
   camPos.lerp(wantPos, k); camLook.lerp(wantLook, k);
   cam.position.copy(camPos); cam.lookAt(camLook);

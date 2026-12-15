@@ -56,6 +56,10 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .map3d-hud{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);color:#e8eef5;font-size:13px;background:rgba(9,13,18,.66);padding:6px 10px;border-radius:8px;pointer-events:none}
 .map3d-help{position:absolute;right:10px;bottom:8px;font-size:11.5px;color:#9fb0c3;pointer-events:none}
 .card.span{grid-column:1/-1}
+.sim-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:12px;align-items:start}.sim-side{display:grid;gap:12px}
+main.simpg .fig3d{height:clamp(420px,66vh,760px)}
+table.lay input{width:5.2em;min-height:34px;padding:4px 6px;font-size:14px;text-align:right}
+@media(max-width:1000px){.sim-wrap{grid-template-columns:minmax(0,1fr)}}
 .alert{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .alert .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
 .alert.ack{opacity:.5}
@@ -121,12 +125,17 @@ details.old{margin-top:14px}details.old>summary{cursor:pointer;font-weight:700;p
 </header>
 <main id="app"></main>
 
+<script src="layout.js"></script>
 <script>
 {
 /* ---------- 고정 데이터 (시나리오 2장의 무대) ---------- */
-const ITEMS={red:{en:'red cube',ko:'빨강 부품',c:'#e0483e',pos:{x:90,y:158}},blue:{en:'blue cube',ko:'파랑 부품',c:'#2f6fed',pos:{x:150,y:158}},green:{en:'green cube',ko:'초록 부품',c:'#1f9d55',pos:{x:210,y:158}}};
-const STATIONS={red:{en:'red box',ko:'1번 공정함',pos:{x:60,y:30}},blue:{en:'blue box',ko:'2번 공정함',pos:{x:150,y:30}},green:{en:'green box',ko:'3번 공정함',pos:{x:240,y:30}}};
-const ZONE={y1:72,y2:126,owner:null};
+/* 자리(공용 구역, 놓을 상자, 집을 블록, 대기 자리)는 layout.js 한 곳에서 정함. 지금은 임의 배치 */
+const L=window.LAYOUT, AW=L.arena.w, AH=L.arena.h;
+const ZONE={x1:L.zone.x,x2:L.zone.x+L.zone.w,y1:L.zone.y,y2:L.zone.y+L.zone.h,owner:null};
+const stopAt=p=>{const zc=(ZONE.y1+ZONE.y2)/2;return{x:p.x,y:p.y+(zc>p.y?1:-1)*L.reach}}; // 로봇이 멈추는 곳: 물건에서 공용 구역 쪽으로 reach cm
+const ITEMS={red:{en:'red cube',ko:'빨강 부품',c:'#e0483e'},blue:{en:'blue cube',ko:'파랑 부품',c:'#2f6fed'},green:{en:'green cube',ko:'초록 부품',c:'#1f9d55'}};
+const STATIONS={red:{en:'red box',ko:'1번 공정함'},blue:{en:'blue box',ko:'2번 공정함'},green:{en:'green box',ko:'3번 공정함'}};
+for(const k in ITEMS){ITEMS[k].at={...L.pick[k]};ITEMS[k].pos=stopAt(L.pick[k]);STATIONS[k].at={...L.drop[k]};STATIONS[k].pos=stopAt(L.drop[k])}
 const ST={idle:'쉬는 중',moving:'이동 중',picking:'집는 중',placing:'놓는 중',waiting:'기다리는 중',error:'오류',charging:'충전 중',offline:'연결 끊김'};
 const TS={'대기':'s-idle','배정됨':'s-moving','진행 중':'s-moving','멈춤':'s-waiting','완료':'s-ok','실패':'s-fail','취소':'s-idle'};
 const REASON={not_found:'재고 없음',grasp_fail:'집기 실패',blocked:'길 막힘',hand_in:'사람 손',waiting:'길 양보',low_battery:'배터리 부족',stopped:'관제 멈춤',offline:'연결 끊김',obstacle:'장애물 돌아감'};
@@ -149,7 +158,7 @@ const hhmm=d=>d.toTimeString().slice(0,8);
 let S;
 function fresh(){
  S={seq:1,speed:1,memo:S?S.memo:false,
-  robots:[mkR('robot1','1호기','실물(손목 교체 전)',{x:40,y:176},7.6),mkR('robot2','2호기','실물(상태 미확인)',{x:260,y:176},7.9)],
+  robots:[mkR('robot1','1호기','실물(손목 교체 전)',L.home.robot1,7.6),mkR('robot2','2호기','실물(상태 미확인)',L.home.robot2,7.9)],paused:false,
   tasks:[],alerts:[],log:[],stock:{red:3,blue:2,green:2},recv:{red:4,blue:3,green:2},
   inject:{},history:seedHistory(),sys:[]};
  ZONE.owner=null;
@@ -196,7 +205,7 @@ function assign(){
 }
 
 /* ---------- 한 칸 움직이기 (공용 구역 잠금 = 인터락 3장 1단계) ---------- */
-const inZ=p=>p.y>ZONE.y1&&p.y<ZONE.y2;
+const inZ=p=>p.y>ZONE.y1&&p.y<ZONE.y2&&p.x>ZONE.x1&&p.x<ZONE.x2;
 function moveTo(r,tg,dt){
  const dx=tg.x-r.pose.x,dy=tg.y-r.pose.y,d=Math.hypot(dx,dy),st=SPEED*dt;
  const nx=d<=st?{...tg}:{x:r.pose.x+dx/d*st,y:r.pose.y+dy/d*st};
@@ -262,7 +271,7 @@ function tick(dt){
   if(t.cur>=t.steps.length)endTask(r,t,'done');
  }
 }
-setInterval(()=>{if(document.hidden)return;tick(0.2*S.speed)},200);
+setInterval(()=>{if(document.hidden||S.paused)return;tick(0.2*S.speed)},200);
 let sCount=0;setInterval(()=>{for(const r of S.robots){r.batt.push(+r.battery.toFixed(2));if(r.batt.length>60)r.batt.shift();
  if(S.showStatus&&r.conn)send('로봇→관제',{robot_id:r.id,state:r.state,task_id:r.task,battery_v:+r.battery.toFixed(2),pose:{x:+(r.pose.x/100).toFixed(2),y:+(r.pose.y/100).toFixed(2)},at:now().toISOString()})}},1000);
 
@@ -297,13 +306,17 @@ const rState=r=>r.conn?(r.stopped?'멈춤(관제)':ST[r.state]):ST.offline;
 const rCls=r=>r.conn?(r.stopped?'s-waiting':'s-'+r.state):'s-offline';
 const bCol=v=>v<7?'var(--bad)':v<7.3?'var(--warn)':'var(--ok)';
 function mapSvg(){
- const st=Object.entries(STATIONS).map(([k,s])=>`<rect x="${s.pos.x-26}" y="${s.pos.y-16}" width="52" height="30" rx="4" fill="${ITEMS[k].c}" opacity=".9"/><text x="${s.pos.x}" y="${s.pos.y+4}" text-anchor="middle" font-size="9" fill="#fff" font-weight="700">${s.ko}</text><text x="${s.pos.x}" y="${s.pos.y+24}" text-anchor="middle" font-size="7" fill="currentColor">받음 ${S.recv[k]}</text>`).join('');
- const it=Object.entries(ITEMS).map(([k,s])=>`<rect x="${s.pos.x-9}" y="${s.pos.y-9}" width="18" height="18" rx="2" fill="${S.stock[k]?s.c:'none'}" stroke="${s.c}" stroke-dasharray="${S.stock[k]?0:3}"/><text x="${s.pos.x}" y="${s.pos.y+20}" text-anchor="middle" font-size="7" fill="currentColor">${s.ko} ${S.stock[k]}</text>`).join('');
+ const lb=(x,y,t,sz,w,an)=>`<text x="${x}" y="${y}" text-anchor="${an||'middle'}" font-size="${sz}" font-weight="${w||600}" fill="#fff" stroke="#0b0f0d" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round">${t}</text>`;
+ const D=L.drop.size;
+ const st=Object.entries(STATIONS).map(([k,s])=>`<rect x="${s.at.x-D.w/2}" y="${s.at.y-D.d/2}" width="${D.w}" height="${D.d}" rx="2" fill="${ITEMS[k].c}" stroke="#fff" stroke-width="1.2"/>${lb(s.at.x,s.at.y-D.d/2-4,s.ko,8.5,800)}${lb(s.at.x,s.at.y+4,S.recv[k],9,800)}`).join('');
+ const it=Object.entries(ITEMS).map(([k,s])=>`<rect x="${s.at.x-11}" y="${s.at.y-11}" width="22" height="22" rx="3" fill="none" stroke="#fff" stroke-opacity=".75" stroke-dasharray="3 2"/><rect x="${s.at.x-6}" y="${s.at.y-6}" width="12" height="12" rx="1.5" fill="${S.stock[k]?s.c:'none'}" stroke="${s.c}" stroke-width="1.5" stroke-dasharray="${S.stock[k]?0:2}"/>${lb(s.at.x,s.at.y+21,s.ko+' '+S.stock[k],7.5)}`).join('');
  const rb=S.robots.map(r=>{const c=r.conn?(r.state==='waiting'?'#7c4dff':r.state==='idle'?'#8d9893':'#00a86b'):'#8d9893';
-  return `<g class="${r.state==='waiting'?'pulse':''}"><circle cx="${r.pose.x}" cy="${r.pose.y}" r="9" fill="${c}" stroke="#fff" stroke-width="2"/>${r.carry?`<rect x="${r.pose.x-4}" y="${r.pose.y-4}" width="8" height="8" fill="${ITEMS[r.carry].c}" stroke="#fff"/>`:''}<text x="${r.pose.x}" y="${r.pose.y-13}" text-anchor="middle" font-size="8" font-weight="800" fill="currentColor">${r.name}</text></g>`}).join('');
- const hm=S.robots.map(r=>`<rect x="${r.home.x-14}" y="${r.home.y-10}" width="28" height="20" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2"/><text x="${r.home.x}" y="${r.home.y+17}" text-anchor="middle" font-size="6" fill="currentColor" opacity=".6">${r.name} 대기 자리</text>`).join('');
- return `<svg viewBox="0 0 300 200" role="img" aria-label="작업장 지도"><rect x="0" y="${ZONE.y1}" width="300" height="${ZONE.y2-ZONE.y1}" fill="${ZONE.owner?'#7c4dff':'#00a86b'}" opacity=".10"/><line x1="0" x2="300" y1="${ZONE.y1}" y2="${ZONE.y1}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4"/><line x1="0" x2="300" y1="${ZONE.y2}" y2="${ZONE.y2}" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4"/><text x="6" y="${ZONE.y1+12}" font-size="8" fill="currentColor" opacity=".75">공용 구역 · ${ZONE.owner?'사용 중: '+R(ZONE.owner).name:'비어 있음'}</text><text x="6" y="140" font-size="7" fill="currentColor" opacity=".6">자재 보관대</text>${st}${it}${hm}${rb}</svg>`;
+  return `<g class="${r.state==='waiting'?'pulse':''}"><circle cx="${r.pose.x}" cy="${r.pose.y}" r="10" fill="${c}" stroke="#fff" stroke-width="2"/>${r.carry?`<rect x="${r.pose.x-4}" y="${r.pose.y-4}" width="8" height="8" fill="${ITEMS[r.carry].c}" stroke="#fff"/>`:''}${lb(r.pose.x,r.pose.y-14,r.name,8.5,800)}</g>`}).join('');
+ const hm=S.robots.map(r=>`<rect x="${r.home.x-15}" y="${r.home.y-11}" width="30" height="22" fill="none" stroke="#fff" stroke-opacity=".6" stroke-dasharray="3 2"/>${lb(r.home.x,r.home.y+19,r.name+' 대기 자리',6.5,500)}`).join('');
+ const zc=ZONE.owner?'#7c4dff':'#00d18a';
+ return `<svg viewBox="0 0 ${AW} ${AH}" role="img" aria-label="작업장 지도 (임의 배치)"><image href="${L.arena.floor}" x="0" y="0" width="${AW}" height="${AH}" preserveAspectRatio="none"/><rect x="${ZONE.x1}" y="${ZONE.y1}" width="${ZONE.x2-ZONE.x1}" height="${ZONE.y2-ZONE.y1}" fill="${zc}" fill-opacity="${ZONE.owner?.28:.16}" stroke="${zc}" stroke-width="1.3" stroke-dasharray="5 3"/>${lb(ZONE.x1+4,ZONE.y1+11,'공용 구역 · '+(ZONE.owner?'사용 중: '+R(ZONE.owner).name:'비어 있음'),8,700,'start')}${st}${it}${hm}${rb}${lb(AW-4,AH-5,'임의 배치 (layout.js)',7,700,'end')}</svg>`;
 }
+
 function robotCards(){return S.robots.map(r=>{const t=r.task&&T(r.task);return `<div class="rc ${r.conn?'':'off'}"><div class="top"><a href="#robot-${r.id}">${r.name}</a>${pill(rCls(r),rState(r))}</div>
  <div class="sub">${r.kind}</div><div style="margin-top:6px">작업: ${t?`<a href="#task-${t.id}">${t.id}</a> · ${ITEMS[t.item].ko} → ${STATIONS[t.station].ko} (${Math.min(t.cur+1,4)}/4단계)`:'없음'}</div>
  <div class="row" style="justify-content:space-between;margin-top:6px"><span class="sub">배터리</span><b style="color:${bCol(r.battery)}">${r.battery.toFixed(2)} V</b></div><div class="meter"><i style="width:${Math.max(0,Math.min(100,(r.battery-6.4)/(8.4-6.4)*100))}%;background:${bCol(r.battery)}"></i></div>
@@ -314,13 +327,16 @@ function logHtml(list){return list.map(l=>`<div><span class="${l.dir==='관제�
 function spark(v){const mn=6.6,mx=8.2,w=300,h=60;return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:60px"><line x1="0" x2="${w}" y1="${h-(7-mn)/(mx-mn)*h}" y2="${h-(7-mn)/(mx-mn)*h}" stroke="var(--bad)" stroke-dasharray="3"/><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${v.map((x,i)=>`${i/(v.length-1)*w},${h-(x-mn)/(mx-mn)*h}`).join(' ')}"/></svg><div class="sub">빨간 점선 7.0 V: 이보다 낮으면 팔 시험·집기를 하지 않음</div>`}
 const photo=c=>`<svg class="photo" viewBox="0 0 120 80"><rect width="120" height="80" fill="var(--soft)"/><rect x="45" y="28" width="30" height="26" fill="${c}"/><rect x="38" y="18" width="44" height="8" fill="#8d9893"/><text x="60" y="72" font-size="8" text-anchor="middle" fill="currentColor">확인 사진 자리</text></svg>`;
 
+/* 작업장 지도 카드 (대시보드·시뮬레이터가 같이 씀. 한 화면에 하나만 그려짐) */
+function mapNote(){return `지도는 12월 초 실제 경기장 크기(울타리 안쪽 ${(AW/100).toFixed(2)} m × ${(AH/100).toFixed(2)} m)와 그때 바닥 깔개 그림입니다. <b>공용 구역·놓을 상자(공정함)·집을 블록·대기 자리는 임의 배치</b>이고, 실제 자리를 재면 layout.js 한 곳만 고치면 됩니다${L.custom?' (지금은 이 브라우저에서 바꾼 배치)':''}. 공용 구역이 보라색이면 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다. 3D 로봇 모양은 LanderPi를 흉내 낸 임시 모형입니다.`}
+function mapCardHtml(title){return `<div class="card" id="mapCard"><div class="row maphead"><h3>${title||'작업장 지도'}</h3><div class="row"><span class="seg" role="group" aria-label="지도 보기"><button data-mapv="flat">평면</button><button data-mapv="chase">3D 따라가기</button><button data-mapv="top">3D 위에서</button></span><span class="seg" role="group" aria-label="따라갈 로봇" id="mapFollow">${S.robots.map(r=>`<button data-mapf="${r.id}">${r.name}</button>`).join('')}</span></div></div>
+  <div class="fig" id="lv-map" style="aspect-ratio:${AW}/${AH}"></div><div class="fig3d" id="map3dHost" hidden><div class="map3d-hud">3D 화면 불러오는 중…</div><div class="map3d-help">로봇을 누르면 따라감 · 휠로 가깝게/멀리</div></div><p class="sub" id="mapNoGl" hidden>이 브라우저는 3D(WebGL2)를 그리지 못해 평면 지도로 보여 줍니다.</p><p class="sub">${mapNote()}</p></div>`}
 /* 화면별 틀(한 번 그림)과 살아 있는 칸(0.5초마다 바뀐 것만 다시 그림) */
 const VIEWS={
  dash:()=>`<h1>로봇 두 대, 지금 상태</h1>
   <div class="dash-wrap"><div>
   <div class="grid g4" id="lv-kpi"></div>
-  <div class="grid g2" style="margin-top:12px"><div class="card" id="mapCard"><div class="row maphead"><h3>작업장 지도</h3><div class="row"><span class="seg" role="group" aria-label="지도 보기"><button data-mapv="flat">평면</button><button data-mapv="chase">3D 따라가기</button><button data-mapv="top">3D 위에서</button></span><span class="seg" role="group" aria-label="따라갈 로봇" id="mapFollow">${S.robots.map(r=>`<button data-mapf="${r.id}">${r.name}</button>`).join('')}</span></div></div>
-  <div class="fig" id="lv-map"></div><div class="fig3d" id="map3dHost" hidden><div class="map3d-hud">3D 화면 불러오는 중…</div><div class="map3d-help">로봇을 누르면 따라감 · 휠로 가깝게/멀리</div></div><p class="sub" id="mapNoGl" hidden>이 브라우저는 3D(WebGL2)를 그리지 못해 평면 지도로 보여 줍니다.</p><p class="sub">지도 크기 약 3 m × 2 m(예시). 보라색 띠가 차 있으면 공용 구역을 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다. 3D 화면의 로봇 모양은 LanderPi를 흉내 낸 임시 모형입니다.</p></div>
+  <div class="grid g2" style="margin-top:12px">${mapCardHtml()}
   <div class="card"><h3>로봇</h3><div class="robots" id="lv-robots"></div></div></div>
   <div class="grid g2" style="margin-top:12px"><div class="card"><h3>진행 중이거나 기다리는 작업</h3><div id="lv-active"></div></div><div class="card"><h3>알림</h3><div id="lv-alerts"></div></div></div>
   ${toolsHtml()}</div>
@@ -363,10 +379,30 @@ const compareHtml=()=>{return ` <div class="card"><h3>두 패널 합치기 자�
   ['카메라·라이다·지도','있음 (카메라, 라이다, SLAM 맵, 가상 벽)','있음 (영상·맵, SLAM·Nav 모드, 주행 기록)','팀장 패널 화면 그대로'],
   ['보낸 명령 보기','없음','있음','보내는 명령 최근 40개 (하트비트는 뺌)']
  ].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sub">팀장·부팀장 패널 칸은 두 패널의 코드를 읽고 견준 값입니다. 실행해 보지는 않았습니다. 새 패널 초안 칸은 작업 저장소 panel-draft 가지(PR 2)의 panel/ 기준이며, 모의 모드에서만 확인했고 실제 로봇에서는 확인하지 못했습니다. 로봇 쪽 코드를 바꿔야 하는 것(명령 끊김 정지, 집기의 하트비트, 온도 풀림, 기능끼리 막기)은 로봇에서 확인한 뒤에 합칩니다.</p></div>`};
-VIEWS.sim=()=>`<h1>시뮬레이터 (준비 중)</h1><div class="card"><p><b>아직 만들지 않았습니다.</b> 시나리오와 이 관제 목업의 방향이 정해지면, 관제와 같은 메시지(docs/관제-로봇-약속.md)를 주고받는 가짜 로봇 두 대를 만들 계획입니다. 그때 이 탭에서 바로 열 수 있게 연결합니다.</p>
- <table><tbody><tr><td>정할 것</td><td>웹 안에서 도는 가짜 로봇으로 할지, ROS 2 파이썬 노드로 할지</td></tr><tr><td>쓸 데이터</td><td>이 목업과 같은 부품·공정함·공용 구역·로봇 두 대</td></tr><tr><td>참고</td><td><a href="https://magnetgit.github.io/landerpi-sim/">이전 개인 작업의 3D 시뮬레이터</a> (집기·놓기 순서 연습용, 팀 시뮬레이터와는 별개)</td></tr></tbody></table></div>`;
+VIEWS.sim=()=>`<h1>시뮬레이터</h1>
+ <p class="sub" style="margin-top:-6px">관제 목업 안에서 도는 가짜 로봇 두 대입니다. 관제 화면과 같은 상태를 씁니다. 여기서 만든 작업은 대시보드·작업 목록·주고받은 메시지에도 그대로 보입니다. <span class="ex">임의 배치</span></p>
+ <div class="sim-wrap"><div>${mapCardHtml('경기장')}${toolsHtml()}</div>
+ <div class="sim-side">
+  <div class="card"><h3>돌리기</h3><div class="row"><button class="sm pri" id="simPlay">${S.paused?'계속':'일시정지'}</button><span class="sub" id="lv-simclock"></span></div>
+   <h3 style="margin-top:14px">작업 만들기</h3><div class="row">${Object.entries(ITEMS).map(([k,s])=>`<button class="sm" data-mk="${k}"><span class="dot" style="background:${s.c}"></span>${s.ko} → ${STATIONS[k].ko}</button>`).join('')}<button class="sm" data-mk="rand3">아무거나 3건</button></div>
+   <p class="sub" style="margin-bottom:0">관제가 빈 로봇에게 자동으로 맡깁니다. 빠르기와 돌발상황은 왼쪽 아래 시연 도구에서 고릅니다.</p></div>
+  <div class="card"><h3>로봇</h3><div class="robots" id="lv-robots"></div></div>
+  <div class="card"><h3>관제 ↔ 로봇 메시지 (최근)</h3><div class="log" id="lv-simlog" style="max-height:320px"></div><p class="sub" style="margin:6px 0 0">약속 문서 v0 형식. 전체는 <a href="#msgs">주고받은 메시지</a>에서 봅니다.</p></div>
+ </div></div>
+ ${layoutCardHtml()}
+ <details class="old"><summary>다음 단계 (아직 안 함)</summary><table><tbody><tr><td>지금</td><td>웹 안에서 도는 가짜 로봇 (이 탭). 움직임은 곧게 가고, 공용 구역 잠금·돌발상황만 흉내 냅니다. 바닥 위 상자(장애물)는 아직 없습니다.</td></tr><tr><td>다음에 정할 것</td><td>같은 메시지(docs/관제-로봇-약속.md)를 ROS 2 파이썬 노드로 주고받는 시뮬레이터로 넓힐지</td></tr><tr><td>참고</td><td><a href="https://magnetgit.github.io/landerpi-sim/">이전 개인 작업의 3D 시뮬레이터</a> (집기·놓기 순서 연습용, 팀 시뮬레이터와는 별개). 이 탭의 경기장 크기와 바닥 그림은 그 시뮬레이터와 같습니다.</td></tr></tbody></table></details>`;
+/* 배치 칸: 임의로 놓은 자리를 보여 주고, 이 브라우저에서만 바꿔 볼 수 있게 함 (파일은 layout.js) */
+const LAYROWS=()=>[['공용 구역','zone',['x','y','w','h']],...['red','blue','green'].map(k=>['놓을 상자 · '+STATIONS[k].ko,'drop.'+k,['x','y']]),...['red','blue','green'].map(k=>['집을 블록 · '+ITEMS[k].ko,'pick.'+k,['x','y']]),...S.robots.map(r=>['대기 자리 · '+r.name,'home.'+r.id,['x','y']])];
+const LGET=path=>path.split('.').reduce((o,k)=>o[k],L);
+function layoutCardHtml(){return `<div class="card" style="margin-top:12px" id="layCard"><div class="row" style="justify-content:space-between"><h3 style="margin:0">배치 <span class="ex">임의 배치 · 잰 값 아님</span></h3><span class="sub">${L.name}${L.custom?' · 이 브라우저에서 바꾼 값 사용 중':''}</span></div>
+ <p class="sub">단위 cm. 기준점은 울타리 안쪽 왼쪽 위(북서) 모서리, x는 오른쪽, y는 아래쪽으로 커집니다. 경기장은 ${AW} × ${AH}. 놓을 상자·블록은 물건의 가운데 자리이고, 로봇은 공용 구역 쪽으로 ${L.reach} cm 떨어진 곳에 멈춥니다. 실제 자리를 재면 <code>mockup/layout.js</code>의 숫자만 바꾸면 관제 지도·3D·시뮬레이터가 같이 바뀝니다. 아래 칸은 이 브라우저에서만 바로 써 보는 용도입니다.</p>
+ <div class="scroll"><table class="lay"><thead><tr><th>무엇</th><th class="n">x</th><th class="n">y</th><th class="n">가로 w</th><th class="n">세로 h</th></tr></thead><tbody>${LAYROWS().map(([n,path,ks])=>`<tr><td>${n}</td>${['x','y','w','h'].map(k=>`<td class="n">${ks.includes(k)?`<input type="number" step="1" data-lay="${path}.${k}" value="${LGET(path)[k]}" aria-label="${n} ${k}">`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+ <div class="row" style="margin-top:10px"><button class="sm pri" id="layApply">이 값으로 다시 열기</button><button class="sm" id="layReset">파일의 기본 배치로</button><button class="sm" id="layCopy">layout.js에 붙일 글 보기</button></div>
+ <pre class="log" id="layOut" hidden style="margin-top:10px"></pre></div>`}
+function layoutFromInputs(){const v=JSON.parse(JSON.stringify({zone:L.zone,drop:L.drop,pick:L.pick,home:L.home}));
+ document.querySelectorAll('[data-lay]').forEach(i=>{const ks=i.dataset.lay.split('.'),last=ks.pop(),o=ks.reduce((a,k)=>a[k],v),n=Math.round(+i.value);if(isFinite(n))o[last]=n});return v}
 MEMO.device={f:['디바이스 목록: 로봇마다 직접 조작 패널(주행, 팔, 비상 정지)','F11 한 번에 한 사람만 조작','AI 판정 서버(Bedrock, Ollama) 연결 상태와 주소','관리자의 로봇 추가'],d:['device(id, kind[robot|ollama|bedrock], name, address, enabled)','device_check(device_id, ok, took_ms, at)','robot.operator','(로봇 주소·키는 저장소에 두지 않음)'],r:['GET /api/devices','POST /api/devices (관리자)','POST /api/devices/{id}/check','rosbridge 웹소켓 (로봇마다), 연결 방법은 P4에서 정함']};
-MEMO.sim={f:['시뮬레이터로 넘어가는 자리'],d:['목업과 같은 데이터'],r:['관제와 같은 약속 형식']};
+MEMO.sim={f:['관제와 같은 상태로 도는 가짜 로봇 두 대 (웹 안, 시나리오 6장 돌발상황 포함)','경기장: 실제 크기 3.10 m × 2.70 m와 바닥 깔개 그림','배치 파일 하나(layout.js)로 공용 구역·놓을 상자·집을 블록·대기 자리를 바꿈 (지금은 임의 배치)'],d:['layout(arena, zone, drop, pick, home, reach)','관제↔로봇 약속 메시지 v0'],r:['(목업은 서버 없음) 다음: 같은 메시지를 ROS 2 노드로 주고받는 시뮬레이터 (P9)']};
 PAGES.push(['device','디바이스'],['sim','시뮬레이터']);
 
 /* ---------- 시스템 로그 (대시보드 오른쪽) ---------- */
@@ -475,7 +511,7 @@ function live(){
  const rc={};S.history.forEach(h=>{if(h.reason)rc[h.reason]=(rc[h.reason]||0)+1});const mx=Math.max(1,...Object.values(rc));
  set('lv-reason',Object.keys(rc).length?Object.entries(rc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${REASON[k]}</span><div class="meter"><i style="width:${v/mx*100}%;background:var(--bad)"></i></div><b class="n">${v}</b></div>`).join(''):'<p class="sub">실패가 없습니다.</p>');
  set('lv-perrobot',`<table><thead><tr><th>로봇</th><th class="n">완료</th><th class="n">실패</th></tr></thead><tbody>${S.robots.map(r=>`<tr><td>${r.name}</td><td class="n">${S.history.filter(h=>h.robot===r.id&&h.status==='완료').length}</td><td class="n">${S.history.filter(h=>h.robot===r.id&&h.status==='실패').length}</td></tr>`).join('')}</tbody></table>`);
- set('lv-log',logHtml(S.log));
+ set('lv-log',logHtml(S.log));set('lv-simlog',logHtml(S.log.slice(0,40)));set('lv-simclock',S.paused?'멈춰 있음':'돌아가는 중 · '+S.speed+'배');
  liveSys(set);liveDevice(set);
  const [pg,arg]=route();
  if(pg==='order'){const f=orderVals();set('opre',JSON.stringify({task_id:'T-'+String(S.seq).padStart(4,'0'),robot_id:f.r==='auto'?'(관제가 고름)':f.r,priority:+f.p,action:[`move('${ITEMS[f.i].en}')`,`pick('${ITEMS[f.i].en}')`,`move('${STATIONS[f.s].en}')`,`place('${STATIONS[f.s].en}')`],response:ITEMS[f.i].ko+'를 '+STATIONS[f.s].ko+'으로 옮깁니다'},null,1))}
@@ -495,7 +531,7 @@ function orderVals(){return{i:(document.querySelector('input[name=item]:checked'
 function route(){const h=location.hash.slice(1)||'dash';if(h.startsWith('task-'))return['task',h.slice(5)];if(h.startsWith('robot-'))return['robot',h.slice(6)];if(h==='control'||h==='device')return['device','robot1'];if(h.startsWith('device-'))return['device',h.slice(7)];return[VIEWS[h]&&!['task','robot'].includes(h)?h:'dash',null]}
 addEventListener('resize',()=>document.documentElement.style.setProperty('--hh',(document.querySelector('header')||{offsetHeight:60}).offsetHeight+'px'));
 /* 지도 보기: 평면 / 3D 따라가기 / 3D 위에서 (map3d.js) */
-window.MAP3D_STATE=()=>({S,ITEMS,STATIONS,ZONE,R,T});
+window.MAP3D_STATE=()=>({S,ITEMS,STATIONS,ZONE,R,T,L});
 const MAPV={mode:'chase',follow:'robot1'};
 try{const v=JSON.parse(localStorage.getItem('mockMapView')||'null');if(v&&['flat','chase','top'].includes(v.mode))Object.assign(MAPV,v)}catch(e){}
 function applyMapView(){
@@ -523,14 +559,14 @@ function render(){
  const [pg,arg]=route();
  $('#nav').innerHTML=PAGES.map(([k,l])=>`<a href="#${k}" class="${k===pg?'on':''}">${l}</a>`).join('');
  const m=MEMO[pg];
- $('#app').classList.toggle('wide',pg==='dash');$('#app').classList.toggle('full',pg==='device');
+ $('#app').classList.toggle('wide',pg==='dash'||pg==='sim');$('#app').classList.toggle('simpg',pg==='sim');$('#app').classList.toggle('full',pg==='device');
  document.documentElement.style.setProperty('--hh',(document.querySelector('header')||{offsetHeight:60}).offsetHeight+'px');
  $('#app').innerHTML=VIEWS[pg](arg)+(S.memo?`<div class="memo"><h3>설계 메모: 이 화면에서 거꾸로 뽑은 것 (초안)</h3><div class="grid g3"><div><b>기능 (시나리오 8장 번호)</b><ul>${m.f.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><b>필요한 데이터 (DB 표 초안)</b><ul>${m.d.map(x=>`<li><code>${x}</code></li>`).join('')}</ul></div><div><b>서버에 보낼 요청 (예시)</b><ul>${m.r.map(x=>`<li><code>${x}</code></li>`).join('')}</ul></div></div></div>`:'');
  $('#memoBtn').textContent=S.memo?'설계 메모 숨기기':'설계 메모 보기';
  if(pg==='dash'&&$('#sp'))$('#sp').value=String(S.speed);
  document.querySelectorAll('[id^=lv-],#opre,#bellN').forEach(e=>e.__h=null);
  if(pg==='device')panelHook();
- if(pg==='dash')applyMapView();
+ if(pg==='dash'||pg==='sim')applyMapView();
  live();
 }
 fresh();
@@ -543,6 +579,11 @@ document.addEventListener('click',e=>{
  if(b.dataset.inj)inject(b.dataset.inj,$('#tr').value);
  if('op' in b.dataset){R(b.dataset.r).operator=b.dataset.op||null}
  if(b.id==='reset'){fresh();render()}
+ if(b.id==='simPlay'){S.paused=!S.paused;b.textContent=S.paused?'계속':'일시정지'}
+ if(b.dataset.mk){const ks=Object.keys(ITEMS),list=b.dataset.mk==='rand3'?[0,1,2].map(()=>ks[Math.floor(Math.random()*3)]):[b.dataset.mk];list.forEach(k=>makeTask(k,k,1,'auto'));assign()}
+ if(b.id==='layApply'){try{localStorage.setItem('mockLayout',JSON.stringify(layoutFromInputs()))}catch(e){}location.reload()}
+ if(b.id==='layReset'){try{localStorage.removeItem('mockLayout')}catch(e){}location.reload()}
+ if(b.id==='layCopy'){const o=$('#layOut'),v=layoutFromInputs(),pt=p=>`{ x: ${p.x}, y: ${p.y} }`;o.hidden=false;o.textContent=`    zone: { x: ${v.zone.x}, y: ${v.zone.y}, w: ${v.zone.w}, h: ${v.zone.h} },\n    drop: { size: { w: ${L.drop.size.w}, d: ${L.drop.size.d}, h: ${L.drop.size.h} },\n      red: ${pt(v.drop.red)}, blue: ${pt(v.drop.blue)}, green: ${pt(v.drop.green)} },\n    pick: { red: ${pt(v.pick.red)}, blue: ${pt(v.pick.blue)}, green: ${pt(v.pick.green)} },\n    home: { robot1: ${pt(v.home.robot1)}, robot2: ${pt(v.home.robot2)} }`}
  if(b.id==='refill'){S.stock={red:3,blue:3,green:3}}
  devClick(b);mapClick(b);
  if(b.id==='memoBtn'){S.memo=!S.memo;try{localStorage.setItem('mockMemo',S.memo?'1':'0')}catch(e){}render()}
