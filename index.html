@@ -141,7 +141,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <a class="btn" href="#scenario">시나리오 초안</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="mockup/panel-draft/">새 패널 초안 (모의로 열기)</a><a class="btn" href="#two-robots">두 대 연결 주의</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#roles-draw">인수인계·그림 규칙</a><a class="btn" href="#roles-agent">에이전트 사용 방침</a><a class="btn" href="#panels">두 패널 비교</a>
   </div>
   <nav class="toc" aria-label="목차">
-    <a href="#build">만들 것</a><a href="#topic">주제 제안</a><a href="#rules">운영 방향</a><a href="#day">하루 흐름</a>
+    <a href="#build">만들 것</a><a href="#req">요구사항 초안</a><a href="#topic">주제 제안</a><a href="#rules">운영 방향</a><a href="#day">하루 흐름</a>
     <a href="#road">로드맵</a><a href="#scenario">시나리오 초안</a><a href="#mockup">목업</a><a href="#learn">학습 방법</a><a href="#roles">역할 분담 예시</a><a href="#feas">실현 가능성과 조언</a><a href="#class">수업과 맞춘 점</a><a href="#panels">두 패널 비교</a><a href="#progress">진행도</a><a href="#proof">써 온 방식</a><a href="#start">시작하는 법</a><a href="#open">정할 것</a><a href="#voice">의견 남기기</a>
   </nav>
 </header>
@@ -175,6 +175,31 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <div class="card"><h3>선택 과제</h3><p>AWS 배포, 시연 영상(유튜브), 시연 움짤을 개인 노션에 적용.</p></div>
     <div class="card"><h3>그 뒤</h3><p><span class="fixed">01/26</span> 영상 편집·업로드, 이력서. <span class="fixed">01/27</span> 수료식.</p></div>
   </div>
+</section>
+
+<section id="req">
+  <h2>요구사항 초안 (12/15) <span class="pill warn">초안</span></h2>
+  <p>주제를 재활용센터로 정한 뒤(12/14), 기획 발표 자료(v22), 저장소 문서, 12/14 작업 기록에서 요구사항을 모아 번호를 붙였습니다. 전체 문서는 팀 작업 저장소(비공개)의 <code>docs/기획/요구사항.md</code>에 있고, 근거를 못 찾은 숫자와 규칙은 "확인 필요"로 따로 모았습니다.</p>
+  <h3 style="margin-top:18px">판정: 분명하면 로봇이, 애매하면 AI가, AI도 애매하면 사람이 정합니다</h3>
+  <div class="flow">
+    <div class="step"><b>로봇이 점수 계산</b><span>사진마다 0~1 점수. 분명하면 로봇이 바로 분류</span></div>
+    <div class="step"><b>관제 AI 판정</b><span>애매한 사진만. Bedrock, 안 되면 로컬 PC의 Ollama</span></div>
+    <div class="step"><b>운영자가 정함</b><span>AI도 애매하면 로봇은 물건을 든 채 기다리고 화면에서 정함</span></div>
+    <div class="step"><b>기록</b><span>누가 정했는지(로봇·AI·사람)와 사진을 남김</span></div>
+  </div>
+  <p class="note" style="margin-top:8px">기준 점수는 아직 없습니다. 종류마다 사진 20장 이상으로 정확도를 재고 정합니다. 안전 멈춤은 이 흐름과 따로, 규칙이 바로 처리합니다.</p>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>기능</h3><p>관제 F1~F17, 로봇 R1~R11, 관제 AI A1~A4. 필수와 선택을 나눴습니다.</p></div>
+    <div class="card"><h3>안전 멈춤 S1~S11</h3><p>화면 정지 버튼, 관제 신호 끊김, 앞 장애물, 배터리, 서보 보호 등. 버튼·끊김·장애물은 각각 5번 중 5번 멈춰야 통과입니다.</p></div>
+    <div class="card"><h3>두 대 동시 운용 D1~D11</h3><p>로봇마다 다른 <code>ROS_DOMAIN_ID</code>, 공용 통로는 한 번에 한 대, 로봇 한 대에 작업 하나. 두 대 실제 시험은 아직 없습니다.</p></div>
+  </div>
+  <div class="tw"><table>
+    <tr><th>아직 확인할 것 (일부)</th><th>다음 할 일</th></tr>
+    <tr><td>판정 기준 점수</td><td>종류마다 사진 20장 이상으로 정확도를 재고 정함</td></tr>
+    <tr><td>1호기 손목 명령 허용 여부(문서마다 다름)</td><td>실제 블록으로 손목 시험 후 문서를 맞춤</td></tr>
+    <tr><td>1호기 <code>ROS_DOMAIN_ID</code>, 2호기 바퀴 정지 시험</td><td>두 대를 함께 켜기 전에 로봇에서 확인</td></tr>
+    <tr><td>약속 v1 확정, 사진 전송 방법</td><td>로봇·관제·화면 담당이 함께 정함</td></tr>
+  </table></div>
 </section>
 
 <section id="topic">
