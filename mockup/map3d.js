@@ -4,6 +4,8 @@
    - three.js 는 vendor/ 에 같이 둔다(r171, MIT). 인터넷이 없어도 열린다.
    - 로봇 모양은 robot_model.js 에 따로 있다. 그 파일만 바꾸면 모양을 갈아 끼울 수 있다.
    - 경기장 크기·바닥 그림·공용 구역·놓을 상자·집을 블록·대기 자리는 layout.js (window.LAYOUT) 에서 읽는다. 자리는 지금 임의 배치.
+   - 바닥 위 블록 하나하나와 장애물은 상태(S.blocks, S.obstacles)를 그대로 그린다. 시뮬레이터 화면에서는 window.SIMEDIT 로 넣기·고르기·끌어 옮기기.
+   - 자유 시점(2026-12-15): 왼쪽 끌기 = 돌리기, 오른쪽(또는 Shift) 끌기 = 옮기기, 휠 = 가깝게/멀리 (이전 3D 시뮬레이터의 OrbitControls 와 같은 손놀림).
    좌표: 목업 지도는 cm (울타리 안쪽 북서 모서리가 0, 가로는 오른쪽 +, 세로는 아래로 +). 3D 는 m, X=가로, Z=세로, Y=위. */
 import * as THREE from './vendor/three.module.min.js';
 import { makeRobot } from './robot_model.js';
@@ -13,7 +15,9 @@ const v3 = (x, y, h = 0) => new THREE.Vector3(x / 100, h, y / 100);
 
 let renderer, scene, cam, host, hud, ro, raf = 0, lastT = 0, failed = false;
 let mode = 'chase', follow = 'robot1', zoom = 1;
-const robots = {}, bins = {}, stocks = {}, paths = {};
+const robots = {}, bins = {}, stocks = {}, paths = {}, blkMesh = {}, obsMesh = {};
+let selBox;
+const orbit = { t: new THREE.Vector3(1.55, 0, 1.35), r: 3.5, th: 0, ph: 0.8 };   // 자유 시점: 바라보는 점, 거리, 둘레 각, 위아래 각
 let zone, zoneEdge, zoneLabel;
 let AW = 3.1, AD = 2.7;                            // 경기장 가로·세로 (m), build 에서 layout 으로 바꿈
 const camPos = new THREE.Vector3(1.55, 3.4, 2.9), camLook = new THREE.Vector3(1.55, 0, 1.35);
@@ -100,9 +104,8 @@ function build(st) {
     const q = 0.11, sq = [[-q, -q], [q, -q], [q, q], [-q, q], [-q, -q]].map(([x, z]) => new THREE.Vector3(x, 0.004, z));
     const ol = new THREE.Line(new THREE.BufferGeometry().setFromPoints(sq), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.025, gapSize: 0.018, transparent: true, opacity: 0.75 }));
     ol.computeLineDistances(); g.add(ol);
-    const cubes = new THREE.Group(); g.add(cubes);
     const lb = makeLabel(s.ko, { h: 0.05 }); lb.position.set(0, 0.2, 0); g.add(lb);
-    stocks[k] = { g: cubes, lb, col: new THREE.Color(s.c), n: -1, ko: s.ko };
+    stocks[k] = { lb, col: new THREE.Color(s.c), ko: s.ko };
   }
 
   /* 로봇 대기 자리와 로봇 */
@@ -122,6 +125,37 @@ function build(st) {
     const dot = new THREE.Mesh(new THREE.RingGeometry(0.035, 0.05, 32), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
     dot.rotation.x = -Math.PI / 2; scene.add(line, dot); paths[r.id] = { line, dot };
   }
+  selBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xfacc15, wireframe: true }));
+  selBox.visible = false; scene.add(selBox);
+}
+
+/* 바닥 위 블록 (실제 3 cm 를 3.5 cm 로) 과 장애물: 상태와 개수·자리를 맞춤 */
+const blockGeo = new THREE.BoxGeometry(0.035, 0.035, 0.035), blockMat = {};
+const obsMat = new THREE.MeshStandardMaterial({ color: 0x5b6472, roughness: 0.75 });
+function syncBlocks(st) {
+  const seen = new Set();
+  for (const b of st.S.blocks) {
+    seen.add(b.id); let m = blkMesh[b.id];
+    if (!m) {
+      m = blkMesh[b.id] = new THREE.Mesh(blockGeo, blockMat[b.c] || (blockMat[b.c] = new THREE.MeshStandardMaterial({ color: st.ITEMS[b.c].c, roughness: 0.45 })));
+      m.castShadow = true; m.userData.ed = { k: 'block', id: b.id }; scene.add(m);
+    }
+    m.position.copy(v3(b.x, b.y, 0.0175));
+  }
+  for (const id of Object.keys(blkMesh)) if (!seen.has(id)) { scene.remove(blkMesh[id]); delete blkMesh[id]; }
+  for (const o of st.S.obstacles) {
+    seen.add(o.id); let m = obsMesh[o.id]; const sig = o.w + 'x' + o.h + 'x' + o.z;
+    if (m && m.userData.sig !== sig) { scene.remove(m); m.geometry.dispose(); m = null; }
+    if (!m) {
+      m = obsMesh[o.id] = new THREE.Mesh(new THREE.BoxGeometry(o.w / 100, o.z / 100, o.h / 100), obsMat);
+      m.castShadow = m.receiveShadow = true; m.userData = { sig, ed: { k: 'obs', id: o.id } }; scene.add(m);
+    }
+    m.position.copy(v3(o.x, o.y, o.z / 200));
+  }
+  for (const id of Object.keys(obsMesh)) if (!seen.has(id)) { scene.remove(obsMesh[id]); obsMesh[id].geometry.dispose(); delete obsMesh[id]; }
+  const sel = st.EDIT && st.EDIT.sel, m = sel && (sel.k === 'block' ? blkMesh : obsMesh)[sel.id];
+  selBox.visible = !!m;
+  if (m) { const g = m.geometry.parameters; selBox.scale.set(g.width * 1.2 + 0.012, g.height * 1.2 + 0.012, g.depth * 1.2 + 0.012); selBox.position.copy(m.position); }
 }
 
 /* 상자 안·보관대 위 블록 개수를 맞춤 */
@@ -154,25 +188,26 @@ function frame(ms) {
       const n = st.S.recv[k]; b.lb.userData.set(`${b.ko} · 받음 ${n}`, '#' + b.col.getHexString());
       if (n !== b.n) { b.n = n; fillCubes(b.inside, Math.min(n, 8), b.col, i => new THREE.Vector3(-b.W / 2 + 0.04 + (i % 4) * (b.W - 0.08) / 3, 0.028, i < 4 ? -b.DD / 4 : b.DD / 4)); }
     }
-    for (const [k, s] of Object.entries(stocks)) {
-      const n = st.S.stock[k]; s.lb.userData.set(`${s.ko} ${n}`, '#' + s.col.getHexString());
-      if (n !== s.n) { s.n = n; fillCubes(s.g, Math.min(n, 4), s.col, i => new THREE.Vector3((i % 2 ? 0.03 : -0.03), 0.02, (i < 2 ? -0.03 : 0.03))); }
-    }
+    for (const [k, s] of Object.entries(stocks)) s.lb.userData.set(`${s.ko} ${st.S.stock[k]}`, '#' + s.col.getHexString());
+    syncBlocks(st);
     for (const r of st.S.robots) {
       const rb = robots[r.id]; if (!rb) continue;
       const goal = v3(r.pose.x, r.pose.y), p = rb.group.position;
       const k = 1 - Math.exp(-dt * 8); p.lerp(goal, k);
       const d = goal.clone().sub(rb.prev); d.y = 0;
       const moving = r.state === 'moving' && d.length() > 0.0004;
-      if (moving) { const want = Math.atan2(-d.z, d.x); let diff = want - rb.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); rb.yaw += diff * (1 - Math.exp(-dt * 6)); }
+      const want = r.yaw != null ? r.yaw : moving ? Math.atan2(-d.z, d.x) : rb.yaw;   // 방향은 상태의 yaw (직접 조종의 옆걸음도 맞게)
+      { let diff = want - rb.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); rb.yaw += diff * (1 - Math.exp(-dt * 8)); }
       rb.group.rotation.y = rb.yaw; rb.prev.copy(p);
       rb.update(r, dt, { moving, carryColor: r.carry ? st.ITEMS[r.carry].c : null });
-      rb.tag.userData.set(r.name, r.conn ? (r.stopped ? '#ef4444' : r.state === 'waiting' ? '#a78bfa' : r.state === 'idle' ? '#9ca3af' : '#22c55e') : '#6b7280');
+      rb.tag.userData.set(r.manual ? r.name + ' · 직접 조종' : r.name, r.conn ? (r.stopped ? '#ef4444' : r.manual ? '#f59e0b' : r.state === 'waiting' ? '#a78bfa' : r.state === 'idle' ? '#9ca3af' : '#22c55e') : '#6b7280');
       const pt = paths[r.id], tg = targetOf(st, r);
-      pt.line.visible = pt.dot.visible = !!tg;
-      if (tg) {
+      pt.line.visible = pt.dot.visible = !!tg && !r.manual;
+      if (tg && !r.manual) {
         const a = p.clone(); a.y = 0.004; const b = v3(tg.x, tg.y, 0.004);
-        pt.line.geometry.setFromPoints([a, b]); pt.line.computeLineDistances(); pt.dot.position.copy(b);
+        const via = r.route && r.route.pts ? r.route.pts.map(q => v3(q.x, q.y, 0.004)) : [b];   // 장애물을 돌아가는 길
+        pt.line.geometry.dispose(); pt.line.geometry = new THREE.BufferGeometry().setFromPoints([a, ...via]);
+        pt.line.computeLineDistances(); pt.dot.position.copy(b);
         pt.dot.scale.setScalar(1 + 0.25 * Math.sin(ms / 250));
       }
     }
@@ -186,6 +221,11 @@ function frame(ms) {
 function moveCamera(dt) {
   const k = 1 - Math.exp(-dt * 3.2);
   let wantPos, wantLook;
+  if (mode === 'free') {
+    const sp = Math.sin(orbit.ph);
+    camPos.set(orbit.t.x + orbit.r * sp * Math.sin(orbit.th), orbit.t.y + orbit.r * Math.cos(orbit.ph), orbit.t.z + orbit.r * sp * Math.cos(orbit.th));
+    camLook.copy(orbit.t); cam.position.copy(camPos); cam.lookAt(camLook); return;
+  }
   if (mode === 'chase' && robots[follow]) {
     const rb = robots[follow], p = rb.group.position, f = new THREE.Vector3(Math.cos(rb.yaw), 0, -Math.sin(rb.yaw));
     wantPos = p.clone().addScaledVector(f, -0.95 * zoom).add(new THREE.Vector3(0, 0.75 * zoom, 0));
@@ -210,8 +250,10 @@ function hudText(st) {
     const t = r.task && st.T(r.task), step = t && t.steps[t.cur];
     const what = !r.conn ? '연결 끊김' : r.stopped ? '멈춤(관제)' : ST_KO[r.state] || r.state;
     const goal = t ? `${t.id} · ${step ? step.action : '마무리'}` : (r.returning ? '대기 자리로' : '작업 없음');
-    s = `<b>${r.name}</b> 따라가는 중 · ${what} · ${goal} · 배터리 ${r.battery.toFixed(2)} V`;
-  } else s = '<b>위에서 보기</b> · 로봇을 누르면 그 로봇을 따라갑니다';
+    s = r.manual ? `<b>${r.name}</b> 직접 조종 중 · W·S 앞뒤 · A·D 옆 · Q·E 회전 · Space 정지${st.DRV && st.DRV.hit ? ' · 막힘: ' + st.DRV.hit : ''}`
+      : `<b>${r.name}</b> 따라가는 중 · ${what} · ${goal} · 배터리 ${r.battery.toFixed(2)} V`;
+  } else if (mode === 'free') s = '<b>자유 시점</b> · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 가깝게/멀리';
+  else s = '<b>위에서 보기</b> · 로봇을 누르면 그 로봇을 따라갑니다';
   if (s !== hudLast) { hud.innerHTML = s; hudLast = s; }
 }
 
@@ -230,15 +272,74 @@ function init() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;border-radius:10px;touch-action:none';
   cam = new THREE.PerspectiveCamera(48, 2, 0.02, 30);
-  renderer.domElement.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(2.2, Math.max(0.5, zoom * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  renderer.domElement.addEventListener('click', e => {
-    const b = renderer.domElement.getBoundingClientRect();
-    ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(ndc, cam);
-    for (const [id, rb] of Object.entries(robots)) if (ray.intersectObject(rb.group, true).length) { setFollow(id); setMode('chase'); window.dispatchEvent(new CustomEvent('map3d-change', { detail: { mode, follow } })); break; }
+  const el = renderer.domElement;
+  el.addEventListener('wheel', e => {
+    e.preventDefault(); const f = e.deltaY > 0 ? 1.1 : 0.9;
+    if (mode === 'free') orbit.r = Math.min(9, Math.max(0.3, orbit.r * f)); else zoom = Math.min(2.2, Math.max(0.5, zoom * f));
+    wake();
+  }, { passive: false });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), pl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const aim = e => { const b = el.getBoundingClientRect(); ndc.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1); ray.setFromCamera(ndc, cam); return b; };
+  const floorAt = e => { aim(e); const q = ray.ray.intersectPlane(pl, new THREE.Vector3()); return q && { x: q.x * 100, y: q.z * 100 }; };
+  const ED = () => (window.SIMEDIT && window.SIMEDIT.on() ? window.SIMEDIT : null);
+  const hitEd = e => {                                  // 블록·장애물 고르기 (블록은 작아서 화면에서 14화소 안이면 잡음)
+    const b = aim(e), h = ray.intersectObjects([...Object.values(obsMesh), ...Object.values(blkMesh)], false)[0];
+    if (h) return h.object.userData.ed;
+    let best = null, bd = 14;
+    for (const m of Object.values(blkMesh)) { const q = m.position.clone().project(cam); if (q.z > 1) continue;
+      const d = Math.hypot((q.x + 1) / 2 * b.width + b.left - e.clientX, (1 - q.y) / 2 * b.height + b.top - e.clientY); if (d < bd) { bd = d; best = m.userData.ed; } }
+    return best;
+  };
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    if (!scene) return;
+    const E = ED();
+    if (E && e.button === 0 && E.adding()) { const q = floorAt(e); if (q) E.place(q.x, q.y); e.preventDefault(); wake(); return; }
+    const hit = E && e.button === 0 && !e.shiftKey && hitEd(e);
+    if (hit) {
+      const o = E.find(hit.k, hit.id), q = floorAt(e); E.pick(hit.k, hit.id);
+      if (o && q) { drag = { ed: hit, dx: o.x - q.x, dy: o.y - q.y, x0: e.clientX, y0: e.clientY, moved: false }; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; }
+      wake(); return;
+    }
+    drag = { btn: e.button === 2 || e.button === 1 || e.shiftKey ? 'pan' : 'rot', x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+    el.setPointerCapture(e.pointerId);
   });
+  el.addEventListener('pointermove', e => {
+    if (!drag) { const E = ED(); el.style.cursor = E && E.adding() ? 'crosshair' : E && scene && hitEd(e) ? 'grab' : ''; return; }
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 4) return;
+    drag.moved = true;
+    if (drag.ed) { const q = floorAt(e), E = ED(); if (q && E) E.move(drag.ed.k, drag.ed.id, q.x + drag.dx, q.y + drag.dy); wake(); return; }
+    if (mode !== 'free') { toFree(); window.dispatchEvent(new CustomEvent('map3d-change', { detail: { mode, follow } })); }
+    const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly; drag.lx = e.clientX; drag.ly = e.clientY;
+    if (drag.btn === 'rot') { orbit.th -= dx * 0.008; orbit.ph = Math.min(1.52, Math.max(0.06, orbit.ph - dy * 0.008)); }
+    else {
+      const k = orbit.r * 0.0017, right = new THREE.Vector3(Math.cos(orbit.th), 0, -Math.sin(orbit.th)), fwd = new THREE.Vector3(-Math.sin(orbit.th), 0, -Math.cos(orbit.th));
+      orbit.t.addScaledVector(right, -dx * k).addScaledVector(fwd, dy * k);
+      orbit.t.x = Math.min(AW + 0.6, Math.max(-0.6, orbit.t.x)); orbit.t.z = Math.min(AD + 0.6, Math.max(-0.6, orbit.t.z));
+    }
+    wake();
+  });
+  const up = e => {
+    const d = drag; drag = null; el.style.cursor = ''; if (!d) return;
+    try { el.releasePointerCapture(e.pointerId); } catch (x) { /* 이미 풀림 */ }
+    const E = ED();
+    if (d.ed) { if (E) E.done(); return; }
+    if (d.moved || d.btn !== 'rot') return;
+    aim(e);                                              // 누르기만 함: 로봇이면 따라가기, 빈 곳이면 고른 것 풀기
+    for (const [id, rb] of Object.entries(robots)) if (ray.intersectObject(rb.group, true).length) { setFollow(id); setMode('chase'); window.dispatchEvent(new CustomEvent('map3d-change', { detail: { mode, follow } })); return; }
+    if (E) E.pick(null);
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', () => { drag = null; el.style.cursor = ''; });
   ro = new ResizeObserver(resize);
   return true;
+}
+function toFree() {                                    // 지금 보이는 그대로에서 자유 시점으로
+  const off = camPos.clone().sub(camLook); orbit.t.copy(camLook); orbit.t.y = 0;
+  off.copy(camPos).sub(orbit.t); orbit.r = Math.max(0.3, off.length());
+  orbit.th = Math.atan2(off.x, off.z); orbit.ph = Math.min(1.52, Math.max(0.06, Math.acos(Math.min(1, Math.max(-1, off.y / orbit.r)))));
+  mode = 'free'; hudLast = '';
 }
 function resize() {
   if (!host || !renderer) return;
@@ -250,13 +351,17 @@ export function mount(el) {
   if (failed || (!renderer && !init())) { el.innerHTML = '<p class="sub" style="padding:16px">이 브라우저에서는 3D 화면을 그릴 수 없습니다(WebGL 없음). "평면"으로 보세요.</p>'; return; }
   host = el;
   el.querySelectorAll('canvas').forEach(c => c !== renderer.domElement && c.remove());
-  el.prepend(renderer.domElement);
+  if (renderer.domElement.parentNode !== el) el.prepend(renderer.domElement);   // 이미 들어 있으면 그대로 (끄는 중에 옮기면 끌기가 끊김)
   hud = el.querySelector('.map3d-hud');
   ro.disconnect(); ro.observe(el); resize(); hudLast = '';
   wake();
 }
 export function wake() { if (!raf && renderer) { lastT = 0; raf = requestAnimationFrame(frame); } }
-export function setMode(m) { mode = m === 'top' ? 'top' : 'chase'; hudLast = ''; wake(); }
+export function setMode(m) {
+  if (m === 'free') { if (mode !== 'free') { if (scene) toFree(); else mode = 'free'; } }
+  else mode = m === 'top' ? 'top' : 'chase';
+  hudLast = ''; wake();
+}
 export function setFollow(id) { if (robots[id] || !scene) follow = id; hudLast = ''; wake(); }
 export function getView() { return { mode, follow }; }
 
