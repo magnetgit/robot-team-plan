@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-15 16:23",
+ "generated": "2026-12-15 17:00",
  "source": {
   "main": "1895e94",
-  "branches": 17,
+  "branches": 18,
   "plan": "main"
  },
  "project": {
@@ -715,6 +715,13 @@
  },
  "commits": [
   {
+   "t": "2026-12-15 16:47",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "관제 목업: 시뮬레이터 탭을 실제로 움직이게, 경기장 크기·바닥을 실제(3.10×2.70 m, 깔개 그림)로, 자리는 layout.js 한 곳에 임의 배치",
+   "h": "19ff499"
+  },
+  {
    "t": "2026-12-15 13:13",
    "b": "main",
    "w": "main",
@@ -1214,13 +1221,14 @@
   },
   {
    "d": "2026-12-15",
-   "n": 21,
+   "n": 22,
    "by": {
     "main": 5,
     "claude/control-device-syslog": 1,
     "claude/control-device-wide": 1,
     "claude/control-map3d": 1,
     "claude/requirements-draft": 1,
+    "claude/sim-layout": 1,
     "claude/team-period-page": 10,
     "claude/two-robot-check": 1,
     "deck-v22": 1
@@ -1295,6 +1303,13 @@
     "s": "관제 목업: 작업장 지도 3D 보기 (뒤쪽 위 따라가기·위에서 보기), 갈아 끼울 수 있는 로봇 모형"
    }
   ],
-  "open": []
+  "open": [
+   {
+    "n": 15,
+    "s": "관제 목업: 시뮬레이터 탭 움직이게, 경기장 실제 크기·바닥, 자리는 layout.js 임의 배치",
+    "b": "claude/…",
+    "t": "2026-12-15 16:49"
+   }
+  ]
  }
 }
