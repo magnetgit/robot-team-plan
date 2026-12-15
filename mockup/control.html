@@ -320,7 +320,7 @@ const VIEWS={
   <div class="dash-wrap"><div>
   <div class="grid g4" id="lv-kpi"></div>
   <div class="grid g2" style="margin-top:12px"><div class="card" id="mapCard"><div class="row maphead"><h3>작업장 지도</h3><div class="row"><span class="seg" role="group" aria-label="지도 보기"><button data-mapv="flat">평면</button><button data-mapv="chase">3D 따라가기</button><button data-mapv="top">3D 위에서</button></span><span class="seg" role="group" aria-label="따라갈 로봇" id="mapFollow">${S.robots.map(r=>`<button data-mapf="${r.id}">${r.name}</button>`).join('')}</span></div></div>
-  <div class="fig" id="lv-map"></div><div class="fig3d" id="map3dHost" hidden><div class="map3d-hud">3D 화면 불러오는 중…</div><div class="map3d-help">로봇을 누르면 따라감 · 휠로 가깝게/멀리</div></div><p class="sub">지도 크기 약 3 m × 2 m(예시). 보라색 띠가 차 있으면 공용 구역을 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다. 3D 화면의 로봇 모양은 LanderPi를 흉내 낸 임시 모형입니다.</p></div>
+  <div class="fig" id="lv-map"></div><div class="fig3d" id="map3dHost" hidden><div class="map3d-hud">3D 화면 불러오는 중…</div><div class="map3d-help">로봇을 누르면 따라감 · 휠로 가깝게/멀리</div></div><p class="sub" id="mapNoGl" hidden>이 브라우저는 3D(WebGL2)를 그리지 못해 평면 지도로 보여 줍니다.</p><p class="sub">지도 크기 약 3 m × 2 m(예시). 보라색 띠가 차 있으면 공용 구역을 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다. 3D 화면의 로봇 모양은 LanderPi를 흉내 낸 임시 모형입니다.</p></div>
   <div class="card"><h3>로봇</h3><div class="robots" id="lv-robots"></div></div></div>
   <div class="grid g2" style="margin-top:12px"><div class="card"><h3>진행 중이거나 기다리는 작업</h3><div id="lv-active"></div></div><div class="card"><h3>알림</h3><div id="lv-alerts"></div></div></div>
   ${toolsHtml()}</div>
@@ -500,11 +500,15 @@ const MAPV={mode:'chase',follow:'robot1'};
 try{const v=JSON.parse(localStorage.getItem('mockMapView')||'null');if(v&&['flat','chase','top'].includes(v.mode))Object.assign(MAPV,v)}catch(e){}
 function applyMapView(){
  const card=$('#mapCard');if(!card)return;
- const is3d=MAPV.mode!=='flat',host=$('#map3dHost');
+ const nogl=window.MAP3D&&!MAP3D.supported;
+ const is3d=MAPV.mode!=='flat'&&!nogl,host=$('#map3dHost');
+ card.querySelectorAll('[data-mapv=chase],[data-mapv=top],[data-mapf]').forEach(b=>{b.disabled=!!nogl;b.title=nogl?'이 브라우저는 3D(WebGL2)를 못 그려서 평면으로 보여 줍니다':''});
+ const nt=$('#mapNoGl');if(nt)nt.hidden=!nogl;
  card.classList.toggle('span',is3d);$('#lv-map').hidden=is3d;host.hidden=!is3d;
- card.querySelectorAll('[data-mapv]').forEach(b=>b.classList.toggle('on',b.dataset.mapv===MAPV.mode));
- card.querySelectorAll('[data-mapf]').forEach(b=>b.classList.toggle('on',b.dataset.mapf===MAPV.follow&&MAPV.mode==='chase'));
- if(is3d&&window.MAP3D){MAP3D.setMode(MAPV.mode);MAP3D.setFollow(MAPV.follow);MAP3D.mount(host)}
+ const shown=is3d?MAPV.mode:'flat';
+ card.querySelectorAll('[data-mapv]').forEach(b=>b.classList.toggle('on',b.dataset.mapv===shown));
+ card.querySelectorAll('[data-mapf]').forEach(b=>b.classList.toggle('on',b.dataset.mapf===MAPV.follow&&shown==='chase'));
+ if(is3d&&window.MAP3D){MAP3D.setMode(MAPV.mode);MAP3D.setFollow(MAPV.follow);MAP3D.mount(host);if(!MAP3D.supported)applyMapView()}
 }
 addEventListener('map3d-ready',applyMapView);
 addEventListener('map3d-change',e=>{Object.assign(MAPV,e.detail);try{localStorage.setItem('mockMapView',JSON.stringify(MAPV))}catch(x){}applyMapView()});
