@@ -386,6 +386,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <tr><td>5</td><td>패널끼리 방해</td><td>한 화면의 끊김이 다른 화면에 번짐</td><td>이미 따로: 화면마다 웹소켓 따로. 탭을 숨기면 두 대 모두 바퀴 0</td><td>낮음</td><td>코드에서 확인</td></tr>
   </table></div>
   <p class="note">두 대 시험 전 확인(명령을 보내지 않는 것만): 두 로봇에서 <code>echo $ROS_DOMAIN_ID</code>, 1호기에서 <code>ros2 node list</code>(2호기 노드가 보이면 섞인 것), <code>ros2 topic info /controller/cmd_vel</code>(구독자가 2 이상이면 섞인 것). 로봇 안 설정을 바꾸기 전에는 사본을 만들고 팀장에게 알립니다. 자세한 것은 작업 저장소의 <code>docs/두-대-연결-주의.md</code>. 참고: <a href="https://docs.ros.org/en/jazzy/Concepts/Intermediate/About-Domain-ID.html">ROS 2 Domain ID 문서</a>, <a href="https://wiki.hiwonder.com/projects/LanderPi/en/latest/docs/13_Group_Control.html">제조사 Group Control 문서</a>. 전문 자문이 아닙니다.</p>
+  <p class="note"><b>12/15 점검 현황:</b> 2호기 로봇 번호(<code>ROS_DOMAIN_ID</code>)는 3입니다. 1호기 번호는 기록에 없어 로봇에서 직접 확인해야 하고, 그래서 두 대가 섞이는지는 아직 모릅니다. 남은 점검은 번호 확인 → 2호기 바퀴 → 1호기 집기 → 발표 전후 시험 → 두 대 같이 순서로 묶어, 저장소의 <code>docs/두-대-점검표.md</code>에 결과 칸과 함께 두었습니다.</p>
   <h3 style="margin-top:22px">화면에서 뽑은 기능과 데이터 (초안)</h3>
   <div class="tw"><table>
     <tr><th>화면</th><th>기능</th><th>필요한 데이터 (DB 표 초안)</th></tr>
@@ -657,7 +658,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <tr><td>관제 웹 + DB</td><td><span class="pill ok">높음</span></td><td>이전 팀 프로젝트에서 웹, DB, 배포까지 해 봤습니다.</td><td>첫 주에 화면보다 "로봇 1대 상태가 관제에 보인다"를 먼저 끝냅니다.</td></tr>
     <tr><td>로봇 한 대의 기본 동작</td><td><span class="pill ok">높음</span></td><td>찾기, 집기, 놓기, 장애물 돌아가기를 실물로 확인했습니다.</td><td>성공률을 숫자로 재고(예: 10번 중 몇 번) 목표를 정합니다.</td></tr>
     <tr><td>로봇 코드를 처음부터 다시</td><td><span class="pill warn">위험</span></td><td>지금 수준까지 한 사람이 약 2주 걸렸습니다. 처음 해 보는 사람이 하면 더 걸립니다.</td><td>"다시 만드는 범위"를 정합니다. 제조사 기본 구동부는 그대로 쓰고, 인식·집기·관제 연결만 다시 만듭니다. 12/24에 점검합니다.</td></tr>
-    <tr><td>로봇 두 대 동시 운영</td><td><span class="pill">보통</span></td><td>두 대를 함께 돌려 본 적이 없고, 한 대는 손목 부품을 기다리는 중입니다.</td><td>한 대로 끝까지 완성한 뒤 같은 코드를 둘째에 올립니다. 충돌 방지는 "한 대가 기다림"처럼 단순하게 합니다.</td></tr>
+    <tr><td>로봇 두 대 동시 운영</td><td><span class="pill">보통</span></td><td>두 대를 함께 돌려 본 적이 없습니다. 1호기는 손목을 바꿨고(12/14) 실제 블록 시험 전, 2호기는 첫 점검 중입니다(12/15 기준).</td><td>한 대로 끝까지 완성한 뒤 같은 코드를 둘째에 올립니다. 충돌 방지는 "한 대가 기다림"처럼 단순하게 합니다.</td></tr>
     <tr><td>돌발상황 6가지</td><td><span class="pill">보통</span></td><td>2가지는 됐고 3가지는 새로 만들어야 합니다.</td><td>필수 3가지(장애물, 집기 실패, 재고 없음)와 선택 3가지로 나눕니다.</td></tr>
     <tr><td>10명 가지 분리와 자동 push</td><td><span class="pill">보통</span></td><td>방식은 이전 프로젝트에서 써 봤지만 그때는 인원이 적었습니다. PC마다 설정이 필요합니다.</td><td>첫날 30분을 잡아 다 같이 설정합니다. PR은 작게, 머지는 하루 두 번 정해진 시간에 합니다.</td></tr>
     <tr><td>처음 하는 팀원의 실습</td><td><span class="pill">보통</span></td><td>자료는 있지만 로봇은 한 번에 한 사람만 쓸 수 있습니다.</td><td>실습은 기획 주에 시작하고, 시뮬레이터와 짝 작업으로 로봇 대기 시간을 줄입니다.</td></tr>
@@ -824,7 +825,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <tr><td>관제 기술</td><td>React + FastAPI 또는 Django 중 선택</td><td>구조 설계 때</td></tr>
     <tr><td>저장소</td><td>작업 저장소를 만듦(비공개). "의견 남기기"에 글을 남기면 초대</td><td>공개 전환은 결과 발표 전</td></tr>
     <tr><td>타임라인·시험 사이트</td><td>설계만 있음. 이전에 만든 페이지를 바탕으로 제작</td><td>구현 1 기간</td></tr>
-    <tr><td>로봇 두 대의 상태</td><td>한 대는 손목 부품 교체 예정</td><td>부품 도착 후</td></tr>
+    <tr><td>로봇 두 대의 상태</td><td>1호기 손목 교체(12/14), 블록 시험 전. 2호기 첫 점검 중. 함께 켜기 전 점검표는 저장소 <code>docs/두-대-점검표.md</code></td><td>구현 1(12/16~) 첫 주</td></tr>
   </table></div>
 </section>
 
