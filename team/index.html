@@ -201,6 +201,40 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 .q .ex{display:none;margin-top:10px;font-size:14px;background:var(--steel-soft);border-radius:9px;padding:9px 12px}
 .q.done .ex{display:block}
 .q .ex a{font-weight:600}
+.pctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.pctl .datebox{display:flex;gap:4px;align-items:center}
+.pctl input[type=date],.pctl select{font:inherit;font-size:14px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.pctl .nb{font:inherit;font-size:14px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.pctl .filters{margin:0}
+.bar2{position:relative;height:12px;border-radius:99px;background:var(--steel-soft);overflow:hidden;margin:8px 0 4px}
+.bar2 i{position:absolute;inset:0 auto 0 0;border-radius:99px}
+.bar2 i.self{background:repeating-linear-gradient(45deg,var(--ok-soft),var(--ok-soft) 5px,color-mix(in srgb,var(--ok) 35%,transparent) 5px,color-mix(in srgb,var(--ok) 35%,transparent) 10px)}
+.bar2 i.ok{background:var(--ok)}
+.pbig{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end}
+.pbig b{font-family:var(--display);font-weight:400;font-size:40px;line-height:1;color:var(--ok)}
+.pbig .s2 b{font-size:26px;color:var(--muted)}
+.pbig span{display:block;font-size:13px;color:var(--muted)}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.role h3{margin:0;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.role .meta{font-size:12.5px;color:var(--muted)}
+.role.unset{border-style:dashed}
+ul.ck{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+ul.ck li{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:14px}
+ul.ck .bx{width:20px;height:20px;border-radius:5px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;margin-top:1px}
+ul.ck .st-ok .bx{background:var(--ok);border-color:var(--ok);color:var(--panel)}
+ul.ck .st-done .bx{border-color:var(--ok);color:var(--ok)}
+ul.ck .st-doing .bx{border-color:var(--warn);color:var(--warn)}
+ul.ck .st-ok .tt{text-decoration:line-through;text-decoration-color:var(--muted)}
+ul.ck .sub2{font-size:12.5px;color:var(--muted)}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:14px;color:var(--muted);font-size:14px}
+.note2{border-left:4px solid var(--warn);background:var(--warn-soft);border-radius:0 10px 10px 0;padding:10px 14px;font-size:14px}
+.mlog{margin-top:10px;font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+.pushlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pushlist li{display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:13.5px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.pushlist .mono{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.spark{display:flex;gap:3px;align-items:flex-end;height:46px;margin:6px 0 2px}
+.spark i{flex:1;min-width:6px;background:var(--steel);border-radius:3px 3px 0 0;opacity:.8}
+.autostamp{font-size:12.5px;color:var(--muted)}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color:var(--muted)}
 @media print{nav.tabs{display:none} section.tab{display:flex!important;page-break-before:always}}
 </style>
@@ -211,17 +245,18 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
     <div class="eyebrow">피지컬AI 2 · 로봇 팀 프로젝트 · 12/08 ~ 01/25</div>
     <h1>재활용센터 로봇 팀 프로젝트<br>기록과 학습</h1>
     <p class="lede">로봇 두 대와 관제 하나로 재활용센터를 만드는 동안의 작업 기록, 그림으로 보는 구조와 흐름, 일정과 결정, 이해 확인 시험을 한 페이지에 모았습니다. 계정 없이 열리고, 사람 이름 대신 역할로 적습니다.</p>
-    <div class="stamp"><span>마지막 갱신 <b id="updated"></b></span><span>지금 단계 <b id="stageNow"></b></span><span><span class="re"></span> = 출처를 다시 찾아봤지만 아직 확인되지 않은 것 (<a href="#recheck" id="reCount"></a>)</span></div>
+    <div class="stamp"><span>기록 정리 <b id="updated"></b></span><span>GitHub 자동 갱신 <b id="autoAt">-</b></span><span>지금 단계 <b id="stageNow"></b></span><span><span class="re"></span> = 출처를 다시 찾아봤지만 아직 확인되지 않은 것 (<a href="#recheck" id="reCount"></a>)</span></div>
   </div>
 </header>
 
 <nav class="tabs" aria-label="탭">
   <div class="wrap">
     <a href="#home"><span class="num">01</span>한눈에</a>
-    <a href="#log"><span class="num">02</span>작업 기록</a>
-    <a href="#learn"><span class="num">03</span>학습 노트</a>
-    <a href="#plan"><span class="num">04</span>일정·결정</a>
-    <a href="#quiz"><span class="num">05</span>시험</a>
+    <a href="#progress"><span class="num">02</span>진행도</a>
+    <a href="#log"><span class="num">03</span>작업 기록</a>
+    <a href="#learn"><span class="num">04</span>학습 노트</a>
+    <a href="#plan"><span class="num">05</span>일정·결정</a>
+    <a href="#quiz"><span class="num">06</span>시험</a>
   </div>
 </nav>
 
@@ -271,7 +306,40 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
   </div>
 </section>
 
-<!-- 02 작업 기록 -->
+<!-- 02 진행도 -->
+<section class="tab" id="progress" aria-label="진행도">
+  <div>
+    <h2>역할별 체크리스트와 진행도</h2>
+    <p class="sub">팀 저장소에 push된 내용으로 자동으로 채워집니다. 할 일과 역할은 <code>data/plan.json</code>(팀장·부팀장이 고침), 본인 체크는 각자 가지의 <code>data/members/&lt;id&gt;.json</code>에서 읽습니다. <span id="autoSrc" class="autostamp"></span></p>
+    <div class="pctl">
+      <div class="filters" id="perBtns" role="group" aria-label="기간 고르기"></div>
+      <select id="phaseSel" aria-label="단계 고르기" hidden></select>
+      <div class="datebox"><button type="button" class="nb" id="dPrev" aria-label="이전">◀</button><input type="date" id="baseDate" aria-label="기준 날짜"><button type="button" class="nb" id="dNext" aria-label="다음">▶</button><button type="button" class="nb" id="dToday">오늘</button></div>
+    </div>
+    <div id="roleNote"></div>
+  </div>
+  <div class="card">
+    <h3 id="pTitle" style="margin:0">팀 전체</h3>
+    <div class="pbig" id="pBig"></div>
+    <div class="bar2" aria-hidden="true"><i class="self" id="pSelf"></i><i class="ok" id="pOk"></i></div>
+    <p class="small muted" style="margin:4px 0 0">진한 막대 = <b>확인됨</b>(팀장·부팀장이 main에서 확인, <code>merged</code>). 빗금 = 본인 체크까지. <b>%는 확인된 것만, 무게를 곱해 셉니다.</b></p>
+  </div>
+  <div>
+    <h2>자리별</h2>
+    <p class="sub">고른 기간에 기한이 있는 할 일만 보입니다. ☐ 할 일 · ◐ 하는 중 · ☑ 본인 체크(확인 대기) · ✓ 확인됨.</p>
+    <div class="roles" id="roleCards"></div>
+  </div>
+  <div>
+    <h2>단계별 진행도 (전체 기간)</h2>
+    <div class="grid" id="phaseBars"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">세는 법</h3>
+    <p class="small" style="margin:0">진행도 % = <code>merged</code>인 할 일의 무게 합 ÷ 대상 할 일의 무게 합 × 100. 일간은 기한이 그날, 주간은 그 주(월~일, 수업은 월~금), 월간은 그 달, 단계는 그 단계, 전체는 모든 할 일. 자리별 %도 같은 식으로 그 자리의 할 일만 셉니다. "모두"가 맡은 할 일은 팀 전체에만 들어가고, 몇 자리가 본인 체크했는지 따로 보여 줍니다. 본인 체크만으로는 %가 오르지 않습니다(운영규칙 5장).</p>
+  </div>
+</section>
+
+<!-- 03 작업 기록 -->
 <section class="tab" id="log" aria-label="작업 기록">
   <div>
     <h2>날짜별 작업 기록</h2>
@@ -279,9 +347,20 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
     <div class="filters" id="filters" role="group" aria-label="갈래 고르기"></div>
     <ol class="days" id="days"></ol>
   </div>
+  <div>
+    <h2>GitHub push 기록 (자동)</h2>
+    <p class="sub">팀 저장소의 모든 가지에 올라온 커밋입니다. 자동 저장(<code>auto: save</code>)은 막대 그래프의 개수에만 들어갑니다. 사람 대신 가지와 자리 이름으로 보여 줍니다. <span class="autostamp" id="pushStamp"></span></p>
+    <div class="card">
+      <div class="small muted">날짜별 커밋 수</div>
+      <div class="spark" id="spark" aria-hidden="true"></div>
+      <div class="small muted" id="sparkLbl"></div>
+    </div>
+    <div class="filters" id="pushFilters" role="group" aria-label="가지 고르기" style="margin-top:14px"></div>
+    <ul class="pushlist" id="pushList"></ul>
+  </div>
 </section>
 
-<!-- 03 학습 노트 -->
+<!-- 04 학습 노트 -->
 <section class="tab" id="learn" aria-label="학습 노트">
   <div>
     <h2>그림으로 보는 학습 노트</h2>
@@ -643,7 +722,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
   </article>
 </section>
 
-<!-- 04 일정·결정 -->
+<!-- 05 일정·결정 -->
 <section class="tab" id="plan" aria-label="일정과 결정">
   <div>
     <h2>일정</h2>
@@ -669,7 +748,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
   </div>
 </section>
 
-<!-- 05 시험 -->
+<!-- 06 시험 -->
 <section class="tab" id="quiz" aria-label="시험">
   <div>
     <h2>이해 확인 시험</h2>
@@ -687,7 +766,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
 
 <footer>
   <div class="wrap">
-    <p>원본: 팀 저장소 <code>site/team/index.html</code> · 공개본: <code>robot-team-plan/team/</code>. 기록을 더할 때는 이 파일 아래쪽의 <code>DATA.log</code> 맨 앞에 하루를 넣습니다. 이름·연락처·로봇 주소·키는 넣지 않고, 사람은 역할로 적습니다.</p>
+    <p>원본: 팀 저장소 <code>site/team/index.html</code> · 공개본: <code>robot-team-plan/team/</code>. 진행도·push 기록·PR 수·팀원 시험 문제는 팀장 PC의 예약 작업(<code>tools/team_page_update.ps1</code>)이 30분마다 팀 저장소를 받아 <code>team/data.json</code>으로 자동 갱신합니다. 날짜별 작업 기록과 학습 노트는 이 파일 아래쪽의 <code>DATA</code>를 고쳐서 더합니다. 이름·연락처·로봇 주소·키는 넣지 않고, 사람은 역할로 적습니다.</p>
     <p>더 보기: <a href="../">팀 프로젝트 운영안</a> · <a href="https://magnetgit.github.io/landerpi-progress/">이전 팀 진행판</a> · <a href="https://magnetgit.github.io/landerpi-progress/study/">이전 학습 노트</a></p>
   </div>
 </footer>
@@ -712,12 +791,13 @@ const DATA = {
     "PR 6(DB·구조)·PR 2(새 패널) 검토 요청 걸기 (지금은 리뷰 0)"
   ],
   stats: [
-    {n:"11", t:"팀 저장소 PR (머지 9, 열림 2)"},
+    {n:"11", t:"팀 저장소 PR (머지 9, 열림 2)", id:"prStat"},
     {n:"17", t:"관제 기능 요구사항 F1~F17"},
     {n:"11", t:"돌발상황 E1~E11"},
     {n:"13", t:"DB 표"},
     {n:String(0), t:"재확인 필요", id:"reStat"},
-    {n:"10", t:"팀원 (2팀+3팀)"}
+    {n:"10", t:"팀원 (2팀+3팀)"},
+    {n:"-", t:"GitHub 커밋 (자동, 자동 저장 빼고)", id:"commitStat"}
   ],
   links: [
     {label:"팀 프로젝트 운영안", url:"../", note:"주제·로드맵·요구사항 초안·역할 예시안"},
@@ -839,6 +919,7 @@ const DATA = {
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 const day = s => new Date(s + "T00:00:00+09:00");
+DATA.today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const today = day(DATA.today);
 
 $("#updated").textContent = DATA.updated;
@@ -852,7 +933,8 @@ if (cur){
 }
 $("#nowList").innerHTML = DATA.now.map(t => `<li>${esc(t)}</li>`).join("");
 DATA.stats.forEach(s => { if (s.id === "reStat") s.n = String(DATA.open.length); });
-$("#stats").innerHTML = DATA.stats.map(s => `<div class="stat"><b>${esc(s.n)}</b><span>${esc(s.t)}</span></div>`).join("");
+function drawStats(){ $("#stats").innerHTML = DATA.stats.map(s => `<div class="stat"><b>${esc(s.n)}</b><span>${esc(s.t)}</span></div>`).join(""); }
+drawStats();
 $("#links").innerHTML = DATA.links.map(l => `<a class="lnk" href="${esc(l.url)}"><b>${esc(l.label)}</b><span>${esc(l.note)}</span></a>`).join("");
 
 /* 작업 기록 */
@@ -905,16 +987,16 @@ let mode = "all", answered = 0, right = 0;
 function saveWrong(){ localStorage.setItem(KEY, JSON.stringify([...wrong])); $("#wrongN").textContent = wrong.size; }
 function drawQuiz(){
   answered = 0; right = 0;
-  const list = DATA.quiz.map((q,i)=>({...q,i})).filter(q => mode === "all" || wrong.has(q.i));
+  const list = allQuiz().map((q,i)=>({...q,i})).filter(q => mode === "all" || wrong.has(q.i));
   $("#qScore").textContent = list.length ? `${list.length}문제` : "오답 노트가 비어 있습니다.";
-  $("#qList").innerHTML = list.map(q => `<div class="q" data-i="${q.i}"><div class="qt"><span class="lv">${q.lv}단계</span>${esc(q.q)}</div>
+  $("#qList").innerHTML = list.map(q => `<div class="q" data-i="${q.i}"><div class="qt"><span class="lv">${esc(String(q.lv))}${typeof q.lv==="number"?"단계":""}</span>${esc(q.q)}</div>
     <div class="chs">${q.c.map((c,k)=>`<button type="button" class="c" data-k="${k}">${esc(c)}</button>`).join("")}</div>
-    <div class="ex">${esc(q.why)} <a href="${q.ref}">관련 내용 보기</a></div></div>`).join("");
+    <div class="ex">${esc(q.why)}${q.ref?` <a href="${q.ref}">관련 내용 보기</a>`:""}</div></div>`).join("");
   saveWrong();
 }
 $("#qList").addEventListener("click", e => {
   const b = e.target.closest("button.c"); if (!b) return;
-  const box = b.closest(".q"), i = +box.dataset.i, q = DATA.quiz[i];
+  const box = b.closest(".q"), i = +box.dataset.i, q = allQuiz()[i];
   if (box.classList.contains("done")) return;
   box.classList.add("done");
   box.querySelectorAll("button.c").forEach(x => { x.disabled = true; if (+x.dataset.k === q.a) x.classList.add("right"); });
@@ -927,8 +1009,174 @@ $("#qAll").onclick = () => { mode = "all"; drawQuiz(); };
 $("#qWrong").onclick = () => { mode = "wrong"; drawQuiz(); };
 drawQuiz();
 
-/* 탭 (주소 끝 #home #log #learn #plan #quiz, 학습 노트 안 #l1~#l11) */
-const TABS = ["home","log","learn","plan","quiz"];
+const AUTO_SNAPSHOT = {"generated":"2026-12-15 12:29","source":{"main":"b375a24","branches":16,"plan":"claude/team-period-page"},"project":{"start":"2026-12-08","end":"2027-01-25","holidays":["2026-12-25","2027-01-01"]},"phases":[{"id":"plan","name":"기획","start":"2026-12-08","end":"2026-12-15","milestone":"12/15(화) 점심 후 기획 발표"},{"id":"build1","name":"구현 1: 뼈대","start":"2026-12-16","end":"2026-12-24","milestone":"관제 화면에 로봇 1대 상태 표시"},{"id":"build2","name":"구현 2: 기능","start":"2026-12-28","end":"2027-01-08","milestone":"기본 시나리오 로봇에서 1회 성공"},{"id":"test","name":"통합 시험","start":"2027-01-11","end":"2027-01-15","milestone":"성공률·실패 사유 표"},{"id":"film","name":"촬영·자료","start":"2027-01-18","end":"2027-01-21","milestone":"영상 초안, 발표 자료"},{"id":"rehearsal","name":"리허설","start":"2027-01-22","end":"2027-01-22","milestone":"1/22(금) 점심 후 리허설"},{"id":"final","name":"결과 발표","start":"2027-01-25","end":"2027-01-25","milestone":"PPT, Git 주소, 서비스 주소, DB 파일"}],"members":[{"id":"m1","role":"팀장 · 머지 · 로봇 연동","branch":"robot","set":true,"hasBranch":false},{"id":"m2","role":"부팀장 · 머지 · 관제 서버","branch":"server","set":false,"hasBranch":false},{"id":"m3","role":"로봇 A · 1호기 · 팔·집기","branch":"robot1","set":false,"hasBranch":false},{"id":"m4","role":"로봇 B · 2호기 · 이동·지도·통로","branch":"robot2","set":false,"hasBranch":true},{"id":"m5","role":"로봇 C · 인식·YOLO 학습","branch":"ai","set":false,"hasBranch":true},{"id":"m6","role":"관제 A · 관제 서버·DB·로봇 연결","branch":"link","set":false,"hasBranch":false},{"id":"m7","role":"관제 B · 관제 화면·로봇 제어 패널","branch":"web","set":false,"hasBranch":false}],"tasks":[{"id":"P1","phase":"plan","owner":"all","title":"주제 선정","weight":2,"due":"2026-12-09","status":"todo","check":"docs/기획/주제.md 가 main 에 있음"},{"id":"P2","phase":"plan","owner":"?","title":"벤치마킹: 기술 검토, 관련 라이브러리","weight":2,"due":"2026-12-10","status":"todo","check":"docs/기획/벤치마킹.md"},{"id":"P3","phase":"plan","owner":"m1","title":"가상 시나리오(요구 사항)와 돌발상황 표","weight":3,"due":"2026-12-10","status":"todo","check":"docs/기획/시나리오.md"},{"id":"P4","phase":"plan","owner":"m2","title":"전체 시스템 구조 설계","weight":3,"due":"2026-12-11","status":"todo","check":"docs/기획/구조.md 와 그림"},{"id":"P5","phase":"plan","owner":"m2","title":"DB 모델링: 개념 → 논리(ERD) → 물리, SQL, DBMS 설치","weight":3,"due":"2026-12-14","status":"todo","check":"db/erd.*, db/*.sql"},{"id":"P6","phase":"plan","owner":"?","title":"관제 목업 사이트(html): 키워드·방향을 정해 만들고, 화면에서 기능·데이터를 거꾸로 뽑기","weight":3,"due":"2026-12-14","status":"todo","check":"web/design/*.html 과 docs/기획/화면-기능표.md"},{"id":"P7","phase":"plan","owner":"m1","title":"로봇 시나리오 구체화와 관련 기술 조사","weight":2,"due":"2026-12-14","status":"todo","check":"docs/기획/로봇-시나리오.md"},{"id":"P9","phase":"plan","owner":"m1","title":"관제 ↔ 로봇 약속 확정 (docs/관제-로봇-약속.md 를 v1 으로)","weight":2,"due":"2026-12-14","status":"todo","check":"docs/관제-로봇-약속.md 가 v1"},{"id":"P8","phase":"plan","owner":"?","title":"기획 발표 PPT","weight":2,"due":"2026-12-15","status":"todo","check":"docs/발표/기획발표.pptx"},{"id":"S1","phase":"plan","owner":"all","title":"환경 설정과 자동 push 등록 (docs/환경설정.md)","weight":1,"due":"2026-12-10","status":"todo","check":"각자 가지에 첫 push"},{"id":"S2","phase":"plan","owner":"all","title":"수업 예제 다시 돌려 보기 실습: 색 찾기, YOLO, 말로 지시해 옮기기 (docs/로봇-안전.md 먼저)","weight":2,"due":"2026-12-15","status":"todo","check":"각자 data/members 파일의 learn 에 결과 한 줄"},{"id":"D1601","phase":"build1","owner":"all","title":"아침: 오늘 자리와 로봇 쓰는 순서를 팀 채널에 올리고, 로봇 시험마다 정지 담당 1명 정하기","weight":1,"due":"2026-12-16","status":"todo","check":"팀 채널 글 + 각자 data/members 의 today"},{"id":"D1602","phase":"build1","owner":"m3","title":"1호기 움직이지 않고 점검: ROS_DOMAIN_ID, 배터리, 떠 있는 노드 (두 대 점검표 A, C)","weight":2,"due":"2026-12-16","status":"todo","check":"robot1/점검기록.md 에 번호·배터리 값"},{"id":"D1603","phase":"build1","owner":"m3","title":"1호기 손목(4번) 실제 블록 집기 시험 3번: 정지 담당 옆에서, 로봇-안전.md 순서대로","weight":2,"due":"2026-12-16","status":"todo","check":"robot1/점검기록.md 에 성공·실패와 사진 확인 결과"},{"id":"D1604","phase":"build1","owner":"m4","title":"2호기 조종기 노드 끄고 바퀴 정지 시험(버튼·연결 끊기·앞 장애물) 각 5번","weight":3,"due":"2026-12-16","status":"todo","check":"robot2/점검기록.md 2장 결과 칸"},{"id":"D1605","phase":"build1","owner":"m4","title":"맵에 붙일 태그 자리 그림 초안 만들기, 쌤·다른 팀에 붙여도 되는지 물어보기 (허락 전에는 붙이지 않음)","weight":1,"due":"2026-12-16","status":"todo","check":"robot2/태그-자리.md 와 허락 여부 한 줄"},{"id":"D1606","phase":"build1","owner":"m5","title":"패널로 YOLO 학습 사진 모으기: X 표시 큐브, 피규어, 회색 상자, 색 상자 (종류마다 50장 이상)","weight":2,"due":"2026-12-16","status":"todo","check":"ai/데이터-목록.md 에 종류별 장수와 보관 위치(사진은 저장소 밖)"},{"id":"D1607","phase":"build1","owner":"m5","title":"사람이 직접 확인한 시험용 사진 묶음 규칙 정하기(종류마다 20장, 학습에 안 씀)","weight":1,"due":"2026-12-16","status":"todo","check":"ai/데이터-목록.md 의 시험셋 규칙"},{"id":"D1608","phase":"build1","owner":"m6","title":"공용 공간 바닥 표시 재료 목록과 값 알아보기(색 테이프·폭·길이), 사기 전에 팀장·쌤 확인","weight":1,"due":"2026-12-16","status":"todo","check":"link/준비물.md 에 목록·값, 산 사람·영수증 칸"},{"id":"D1609","phase":"build1","owner":"m6","title":"관제-로봇 약속 v1 확정 준비: 메시지 표(hello, status, task, result, zone, judge)에 빠진 칸 표시","weight":2,"due":"2026-12-16","status":"todo","check":"link/약속-v1-점검.md"},{"id":"D1610","phase":"build1","owner":"m7","title":"패널 초안(panel-draft, PR 2)을 받아 모의 모드로 켜 보고 고칠 것 목록 만들기","weight":2,"due":"2026-12-16","status":"todo","check":"panel/고칠-것.md"},{"id":"D1611","phase":"build1","owner":"m7","title":"관제 화면(React) 뼈대 만들기: 대시보드·지도·작업 탭 빈 화면","weight":2,"due":"2026-12-16","status":"todo","check":"web/ 에서 npm run dev 로 세 탭이 열림"},{"id":"D1701","phase":"build1","owner":"m3","title":"1호기 정지 시험(버튼·연결 끊기·앞 장애물) 각 5번","weight":3,"due":"2026-12-17","status":"todo","check":"robot1/점검기록.md 정지 시험 표"},{"id":"D1702","phase":"build1","owner":"m4","title":"허락받은 자리에 찍찍이 태그 붙이고, 2호기로 지도 다시 만들어 맞는지 보기","weight":2,"due":"2026-12-17","status":"todo","check":"robot2/태그-자리.md 사진(사람 없이)과 지도 이름"},{"id":"D1703","phase":"build1","owner":"m5","title":"모은 사진 자동 라벨 후 사람이 고치기, YOLO26n으로 6차 학습 시작","weight":2,"due":"2026-12-17","status":"todo","check":"ai/학습-기록.md 6차 설정"},{"id":"D1704","phase":"build1","owner":"m6","title":"관제 서버 뼈대(FastAPI): 로봇 hello·status를 받아 메모리에 두고 /robots 로 보여 주기","weight":3,"due":"2026-12-17","status":"todo","check":"link/ 에서 가짜 로봇으로 /robots 응답"},{"id":"D1705","phase":"build1","owner":"m7","title":"패널 고도화 1차: 로봇 1·2 고르기, 배터리·연결 표시, 비상 정지 버튼 크게","weight":2,"due":"2026-12-17","status":"todo","check":"panel/ 에서 두 로봇 전환이 됨"},{"id":"D1801","phase":"build1","owner":"m3","title":"1호기 ROS_DOMAIN_ID를 2호기(3)와 다르게 맞추고, 두 대 점검표 A 통과","weight":2,"due":"2026-12-18","status":"todo","check":"docs/두-대-점검표 A 칸 결과"},{"id":"D1802","phase":"build1","owner":"m4","title":"공용 공간 표시 깔기(재료가 오면): 통로 폭 재고 zone_common 좌표 기록","weight":2,"due":"2026-12-18","status":"todo","check":"robot2/구역.md 에 폭·좌표"},{"id":"D1803","phase":"build1","owner":"m5","title":"6차 모델을 시험셋으로 재고, 로봇에서 1장 처리 시간 재기","weight":2,"due":"2026-12-18","status":"todo","check":"ai/학습-기록.md 정확도·시간"},{"id":"D1804","phase":"build1","owner":"m6","title":"가짜 로봇(시뮬레이터) 방식 정하기: 웹 가짜 로봇 / ROS 2 노드 중 하나, 약속 v1과 같은 메시지","weight":2,"due":"2026-12-18","status":"todo","check":"sim/README.md 에 정한 방식"},{"id":"D1805","phase":"build1","owner":"m7","title":"관제 화면 대시보드에 가짜 로봇 상태 표시(서버 /robots 사용)","weight":2,"due":"2026-12-18","status":"todo","check":"web 대시보드에 로봇 카드 2개"},{"id":"W2-RA","phase":"build1","owner":"m3","title":"1호기 연결 프로그램: 관제에 hello, 1초마다 status (R1), 하트비트 2.5초 끊기면 정지(S3)","weight":3,"due":"2026-12-24","status":"todo","check":"robot1/ 코드와 정지 시험 기록"},{"id":"W2-RB","phase":"build1","owner":"m4","title":"2호기 같은 연결 프로그램 + 순찰 지점 3곳 이동(move)과 사진(snap)","weight":3,"due":"2026-12-24","status":"todo","check":"robot2/ 코드, 순찰 영상 메모"},{"id":"W2-RC","phase":"build1","owner":"m5","title":"YOLO 모델을 로봇에서 미리 불러 두기(N9), 색 → YOLO 순서 찾기 함수","weight":3,"due":"2026-12-24","status":"todo","check":"ai/ 함수와 처리 시간 기록"},{"id":"W2-CA","phase":"build1","owner":"m6","title":"관제 서버: 로봇 연결(WebSocket), 작업 표·로봇 표 DB 저장(PostgreSQL)","weight":3,"due":"2026-12-24","status":"todo","check":"서버 실행 명령과 DB에 status 기록"},{"id":"W2-CB","phase":"build1","owner":"m7","title":"구현 1 목표: 관제 화면에 실제 로봇 1대 상태 표시 (F1 일부)","weight":3,"due":"2026-12-24","status":"todo","check":"화면 사진(사람 없이)과 PR"},{"id":"W3-RA","phase":"build2","owner":"m3","title":"1호기 pick·inspect·place: 위에서 찍은 사진으로 성공 확인(R4), 3번 실패면 grasp_fail(R5)","weight":3,"due":"2026-12-31","status":"todo","check":"집기 10번 결과표"},{"id":"W3-RB","phase":"build2","owner":"m4","title":"공용 통로 허락 받기(zone_request/grant, R9)와 앞 장애물 멈춤·돌아가기(R8)","weight":3,"due":"2026-12-31","status":"todo","check":"통로 시험 기록"},{"id":"W3-RC","phase":"build2","owner":"m5","title":"X 표시 점수(inspect, R6)와 애매한 사진 보내기(J3), 판정 기준값 1차","weight":3,"due":"2026-12-31","status":"todo","check":"ai/판정-기준.md"},{"id":"W3-CA","phase":"build2","owner":"m6","title":"작업 배정(F4)·통로 주인 한 대(D7)·작업 하나만(D8), 관제 AI 판정 연결(Bedrock, 안 되면 Ollama)","weight":3,"due":"2026-12-31","status":"todo","check":"서버 시험 결과"},{"id":"W3-CB","phase":"build2","owner":"m7","title":"작업 지시(F3)·작업 목록 멈춤/이어서/취소(F5)·판정 요청 화면(F14)","weight":3,"due":"2026-12-31","status":"todo","check":"화면 PR"},{"id":"W4-RA","phase":"build2","owner":"m3","title":"장애물(피규어) 집어 불량함에 두기(R11), 불량이면 같은 색 다시(F16)와 맞춤","weight":2,"due":"2027-01-08","status":"todo","check":"시험 기록"},{"id":"W4-RB","phase":"build2","owner":"m4","title":"두 대 함께 켜기(두 대 점검표 E), 통로 한 대씩 지키기 시험","weight":3,"due":"2027-01-08","status":"todo","check":"docs/두-대-점검표 E 결과"},{"id":"W4-RC","phase":"build2","owner":"m5","title":"순찰 사진에서 장애물 찾기(R7, obstacle_found)","weight":2,"due":"2027-01-08","status":"todo","check":"찾기 결과 10장"},{"id":"W4-CA","phase":"build2","owner":"m6","title":"돌발상황 알림 저장(F7), 이력·성공률·실패 사유(F9) 쿼리","weight":2,"due":"2027-01-08","status":"todo","check":"db 쿼리와 화면 연결"},{"id":"W4-CB","phase":"build2","owner":"m7","title":"지도에 두 로봇 위치·통로 주인 표시(F2), 알림(F7), 통계(F9) 화면","weight":3,"due":"2027-01-08","status":"todo","check":"화면 PR"},{"id":"W4-ALL","phase":"build2","owner":"all","title":"구현 2 목표: 기본 시나리오를 실제 로봇에서 1번 끝까지 성공","weight":3,"due":"2027-01-08","status":"todo","check":"영상(사람 없이)과 작업 기록"},{"id":"W5-RA","phase":"test","owner":"m3","title":"집기 성공률 10번 중 7번 이상(N6), 실패 사유 기록","weight":2,"due":"2027-01-15","status":"todo","check":"성공률 표"},{"id":"W5-RB","phase":"test","owner":"m4","title":"정지 시험 전부 다시 5번 중 5번(N7), 두 대 동시 운용 시험","weight":2,"due":"2027-01-15","status":"todo","check":"시험표"},{"id":"W5-RC","phase":"test","owner":"m5","title":"인식 정확도 최종 측정, 판정 기준값 확정","weight":2,"due":"2027-01-15","status":"todo","check":"ai/판정-기준.md 확정"},{"id":"W5-CA","phase":"test","owner":"m6","title":"AWS Lightsail 배포(N11)와 DB 파일(ERD·SQL) 정리","weight":2,"due":"2027-01-15","status":"todo","check":"서비스 주소, db/ 파일"},{"id":"W5-CB","phase":"test","owner":"m7","title":"시험 중 나온 화면 고칠 것 정리·수정","weight":2,"due":"2027-01-15","status":"todo","check":"화면 PR"},{"id":"W5-ALL","phase":"test","owner":"all","title":"통합 시험 목표: 성공률·실패 사유 표","weight":3,"due":"2027-01-15","status":"todo","check":"docs 에 표"},{"id":"W6-ALL","phase":"film","owner":"all","title":"시연 영상 촬영(사람 얼굴 없이)과 발표 자료: 자리마다 자기 부분 2장","weight":3,"due":"2027-01-21","status":"todo","check":"영상 초안, 발표 PPT"},{"id":"R-ALL","phase":"rehearsal","owner":"all","title":"리허설: 처음부터 끝까지 한 번, 정지 담당 정하고","weight":2,"due":"2027-01-22","status":"todo","check":"리허설 기록"}],"memberLogs":{"m2":{"from":"main","updated":"2026-12-11 11:00","today":["AWS 팀 사용 방식 정리: 프로젝트에 팀원 초대, 요금 한도, 리전은 시드니","docs/AWS-사용규칙.md 작성 (server 가지, PR은 아직 안 엶)","환경 설정: server 가지, 내 체크리스트, 자동 push 등록"],"doing":[],"done":[],"blocked":[],"learn":"구글로 가입한 새 AWS 경험 계정은 IAM 사용자를 만들 수 없고, settings.aws.com 에서 프로젝트에 팀원을 초대한다","quiz":[{"q":"새 AWS 경험 계정에서 팀원을 프로젝트에 들이는 방법은?","c":["IAM 사용자 생성","settings.aws.com 에서 초대","루트 비밀번호 공유","접속 키 공유"],"a":1}]},"m4":{"from":"robot2","updated":"2026-12-14","today":[],"doing":["S1","S2"],"done":[],"blocked":[{"task":"S1","why":"plan.json의 2호기 자리 id가 아직 <m5>로 비어 있어 가지 이름 robot2를 임시 id로 씀"}],"learn":"","quiz":[]}},"commits":[{"t":"2026-12-15 12:28","b":"claude/…","w":"에이전트 가지","s":"팀 페이지에 진행도 탭(자리별 체크리스트, 일간·주간·월간·단계·전체 %)과 GitHub push 기록 추가","h":"79f82a8"},{"t":"2026-12-15 12:28","b":"claude/…","w":"에이전트 가지","s":"역할 분담 초안(로봇 A·B·C, 관제 A·B)과 12/16~1/22 할 일을 plan.json에 넣음: 진행도 탭 체크리스트가 채워지게","h":"9113031"},{"t":"2026-12-15 12:28","b":"claude/…","w":"에이전트 가지","s":"팀 페이지 자동 갱신 도구(팀장 PC 예약 작업)와 규칙 추가: push된 기록으로 진행도·push 기록을 30분마다 다시 만들려고","h":"1f8d585"},{"t":"2026-12-15 12:14","b":"claude/…","w":"에이전트 가지","s":"운영안 첫 화면에서 기록·학습 페이지(team/)로 가는 링크: 공개 사이트와 같게","h":"a64011b"},{"t":"2026-12-15 12:01","b":"claude/…","w":"에이전트 가지","s":"관제 목업 디바이스 화면을 넓게: 세로 탭을 화면 왼쪽 끝에 붙이고 패널 칸을 키움. 모의 패널을 12/14 새 배치(카메라·지도·로봇 주변이 위)로 맞춤","h":"861279f"},{"t":"2026-12-15 12:00","b":"claude/…","w":"에이전트 가지","s":"기록·학습 페이지: 화면 밝기 설정(밝게·어둡게)을 따르게","h":"239a7f9"},{"t":"2026-12-15 12:00","b":"claude/…","w":"에이전트 가지","s":"팀 프로젝트 기간 기록·학습 페이지 추가: 작업 기록과 학습 노트를 한곳에서 보고, 확인 못 한 것은 재확인 필요로 따로 모으려고","h":"2205696"},{"t":"2026-12-15 11:45","b":"main","w":"main","s":"관제 목업을 팀 저장소에도 둠: 대시보드 시스템 로그, 로봇 제어를 디바이스 탭(로봇1·2 패널, 올라마·AWS 베드락, 로봇 추가 자리)으로 (공개 사이트 robot-team-plan의 mockup/과 같은 내용) (#11)","h":"b375a24"},{"t":"2026-12-15 10:52","b":"claude/…","w":"에이전트 가지","s":"관제 목업을 팀 저장소에도 둠: 대시보드 시스템 로그, 로봇 제어를 디바이스 탭(로봇1·2 패널, 올라마·AWS 베드락, 로봇 추가 자리)으로 (공개 사이트 robot-team-plan의 mockup/과 같은 내용)","h":"717d297"},{"t":"2026-12-15 09:30","b":"claude/…","w":"에이전트 가지","s":"요구사항 초안(기능·판정·안전 멈춤·두 대 동시 운용·확인 필요)을 문서로 만들고 발표 v23 부록 7과 운영안 사이트에 반영: 구현 시작 전에 번호 붙은 기준이 필요해서","h":"0028624"},{"t":"2026-12-15 09:26","b":"claude/…","w":"에이전트 가지","s":"두 로봇 함께 켜기 전 점검표 추가: 1호기 번호가 기록에 없어 로봇에서 확인할 순서와 결과 칸을 둠","h":"e7be10e"},{"t":"2026-12-15 09:21","b":"deck-v22","w":"deck-v22","s":"발표 v22 10장 요약 문장을 9장 흐름(AI 먼저, 애매하면 사람)에 맞춤","h":"3f5453c"},{"t":"2026-12-14 14:22","b":"robot2","w":"로봇 B · 2호기 · 이동·지도·통로","s":"2호기 첫 점검표와 내 기록 파일 추가: 움직이기 전에 상태를 확인하려고","h":"e652e85"},{"t":"2026-12-14 14:03","b":"deck-v22","w":"deck-v22","s":"부팀장이 고친 기획 발표 초안 v22를 저장소에 보관 (발표용)","h":"72d8148"},{"t":"2026-12-14 12:19","b":"main","w":"main","s":"기획 발표 초안 v14~v19와 판정 흐름(AI 먼저, 그다음 사람) 저장소 반영 (#9)","h":"290b2e9"},{"t":"2026-12-14 12:16","b":"panel-draft","w":"panel-draft","s":"패널 화면 다시 배치: 보는 곳(카메라·지도·로봇 주변)과 누르는 곳(주행·집기·로봇팔)을 한 화면에","h":"d1991c6"},{"t":"2026-12-14 11:58","b":"claude/…","w":"에이전트 가지","s":"관제 목업: 판정 요청을 관제 AI 먼저, AI도 애매하면 운영자로 바꾸고, 순찰 탭 버튼이 동작하지 않던 오류를 고침","h":"3b635df"},{"t":"2026-12-14 11:53","b":"claude/…","w":"에이전트 가지","s":"애매한 판정(E10)은 관제 AI 먼저, 그래도 애매하면 사람(12/14 결정): 시나리오·로봇 시나리오·화면 기능표·DB(judge_request에 AI 판정 칸) 맞춤, 발표 초안 v19(v18 바탕)","h":"fbc25b0"},{"t":"2026-12-14 11:23","b":"claude/…","w":"에이전트 가지","s":"기획 발표 초안 v16: DB 장 앞에 AI 역할 두 장(누가 정하나 표, 판정 흐름)과 부록 5(통로 장애물 흐름) 추가","h":"0e30ee0"},{"t":"2026-12-14 11:09","b":"claude/…","w":"에이전트 가지","s":"기획 발표 초안 v15: 6장 애니메이션을 시나리오대로 새로 그림(두 대 번갈아 순찰, 관제가 쉬는 로봇에 치우기·선별 배정, 통로 한 대씩, 불량·애매 처리)","h":"cd47cbb"},{"t":"2026-12-14 11:02","b":"claude/…","w":"에이전트 가지","s":"기획 발표 초안 v14: 두 로봇 모두 순찰·선별, 맡길 로봇은 관제가 정한다는 결정을 문구·그림·노트에 반영","h":"db28e56"},{"t":"2026-12-14 10:41","b":"main","w":"main","s":"사이트의 AWS 문구를 부팀장 프로젝트에 초대받아 쓰는 방식으로 고침 (12/14 결정) (#7)","h":"a1db075"},{"t":"2026-12-14 10:40","b":"main","w":"main","s":"AWS 문구 정리와 기획 발표 초안 v13 (#8)","h":"b1b0b37"},{"t":"2026-12-14 10:40","b":"claude/…","w":"에이전트 가지","s":"기획 발표 초안 v13(PPTX·PDF)을 docs/발표에 넣음: 출처 보강, PostgreSQL 결정, DB 개념·논리·물리 부록","h":"0089e97"},{"t":"2026-12-14 10:33","b":"claude/…","w":"에이전트 가지","s":"AWS 사용 규칙에서 부팀장 이름이 든 접두어를 빼고, 팀 접두어가 아닌 것은 건드리지 않는 규칙으로 고침","h":"9ccfa26"},{"t":"2026-12-14 10:31","b":"claude/…","w":"에이전트 가지","s":"사이트의 AWS 문구를 부팀장 프로젝트에 초대받아 쓰는 방식으로 고침 (12/14 결정)","h":"bbddaf9"},{"t":"2026-12-14 10:28","b":"claude/…","w":"에이전트 가지","s":"README의 AWS 문구를 부팀장 프로젝트에 초대받아 쓰는 방식으로 고침","h":"0ebb8dd"},{"t":"2026-12-14 10:00","b":"main","w":"main","s":"기획 발표 전 산출물 초안: DB, 구조, 벤치마킹, 로봇 시나리오, 약속 v1 제안 (#6)","h":"7c584ae"},{"t":"2026-12-14 10:00","b":"main","w":"main","s":"관제 목업과 상세 시나리오 초안: 순찰·장애물 치우기·불량 선별(E9~E11) (#5)","h":"47e4abe"},{"t":"2026-12-14 09:56","b":"plan-drafts","w":"plan-drafts","s":"DB 초안: PostgreSQL 시험 결과 반영","h":"6721772"},{"t":"2026-12-14 09:51","b":"plan-drafts","w":"plan-drafts","s":"기획 발표 전 산출물 초안: DB, 시스템 구조, 벤치마킹, 로봇 시나리오, 약속 v1 제안","h":"d7f024b"},{"t":"2026-12-14 09:44","b":"claude/…","w":"에이전트 가지","s":"주제를 재활용센터로 확정: 시나리오·목업·계획의 이름과 표시 맞춤","h":"c1f0979"},{"t":"2026-12-13 02:07","b":"claude/…","w":"에이전트 가지","s":"관제 목업에 순찰·통로 장애물 치우기·불량 선별·판정 요청 화면 추가, 1호기도 작업에 쓰도록","h":"fd0def9"},{"t":"2026-12-13 02:04","b":"claude/…","w":"에이전트 가지","s":"시나리오에 순찰·통로 장애물 치우기·불량 선별(E9~E11) 반영, 두 로봇 모두 순찰·작업, 1호기 팔은 가동 범위 안에서","h":"016e618"},{"t":"2026-12-13 02:03","b":"claude/…","w":"에이전트 가지","s":"main 받아 합침: 시나리오.md는 main의 재활용센터 초안을 두고, 플랜 A 상세 초안은 시나리오-상세.md로 옮김","h":"f8e5f40"},{"t":"2026-12-11 17:29","b":"main","w":"main","s":"재활용센터 주제 제안과 시나리오 추가: 플랜 A에 검사(B)·순찰(C)을 섞은 방향 초안 (#4)","h":"5718882"},{"t":"2026-12-11 17:28","b":"main","w":"main","s":"역할 분담 예시안, 그림으로 남기기 규칙·인수인계 양식, 에이전트 사용 방침 (#1)","h":"89ff46c"},{"t":"2026-12-11 17:28","b":"ai","w":"로봇 C · 인식·YOLO 학습","s":"재활용센터 주제 제안과 시나리오 추가: 플랜 A에 검사(B)·순찰(C)을 섞은 방향 초안","h":"a143496"},{"t":"2026-12-11 11:14","b":"main","w":"main","s":"Server (#3)","h":"4e6cd7d"},{"t":"2026-12-09 17:57","b":"claude/…","w":"에이전트 가지","s":"로봇 두 대를 같이 연결할 때 토픽 섞임 등 주의점과 시험 전 확인 순서 문서 추가 (초안)","h":"d1ff286"},{"t":"2026-12-09 15:51","b":"panel-draft","w":"panel-draft","s":"패널 서버를 창 없이 켜고 여는 실행 파일 추가 (start_panel.bat, stop_panel.bat)","h":"0dab2be"},{"t":"2026-12-09 15:42","b":"panel-draft","w":"panel-draft","s":"새 로봇 패널 초안: 모의 모드, 새 서버(8790), 로봇 주소를 설정 파일로, 손목 4번 화면 잠금, 준비 체크리스트","h":"8c165de"},{"t":"2026-12-09 13:13","b":"claude/…","w":"에이전트 가지","s":"자리를 넘길 때 구조·변경을 그림으로 남기는 규칙과 인수인계 양식, 에이전트 적극 사용 방침 추가","h":"209e9df"},{"t":"2026-12-09 12:34","b":"claude/…","w":"에이전트 가지","s":"로봇 제어 탭에 바뀐 지침 반영: 홈·오른쪽 스틱·AI 팔 동작도 손목 4번 제외, 집기·놓기 7.6 V 기준","h":"92d4d3c"},{"t":"2026-12-09 12:02","b":"main","w":"main","s":"두 패널 비교 문서 추가: 구조, 인터락 차이, 합치기 전 할 일","h":"b8f2b2a"},{"t":"2026-12-09 11:34","b":"claude/…","w":"에이전트 가지","s":"관제 목업에 로봇 제어 탭(명령은 미리 보기만)과 시뮬레이터 준비 중 탭 추가","h":"4c43e3a"},{"t":"2026-12-09 11:21","b":"claude/…","w":"에이전트 가지","s":"관제 목업 방향 초안과 화면별 기능·데이터 표 추가: 시나리오에서 거꾸로 뽑기 위해","h":"f314f01"},{"t":"2026-12-09 11:21","b":"claude/…","w":"에이전트 가지","s":"시나리오 초안 기준 역할 분담 예시안: 두 파트, 자리·폴더 표, 기간별 순환, 부족한 점","h":"3f09e56"},{"t":"2026-12-09 11:17","b":"claude/…","w":"에이전트 가지","s":"시나리오를 확정안이 아닌 방향 초안으로 표시","h":"f9e454d"},{"t":"2026-12-09 11:15","b":"claude/…","w":"에이전트 가지","s":"플랜 A 시연 시나리오 초안: 기본 흐름, 두 대 협업, 돌발상황 8가지, 요구 사항","h":"a353c9d"},{"t":"2026-12-08 15:03","b":"main","w":"main","s":"팀장 개인 메모 파일은 올리지 않게 제외","h":"9ac4c19"},{"t":"2026-12-08 14:28","b":"main","w":"main","s":"인터락 문서 추가: 있는 것 14가지, 새로 만들 5가지, 우선순위","h":"b198ced"},{"t":"2026-12-08 14:21","b":"main","w":"main","s":"수업 보완 반영: 관제-로봇 약속 초안, 로봇 안전, .env 예시, 한 줄 아침 브리핑, 일정에 P9·S2","h":"9b6240d"},{"t":"2026-12-08 14:16","b":"main","w":"main","s":"수업 내용과 맞춘 점 반영: Codex 설치, 수정 금지 목록, 머지 방식, 플랜 B·C, 실현 가능성","h":"8625a5b"},{"t":"2026-12-08 12:43","b":"main","w":"main","s":"팀 운영 묶음 넣기: 규칙, 문서, 일정 데이터, 자동 push 도구","h":"fdf8009"}],"pushDays":[{"d":"2026-12-08","n":5,"by":{"main":5}},{"d":"2026-12-09","n":12,"by":{"main":1,"claude/project-thread-cvrf9e":5,"claude/project-thread-f6n2hh":4,"panel-draft":2}},{"d":"2026-12-11","n":5,"by":{"main":3,"ai":1,"claude/project-thread-cvrf9e":1}},{"d":"2026-12-13","n":3,"by":{"claude/project-thread-cvrf9e":3}},{"d":"2026-12-14","n":21,"by":{"main":5,"claude/aws-wording-1797211872":1,"claude/ppt-both-robots-1797213516":5,"claude/project-thread-cvrf9e":1,"claude/recycle-center-1797210644":3,"deck-v22":1,"panel-draft":1,"plan-drafts":2,"robot2":2}},{"d":"2026-12-15","n":12,"by":{"main":1,"claude/control-device-syslog":1,"claude/control-device-wide":1,"claude/requirements-draft":1,"claude/team-period-page":6,"claude/two-robot-check":1,"deck-v22":1}}],"prs":{"merged":[{"n":1,"t":"2026-12-11 17:28","s":"역할 분담 예시안, 그림으로 남기기 규칙·인수인계 양식, 에이전트 사용 방침"},{"n":3,"t":"2026-12-11 11:14","s":"Server"},{"n":4,"t":"2026-12-11 17:29","s":"재활용센터 주제 제안과 시나리오 추가: 플랜 A에 검사(B)·순찰(C)을 섞은 방향 초안"},{"n":5,"t":"2026-12-14 10:00","s":"관제 목업과 상세 시나리오 초안: 순찰·장애물 치우기·불량 선별(E9~E11)"},{"n":6,"t":"2026-12-14 10:00","s":"기획 발표 전 산출물 초안: DB, 구조, 벤치마킹, 로봇 시나리오, 약속 v1 제안"},{"n":7,"t":"2026-12-14 10:41","s":"사이트의 AWS 문구를 부팀장 프로젝트에 초대받아 쓰는 방식으로 고침 (12/14 결정)"},{"n":8,"t":"2026-12-14 10:40","s":"AWS 문구 정리와 기획 발표 초안 v13"},{"n":9,"t":"2026-12-14 12:19","s":"기획 발표 초안 v14~v19와 판정 흐름(AI 먼저, 그다음 사람) 저장소 반영"},{"n":11,"t":"2026-12-15 11:45","s":"관제 목업을 팀 저장소에도 둠: 대시보드 시스템 로그, 로봇 제어를 디바이스 탭(로봇1·2 패널, 올라마·AWS 베드락, 로봇 추가 자리)으로 (공개 사이트 robot-team-plan의 mockup/과 같은 내용)"}],"open":[{"n":2,"s":"새 로봇 패널 초안 (모의 모드, 새 서버 8790)","b":"panel-draft","t":"2026-12-09 15:42"},{"n":10,"s":"기획 발표 초안 v22(부팀장 발표용) 추가","b":"deck-v22","t":"2026-12-14 14:03"},{"n":12,"s":"관제 목업 디바이스 화면 넓게, 모의 패널을 12/14 새 배치로 (카메라 위)","b":"claude/…","t":"2026-12-15 12:13"},{"n":13,"s":"팀 프로젝트 기간 기록·학습 페이지(site/team/) 추가","b":"claude/…","t":"2026-12-15 12:14"}]}};
+/* ===== GitHub 자동 자료 (team/data.json) =====
+   팀장 PC의 예약 작업이 팀 저장소를 받아 data.json을 만든다. 없으면 이 파일 안의 AUTO_SNAPSHOT을 쓴다. */
+var AUTO = null;
+const AUTO_URLS = ["data.json", "https://magnetgit.github.io/robot-team-plan/team/data.json"];
+const ST = {ok:"확인됨", done:"본인 체크", doing:"하는 중", todo:"할 일"};
+const BOX = {ok:"✓", done:"☑", doing:"◐", todo:""};
+let per = "week", baseDay = DATA.today, phaseId = null, pushF = "all";
+
+function allQuiz(){
+  const extra = [];
+  const A = (typeof AUTO !== "undefined" && AUTO) ? AUTO : null;
+  if (A && A.memberLogs){
+    A.members.forEach(m => { const L = A.memberLogs[m.id]; if (!L) return;
+      (L.quiz || []).forEach(q => extra.push({lv:"팀원 기록", q:q.q, c:q.c, a:q.a, why:`${roleName(m)} 자리의 기록(data/members)에서 온 문제입니다.`, ref:"#progress"})); });
+  }
+  return DATA.quiz.concat(extra);
+}
+function roleName(m){ return m ? (m.role || m.branch || m.id).replace(/[<>]/g, "") : "-"; }
+function fmtMD(d){ return d ? d.slice(5).replace("-", "/") : "-"; }
+function addDays(d, n){ const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+function weekRange(d){ const x = new Date(d + "T00:00:00Z"); const k = (x.getUTCDay() + 6) % 7; const mon = addDays(d, -k); return [mon, addDays(mon, 6)]; }
+
+function taskState(t, A){
+  if (t.status === "merged") return "ok";
+  const logs = A.memberLogs || {};
+  const owner = A.members.find(m => m.id === t.owner);
+  const L = owner ? logs[owner.id] : null;
+  if (t.status === "done" || (L && (L.done || []).some(x => x.task === t.id))) return "done";
+  if (t.status === "doing" || (L && (L.doing || []).includes(t.id))) return "doing";
+  if (t.owner === "all"){
+    const ds = Object.values(logs);
+    if (ds.some(x => (x.done || []).some(y => y.task === t.id))) return "doing";
+    if (ds.some(x => (x.doing || []).includes(t.id))) return "doing";
+  }
+  return "todo";
+}
+function allChecked(t, A){
+  const logs = A.memberLogs || {};
+  return Object.values(logs).filter(x => (x.done || []).some(y => y.task === t.id)).length;
+}
+function inRange(t){
+  if (per === "all") return true;
+  if (per === "phase") return t.phase === phaseId;
+  if (!t.due) return false;
+  if (per === "day") return t.due === baseDay;
+  if (per === "week"){ const [a, b] = weekRange(baseDay); return t.due >= a && t.due <= b; }
+  if (per === "month") return t.due.slice(0, 7) === baseDay.slice(0, 7);
+  return true;
+}
+function score(ts, A){
+  let w = 0, ok = 0, self = 0;
+  ts.forEach(t => { const k = +t.weight || 1, s = taskState(t, A); w += k; if (s === "ok") ok += k; if (s === "ok" || s === "done") self += k; });
+  return {w, ok: w ? Math.round(ok / w * 100) : 0, self: w ? Math.round(self / w * 100) : 0, n: ts.length};
+}
+function perLabel(){
+  if (per === "day") return `${fmtMD(baseDay)} 하루`;
+  if (per === "week"){ const [a, b] = weekRange(baseDay); return `${fmtMD(a)}~${fmtMD(b)} 주`; }
+  if (per === "month") return `${baseDay.slice(0, 4)}년 ${+baseDay.slice(5, 7)}월`;
+  if (per === "phase"){ const p = (AUTO.phases || []).find(x => x.id === phaseId); return p ? `${p.name} 단계 (${fmtMD(p.start)}~${fmtMD(p.end)})` : "단계"; }
+  return "전체 기간";
+}
+function ckItem(t, A, showOwner){
+  const s = taskState(t, A), late = t.due && t.due < DATA.today && s !== "ok";
+  const ownerM = A.members.find(m => m.id === t.owner);
+  const who = t.owner === "all" ? `모두 · ${allChecked(t, A)}자리 본인 체크` : (showOwner ? roleName(ownerM) || t.owner : "");
+  return `<li class="st-${s}"><span class="bx" aria-hidden="true">${BOX[s]}</span><div><span class="tt"><b class="mono">${esc(t.id)}</b> ${esc(t.title)}</span>
+    <span class="pill ${s === "ok" ? "ok" : s === "done" ? "ok" : s === "doing" ? "warn" : ""}">${ST[s]}</span>${late ? ' <span class="pill bad">기한 지남</span>' : ""}
+    <div class="sub2">기한 ${fmtMD(t.due)} · 무게 ${esc(t.weight)}${who ? " · " + esc(who) : ""}${t.check ? " · 확인 기준: " + esc(t.check) : ""}</div></div></li>`;
+}
+function bar(sc){ return `<div class="bar2" aria-hidden="true"><i class="self" style="width:${sc.self}%"></i><i class="ok" style="width:${sc.ok}%"></i></div>`; }
+
+function drawProgress(){
+  const A = AUTO; if (!A) return;
+  $("#perBtns").innerHTML = [["day","오늘·하루"],["week","주간"],["month","월간"],["phase","단계별"],["all","전체"]].map(([k, v]) =>
+    `<button type="button" data-k="${k}" aria-pressed="${per === k}">${v}</button>`).join("");
+  const sel = $("#phaseSel");
+  sel.hidden = per !== "phase";
+  if (!phaseId){ const cur = (A.phases || []).find(p => DATA.today >= p.start && DATA.today <= p.end) || (A.phases || [])[0]; phaseId = cur && cur.id; }
+  sel.innerHTML = (A.phases || []).map(p => `<option value="${esc(p.id)}"${p.id === phaseId ? " selected" : ""}>${esc(p.name)} (${fmtMD(p.start)}~${fmtMD(p.end)})</option>`).join("");
+  $("#baseDate").value = baseDay;
+  document.querySelector(".datebox").style.display = (per === "phase" || per === "all") ? "none" : "flex";
+
+  const unset = A.members.filter(m => !m.set);
+  const draft = A.source && A.source.plan && A.source.plan !== "main"
+    ? `<div class="note2" style="margin-bottom:8px"><b>역할 분담 초안입니다.</b> 할 일과 자리는 아직 main에 머지되지 않은 제안(팀 저장소 <code>${esc(A.source.plan)}</code> 가지)에서 읽었습니다. 팀장·부팀장이 머지하면 그대로 확정본이 됩니다.</div>` : "";
+  $("#roleNote").innerHTML = draft + (unset.length ? `<div class="note2"><b>아직 사람이 정해지지 않은 자리가 ${unset.length}개 있습니다:</b> ${unset.map(m => esc(roleName(m))).join(", ")}. 팀 회의에서 정하면 팀장·부팀장이 <code>data/plan.json</code>에서 그 자리를 확정으로 바꾸고, 다음 자동 갱신 때 이 표시가 사라집니다. 이 페이지에는 사람 이름 대신 자리 이름만 나옵니다.</div>` : "");
+
+  const ts = (A.tasks || []).filter(inRange);
+  const sc = score(ts, A);
+  const late = ts.filter(t => t.due && t.due < DATA.today && taskState(t, A) !== "ok").length;
+  const wait = ts.filter(t => taskState(t, A) === "done").length;
+  $("#pTitle").textContent = `팀 전체 · ${perLabel()}`;
+  $("#pBig").innerHTML = sc.n ? `<div><b>${sc.ok}%</b><span>확인됨</span></div><div class="s2"><b>${sc.self}%</b><span>본인 체크까지</span></div>
+    <div class="s2"><b>${sc.n}</b><span>할 일</span></div><div class="s2"><b>${wait}</b><span>확인 대기</span></div><div class="s2"><b style="${late ? "color:var(--bad)" : ""}">${late}</b><span>기한 지남</span></div>`
+    : `<div class="empty" style="width:100%">이 기간에 기한이 있는 할 일이 아직 없습니다. 다음 단계 할 일은 팀장·부팀장이 <code>data/plan.json</code>의 <code>tasks</code>에 넣으면 여기에 나옵니다.</div>`;
+  $("#pOk").style.width = sc.ok + "%"; $("#pSelf").style.width = sc.self + "%";
+
+  const groups = A.members.map(m => ({m, ts: ts.filter(t => t.owner === m.id)}));
+  const known = new Set(A.members.map(m => m.id).concat(["all"]));
+  const allTs = ts.filter(t => t.owner === "all"), other = ts.filter(t => !known.has(t.owner));
+  const card = (title, meta, list, cls, L, showOwner) => {
+    const s2 = score(list, A);
+    const mlog = L ? `<div class="mlog"><b>본인 기록</b> <span class="muted">(${esc(L.from)} 가지, ${esc(L.updated || "-")})</span>
+      ${(L.today || []).length ? `<ul class="pts">${L.today.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${(L.blocked || []).map(b => `<div><span class="pill bad">막힘</span> ${esc(b.task)}: ${esc(b.why)}</div>`).join("")}
+      ${L.learn ? `<div><span class="pill ai">배운 것</span> ${esc(L.learn)}</div>` : ""}</div>` : "";
+    return `<div class="card role ${cls}"><h3>${title}${list.length ? `<span class="pill ${s2.ok === 100 ? "ok" : ""}">${s2.ok}%</span>` : ""}</h3><div class="meta">${meta}</div>
+      ${list.length ? bar(s2) + `<ul class="ck">${list.map(t => ckItem(t, A, showOwner)).join("")}</ul>` : `<div class="empty" style="margin-top:10px">이 기간에 맡은 할 일이 없습니다.</div>`}${mlog}</div>`;
+  };
+  $("#roleCards").innerHTML =
+    (allTs.length ? card("모두 함께", "모든 자리가 각자 하는 할 일", allTs, "", null, true) : "") +
+    groups.map(g => card(esc(roleName(g.m)) + (g.m.set ? "" : ' <span class="pill warn">자리 미정</span>'),
+      `가지 <code>${esc(g.m.branch || "-")}</code>${g.m.hasBranch ? "" : " (아직 push 없음)"}`, g.ts, g.m.set ? "" : "unset", (A.memberLogs || {})[g.m.id], false)).join("") +
+    (other.length ? card("담당 미정", "plan.json의 owner가 members에 없음", other, "unset", null, true) : "");
+
+  $("#phaseBars").innerHTML = (A.phases || []).map(p => {
+    const list = (A.tasks || []).filter(t => t.phase === p.id), s3 = score(list, A);
+    return `<div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(p.name)} <span class="muted small">${fmtMD(p.start)}~${fmtMD(p.end)}</span></b>
+      <span class="small">${list.length ? `확인됨 ${s3.ok}% · 본인 체크까지 ${s3.self}% · 할 일 ${list.length}` : '<span class="muted">할 일 아직 없음</span>'}</span></div>${list.length ? bar(s3) : ""}<div class="small muted">목표: ${esc(p.milestone || "-")}</div></div>`;
+  }).join("");
+}
+
+function drawPush(){
+  const A = AUTO; if (!A) return;
+  const days = A.pushDays || [], mx = Math.max(1, ...days.map(d => d.n));
+  $("#spark").innerHTML = days.map(d => `<i style="height:${Math.max(6, d.n / mx * 100)}%" title="${fmtMD(d.d)}: ${d.n}개"></i>`).join("");
+  $("#sparkLbl").textContent = days.length ? `${fmtMD(days[0].d)} ~ ${fmtMD(days[days.length - 1].d)}, 하루 최대 ${mx}개` : "";
+  const kind = c => c.b === "main" ? "main" : c.b === "claude/…" ? "agent" : "member";
+  $("#pushFilters").innerHTML = [["all","전체"],["main","main(머지된 것)"],["member","팀원 가지"],["agent","에이전트 가지"]].map(([k, v]) =>
+    `<button type="button" data-k="${k}" aria-pressed="${pushF === k}">${v}</button>`).join("");
+  const list = (A.commits || []).filter(c => pushF === "all" || kind(c) === pushF).slice(0, 60);
+  $("#pushList").innerHTML = list.length ? list.map(c => `<li><span class="mono">${esc(c.t.slice(5).replace("-", "/"))}<br>${esc(c.b)}</span><div>${esc(c.s)}<div class="sub2 muted small">${esc(c.w)} · ${esc(c.h)}</div></div></li>`).join("")
+    : `<li><span></span><div class="muted">해당하는 커밋이 없습니다.</div></li>`;
+  $("#pushStamp").textContent = `자동 갱신 ${A.generated} 기준.`;
+}
+
+function applyAuto(A, from){
+  if (!A || !Array.isArray(A.tasks)) return;
+  const qBefore = AUTO ? allQuiz().length : -1;
+  AUTO = A;
+  $("#autoAt").textContent = A.generated + (from === "snapshot" ? " (저장본)" : "");
+  $("#autoSrc").textContent = `자동 갱신 ${A.generated}, 팀 저장소 main ${A.source && A.source.main}, 가지 ${A.source && A.source.branches}개 기준.`;
+  const pr = DATA.stats.find(s => s.id === "prStat"), cm = DATA.stats.find(s => s.id === "commitStat");
+  if (A.prs){ const m = (A.prs.merged || []).length, o = A.prs.open; pr.n = String(m + (o ? o.length : 0)); pr.t = `팀 저장소 PR (머지 ${m}${o ? `, 열림 ${o.length}` : ""})`; }
+  cm.n = String((A.commits || []).length);
+  drawStats(); drawProgress(); drawPush();
+  if (allQuiz().length !== qBefore) drawQuiz();
+}
+async function loadAuto(){
+  for (const u of AUTO_URLS){
+    if (u === "data.json" && location.protocol === "file:") continue;
+    try { const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"}); if (r.ok){ applyAuto(await r.json(), u); return; } } catch (e) {}
+  }
+}
+$("#perBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; per = b.dataset.k; drawProgress(); });
+$("#phaseSel").addEventListener("change", e => { phaseId = e.target.value; drawProgress(); });
+$("#baseDate").addEventListener("change", e => { if (e.target.value){ baseDay = e.target.value; drawProgress(); } });
+$("#dPrev").onclick = () => { baseDay = addDays(baseDay, per === "week" ? -7 : per === "month" ? -28 : -1); if (per === "month") baseDay = baseDay.slice(0, 8) + "01"; drawProgress(); };
+$("#dNext").onclick = () => { baseDay = addDays(baseDay, per === "week" ? 7 : per === "month" ? 31 : 1); if (per === "month") baseDay = baseDay.slice(0, 8) + "01"; drawProgress(); };
+$("#dToday").onclick = () => { baseDay = DATA.today; drawProgress(); };
+$("#pushFilters").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pushF = b.dataset.k; drawPush(); });
+applyAuto(AUTO_SNAPSHOT, "snapshot");
+loadAuto();
+setInterval(loadAuto, 5 * 60 * 1000);
+
+/* 탭 (주소 끝 #home #progress #log #learn #plan #quiz, 학습 노트 안 #l1~#l11) */
+const TABS = ["home","progress","log","learn","plan","quiz"];
 function route(){
   const h = (location.hash || "#home").slice(1);
   const target = document.getElementById(h);
