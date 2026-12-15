@@ -51,6 +51,11 @@ button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:
 .meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%}
 .fig{position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
+.maphead{justify-content:space-between;margin-bottom:8px}.maphead h3{margin:0}.maphead .seg button{min-height:32px;padding:4px 10px;font-size:13px}
+.fig3d{position:relative;height:clamp(340px,56vh,600px);border-radius:10px;overflow:hidden;background:#0a0e13;border:1px solid var(--line)}.fig3d canvas{cursor:pointer}
+.map3d-hud{position:absolute;left:10px;top:10px;max-width:calc(100% - 20px);color:#e8eef5;font-size:13px;background:rgba(9,13,18,.66);padding:6px 10px;border-radius:8px;pointer-events:none}
+.map3d-help{position:absolute;right:10px;bottom:8px;font-size:11.5px;color:#9fb0c3;pointer-events:none}
+.card.span{grid-column:1/-1}
 .alert{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
 .alert .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
 .alert.ack{opacity:.5}
@@ -128,7 +133,7 @@ const REASON={not_found:'재고 없음',grasp_fail:'집기 실패',blocked:'길 
 const SPEED=30; // cm/초 (목업 값)
 const PAGES=[['dash','대시보드'],['order','작업 지시'],['tasks','작업 목록'],['stock','자재 현황'],['history','이력·통계'],['msgs','주고받은 메시지']];
 const MEMO={
- dash:{f:['F1 로봇 두 대 상태','F2 지도 위 위치와 공용 구역','F5 진행 중 작업','F7 알림','시스템 로그 (관제·로봇·AI 서버)'],d:['robot','robot_status(state, task_id, battery_v, pose)','zone(owner)','task','alert','system_log(at, level, source, message)'],r:['GET /api/robots','GET /api/tasks?status=진행','GET /api/alerts?ack=false','GET /api/logs?level=&source=','WS /ws : 상태·단계 결과·알림·시스템 로그를 밀어 줌']},
+ dash:{f:['F1 로봇 두 대 상태','F2 지도 위 위치와 공용 구역','F5 진행 중 작업','F7 알림','시스템 로그 (관제·로봇·AI 서버)','지도 3D 보기 (로봇 뒤쪽 위에서 따라가기 / 위에서 보기)'],d:['robot','robot_status(state, task_id, battery_v, pose)','zone(owner)','task','alert','system_log(at, level, source, message)'],r:['GET /api/robots','GET /api/tasks?status=진행','GET /api/alerts?ack=false','GET /api/logs?level=&source=','WS /ws : 상태·단계 결과·알림·시스템 로그를 밀어 줌']},
  order:{f:['F3 작업 지시','F4 자동 배정과 직접 고르기'],d:['task(item, station, count, priority, preferred_robot)','item(stock)','station'],r:['POST /api/tasks','GET /api/items','GET /api/robots?free=true']},
  tasks:{f:['F5 상태별 작업 목록, 멈춤·이어서·취소'],d:['task(status, robot_id, created_at, finished_at, result)'],r:['GET /api/tasks?status=','POST /api/robots/{id}/command {stop|resume|cancel}']},
  task:{f:['F6 단계별 결과와 확인 사진'],d:['task','task_step(step, action, result, reason, retry, took_ms, photo)'],r:['GET /api/tasks/{id}','GET /api/tasks/{id}/steps','GET /api/photos/{name}']},
@@ -314,7 +319,8 @@ const VIEWS={
  dash:()=>`<h1>로봇 두 대, 지금 상태</h1>
   <div class="dash-wrap"><div>
   <div class="grid g4" id="lv-kpi"></div>
-  <div class="grid g2" style="margin-top:12px"><div class="card"><h3>작업장 지도</h3><div class="fig" id="lv-map"></div><p class="sub">지도 크기 약 3 m × 2 m(예시). 보라색 띠가 차 있으면 공용 구역을 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다.</p></div>
+  <div class="grid g2" style="margin-top:12px"><div class="card" id="mapCard"><div class="row maphead"><h3>작업장 지도</h3><div class="row"><span class="seg" role="group" aria-label="지도 보기"><button data-mapv="flat">평면</button><button data-mapv="chase">3D 따라가기</button><button data-mapv="top">3D 위에서</button></span><span class="seg" role="group" aria-label="따라갈 로봇" id="mapFollow">${S.robots.map(r=>`<button data-mapf="${r.id}">${r.name}</button>`).join('')}</span></div></div>
+  <div class="fig" id="lv-map"></div><div class="fig3d" id="map3dHost" hidden><div class="map3d-hud">3D 화면 불러오는 중…</div><div class="map3d-help">로봇을 누르면 따라감 · 휠로 가깝게/멀리</div></div><p class="sub">지도 크기 약 3 m × 2 m(예시). 보라색 띠가 차 있으면 공용 구역을 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다. 3D 화면의 로봇 모양은 LanderPi를 흉내 낸 임시 모형입니다.</p></div>
   <div class="card"><h3>로봇</h3><div class="robots" id="lv-robots"></div></div></div>
   <div class="grid g2" style="margin-top:12px"><div class="card"><h3>진행 중이거나 기다리는 작업</h3><div id="lv-active"></div></div><div class="card"><h3>알림</h3><div id="lv-alerts"></div></div></div>
   ${toolsHtml()}</div>
@@ -488,6 +494,27 @@ function orderVals(){return{i:(document.querySelector('input[name=item]:checked'
 /* ---------- 화면 바꾸기 (#dash, #task-T-0001, #robot-robot1) ---------- */
 function route(){const h=location.hash.slice(1)||'dash';if(h.startsWith('task-'))return['task',h.slice(5)];if(h.startsWith('robot-'))return['robot',h.slice(6)];if(h==='control'||h==='device')return['device','robot1'];if(h.startsWith('device-'))return['device',h.slice(7)];return[VIEWS[h]&&!['task','robot'].includes(h)?h:'dash',null]}
 addEventListener('resize',()=>document.documentElement.style.setProperty('--hh',(document.querySelector('header')||{offsetHeight:60}).offsetHeight+'px'));
+/* 지도 보기: 평면 / 3D 따라가기 / 3D 위에서 (map3d.js) */
+window.MAP3D_STATE=()=>({S,ITEMS,STATIONS,ZONE,R,T});
+const MAPV={mode:'chase',follow:'robot1'};
+try{const v=JSON.parse(localStorage.getItem('mockMapView')||'null');if(v&&['flat','chase','top'].includes(v.mode))Object.assign(MAPV,v)}catch(e){}
+function applyMapView(){
+ const card=$('#mapCard');if(!card)return;
+ const is3d=MAPV.mode!=='flat',host=$('#map3dHost');
+ card.classList.toggle('span',is3d);$('#lv-map').hidden=is3d;host.hidden=!is3d;
+ card.querySelectorAll('[data-mapv]').forEach(b=>b.classList.toggle('on',b.dataset.mapv===MAPV.mode));
+ card.querySelectorAll('[data-mapf]').forEach(b=>b.classList.toggle('on',b.dataset.mapf===MAPV.follow&&MAPV.mode==='chase'));
+ if(is3d&&window.MAP3D){MAP3D.setMode(MAPV.mode);MAP3D.setFollow(MAPV.follow);MAP3D.mount(host)}
+}
+addEventListener('map3d-ready',applyMapView);
+addEventListener('map3d-change',e=>{Object.assign(MAPV,e.detail);try{localStorage.setItem('mockMapView',JSON.stringify(MAPV))}catch(x){}applyMapView()});
+function mapClick(b){
+ if(!b.dataset.mapv&&!b.dataset.mapf)return;
+ if(b.dataset.mapv)MAPV.mode=b.dataset.mapv;
+ if(b.dataset.mapf){MAPV.follow=b.dataset.mapf;MAPV.mode='chase'}
+ try{localStorage.setItem('mockMapView',JSON.stringify(MAPV))}catch(e){}
+ applyMapView();
+}
 function render(){
  const [pg,arg]=route();
  $('#nav').innerHTML=PAGES.map(([k,l])=>`<a href="#${k}" class="${k===pg?'on':''}">${l}</a>`).join('');
@@ -499,6 +526,7 @@ function render(){
  if(pg==='dash'&&$('#sp'))$('#sp').value=String(S.speed);
  document.querySelectorAll('[id^=lv-],#opre,#bellN').forEach(e=>e.__h=null);
  if(pg==='device')panelHook();
+ if(pg==='dash')applyMapView();
  live();
 }
 fresh();
@@ -512,7 +540,7 @@ document.addEventListener('click',e=>{
  if('op' in b.dataset){R(b.dataset.r).operator=b.dataset.op||null}
  if(b.id==='reset'){fresh();render()}
  if(b.id==='refill'){S.stock={red:3,blue:3,green:3}}
- devClick(b);
+ devClick(b);mapClick(b);
  if(b.id==='memoBtn'){S.memo=!S.memo;try{localStorage.setItem('mockMemo',S.memo?'1':'0')}catch(e){}render()}
  if(b.id==='bell'){location.hash='dash';setTimeout(()=>{const a=$('#lv-alerts');a&&a.scrollIntoView({behavior:'smooth',block:'center'})},50)}
  if(b.classList.contains('chip')){document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));const v=b.querySelector('input').value;$('#os').value=v}
@@ -523,5 +551,6 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=orderVals();fo
 render();setInterval(live,500);
 }
 </script>
+<script type="module" src="map3d.js"></script>
 </body>
 </html>
