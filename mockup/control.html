@@ -170,7 +170,7 @@ const hhmm=d=>d.toTimeString().slice(0,8);
 let S;
 function fresh(){
  S={seq:1,speed:1,memo:S?S.memo:false,
-  robots:[mkR('robot1','1호기','실물(손목 교체 전)',L.home.robot1,7.6),mkR('robot2','2호기','실물(상태 미확인)',L.home.robot2,7.9)],paused:false,
+  robots:[mkR('robot1','1호기','실물(손목 12/14 교체, 블록 시험 전)',L.home.robot1,7.6),mkR('robot2','2호기','실물(상태 미확인)',L.home.robot2,7.9)],paused:false,
   tasks:[],alerts:[],log:[],stock:{red:0,blue:0,green:0},recv:{red:4,blue:3,green:2},blocks:[],obstacles:[],bseq:1,oseq:1,obsVer:0,
   inject:{},history:seedHistory(),sys:[]};
  ZONE.owner=null;DRV.robot=null;DRV.keys.clear();EDIT.add=EDIT.sel=EDIT.drag=null;
@@ -179,7 +179,7 @@ function fresh(){
  const b=s=>new Date(Date.now()-s*1000);
  [['INFO','관제','관제 서버 시작 (목업)',42],['INFO','관제','DB 연결 확인: 정상',41],['INFO','로봇1','연결됨 (rosbridge, 모의)',39],['INFO','로봇2','연결됨 (rosbridge, 모의)',38],
   ['INFO','AWS','Bedrock 연결 확인: 정상 · 응답 '+(typeof DEV!=='undefined'?DEV.svc.aws.base:640)+' ms',36],['INFO','올라마','Ollama 연결 확인: 정상 · 대기 (Bedrock이 안 될 때 씀)',35],
-  ['WARN','로봇1','손목 4번은 읽기만 합니다 (교체 전)',33],['INFO','관제','오늘 앞선 작업 20건 불러옴 (가짜 기록)',30]].forEach(([l,s,m,a])=>sys(l,s,m,b(a)));
+  ['INFO','로봇1','손목 4번 교체됨(12/14). 실제 블록 시험 전',33],['INFO','관제','오늘 앞선 작업 20건 불러옴 (가짜 기록)',30]].forEach(([l,s,m,a])=>sys(l,s,m,b(a)));
 }
 function addBlocks(k,n){const p=L.pick[k],have=S.blocks.filter(b=>b.c===k).length; // 집을 자리에 2×2 로 모아 둠
  for(let i=have;i<have+n;i++)S.blocks.push({id:'b'+S.bseq++,c:k,x:p.x+(i%2?4:-4),y:p.y+(i%4<2?-4:4)+Math.floor(i/4)*9});syncStock()}
