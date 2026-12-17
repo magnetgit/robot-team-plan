@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>재활용센터 관제 v2 (목업)</title>
+<!--
+  관제 목업 v2 (2026-12-17)
+  - 화면 뼈대와 규칙: 부팀장 관제 HMI 목업(12/16, 재활용 선별장)에서 가져옴.
+    확인 필요 대기열, 알람 배너, 아래 조작 줄, 정지 잠김(원인 목록), 제어권(관제 / 정비 화면), 판정 3단(로봇 점수 → AI → 사람),
+    시뮬레이션 / 실제 모드와 기록 나누기, 돌발상황 번호.
+  - 경기장·지도·시뮬레이터: 팀장 관제 목업(control.html)에서 가져옴.
+    실제 경기장 3.10 × 2.70 m와 바닥 깔개 그림, 배치는 layout.js 한 곳, 3D 보기(map3d.js), 키보드 직접 조종.
+  - 로봇 쪽: 부팀장 로봇 에이전트 정비 화면의 규칙을 따르고, 정비 화면은 팀 패널(panel-draft)로 연다.
+  - 서버 없이 열린다. 모든 값은 가짜다. 배치는 임의(잰 값 아님).
+-->
+<style>
+:root{--bg:#0b1016;--panel:#121a23;--panel2:#18222e;--line:#243243;--line2:#2f4054;--text:#d6dee8;--mute:#8595aa;--dim:#5b6b80;
+--red:#ef4444;--red-t:#ff8a8a;--amber:#f59e0b;--amber-t:#fcd34d;--blue:#3b82f6;--blue-t:#8db6ff;--purple:#a78bfa;--purple-t:#c4b5fd;--cyan:#22d3ee;--green:#22c55e;
+--neutral:#94a3b8;--track:#1f2a37;--well:#0e151d;--hi:#e2e8f0;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;--hit:40px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.45 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;min-height:32px}
+button:disabled{opacity:.4;cursor:not-allowed}
+a{color:var(--blue-t)}
+.app{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.head.simmode{background:repeating-linear-gradient(135deg,var(--panel) 0 14px,#161a2c 14px 28px);border-bottom:1px dashed var(--purple)}
+.cell b{font-size:22px;font-weight:800;letter-spacing:.3px}.cell span{display:block;font-size:12px;color:var(--mute)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;font-weight:800;white-space:nowrap;border:1px solid var(--line2)}
+.pill.big{font-size:18px;padding:5px 18px}
+.pill.run{background:#1e293b}.pill.stop{background:#475569}.pill.cyc{background:#334155;border-style:dashed}.pill.estop{background:var(--red);border-color:var(--red);animation:blink 1s infinite}
+.pill.man{color:var(--amber);border-color:var(--amber)}
+.pill.sys{background:none;color:var(--mute);font-weight:600;cursor:pointer}.pill.sys.sim{border:1px dashed var(--purple);color:var(--purple-t);background:rgba(167,139,250,.12)}
+.head .right{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;color:var(--mute)}
+.conn{display:flex;gap:8px}.conn span{display:flex;align-items:center;gap:4px;white-space:nowrap}.conn i{width:9px;height:9px;border-radius:50%;background:var(--neutral)}.conn i.bad{background:var(--red)}.conn i.warn{background:var(--amber)}
+.clock{font-family:var(--mono);color:var(--text);font-weight:700}
+.banner{display:none;margin:8px 14px 0;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;background:#3a2a05;border:1px solid var(--amber);color:var(--amber-t);font-size:17px;font-weight:600;cursor:pointer}
+.banner.show{display:flex}.banner.err{background:#3b0d0d;border-color:var(--red);color:var(--red-t)}.banner b{color:#fff}
+.code{font-family:var(--mono);font-weight:800;background:var(--amber);color:#1a1100;border-radius:5px;padding:1px 8px;font-size:13px;white-space:nowrap}
+.err .code,.code.err{background:var(--red);color:#fff}
+.banner .more{margin-left:auto;font-size:13px;font-weight:400;opacity:.85;white-space:nowrap}
+.body{display:grid;grid-template-columns:128px minmax(0,1fr);gap:12px;padding:12px 14px;min-height:0}
+.side{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.side button{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:42px;text-align:left;font-weight:600}
+.side button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.side .n{float:right;background:var(--amber);color:#1a1100;border-radius:9px;font-size:12px;padding:0 6px;font-weight:800}
+.side .grp{font-size:11px;color:var(--dim);padding:8px 4px 0}
+.content{overflow:auto;min-height:0;padding-bottom:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h3{margin:0 0 10px;font-size:14px;color:var(--mute);font-weight:600;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.card h3 .r{margin-left:auto;font-weight:400}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.gmain{grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr)}
+.rcol{display:flex;flex-direction:column;gap:12px}
+.mute{color:var(--mute)}.dim{color:var(--dim)}.mono{font-family:var(--mono)}.note{font-size:12.5px;color:var(--dim);margin:8px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}.seg button{background:none;border:0;padding:3px 12px;font-size:13px;color:var(--mute)}.seg button.on{background:var(--blue);color:#fff}
+.chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:4px;background:#263241;color:#9fb0c4;white-space:nowrap}
+.chip.a{background:rgba(245,158,11,.2);color:var(--amber)}.chip.r{background:rgba(239,68,68,.2);color:var(--red-t)}.chip.b{background:rgba(59,130,246,.2);color:var(--blue-t)}.chip.p{background:rgba(167,139,250,.18);color:var(--purple-t);border:1px dashed var(--purple)}.chip.c{background:rgba(34,211,238,.14);color:var(--cyan)}
+.strip{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin-bottom:8px}.strip b{color:var(--text);font-family:var(--mono);margin-left:4px}
+#mapbox{position:relative;height:min(58vh,560px);min-height:300px;border-radius:10px;background:var(--well);border:1px solid var(--line2)}
+#mapbox svg{width:100%;height:100%;display:block}
+.map3d-hud{position:absolute;left:10px;bottom:10px;right:10px;font-size:13px;color:#e8eef5;background:rgba(9,13,18,.7);border-radius:6px;padding:4px 8px;pointer-events:none}
+.map3d-hud:empty{display:none}
+.q{display:flex;flex-direction:column;gap:6px}
+.qi{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:7px;background:#2a1f06;border:1px solid #6b4c0b;cursor:pointer}
+.qi.err{background:#2a0d0d;border-color:#7f1d1d}.qi .w{font-size:12px;color:var(--mute);text-align:right;font-family:var(--mono)}
+.qempty{font-size:13px;color:var(--dim);padding:10px;border:1px dashed var(--line2);border-radius:7px;text-align:center}
+.rcard{background:var(--panel2);border:1px solid var(--line2);border-left:4px solid var(--dim);border-radius:8px;padding:10px 12px}
+.rcard.st-work{border-left-color:#cbd5e1}.rcard.st-judge{border-left-color:var(--amber)}.rcard.st-err{border-left-color:var(--red)}.rcard.st-man{border-left-color:var(--blue)}
+.rc-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rc-h b{font-size:18px}.rc-h .tag{font-size:12px;color:var(--mute)}
+.badge{margin-left:auto;font-weight:800;padding:2px 10px;border-radius:6px;background:#2a3646;color:var(--hi);white-space:nowrap}
+.badge.judge{background:rgba(245,158,11,.18);color:var(--amber)}.badge.err{background:rgba(239,68,68,.18);color:var(--red-t)}.badge.ai{background:rgba(34,211,238,.14);color:var(--cyan)}.badge.idle{background:#263241;color:#9fb0c4}.badge.man{background:rgba(59,130,246,.2);color:var(--blue-t)}
+.rc-ag,.rc-f{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12.5px;color:var(--mute);margin-top:6px}.rc-ag b,.rc-f b{color:var(--text);font-weight:600}b.bad{color:var(--red-t)!important}
+.rc-stop{margin-top:6px;padding:6px 10px;border-radius:6px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.45);font-size:13px;color:var(--red-t)}
+.steps{display:flex;flex-wrap:wrap;gap:4px;font-size:12px;margin-top:6px}.steps span{padding:2px 8px;border-radius:4px;background:var(--track);color:var(--dim)}.steps span.done{color:#9fb0c4;background:#22303f}.steps span.cur{background:#475569;color:#fff;font-weight:700}.steps span.cur.hold{background:var(--amber);color:#1a1100}
+.bar{height:5px;border-radius:3px;background:var(--track);margin:8px 0 2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--neutral)}
+.rc-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rc-act button,.rc-act a{background:var(--track);border:1px solid var(--line2);border-radius:5px;font-size:13px;padding:4px 12px;text-decoration:none;color:var(--text);display:inline-flex;align-items:center;min-height:32px}
+.rc-act .pri{background:var(--blue);border-color:var(--blue);color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;color:var(--mute);font-weight:600;border-bottom:1px solid var(--line2);padding:6px 8px;white-space:nowrap}td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}td.mono{white-space:nowrap}
+.log{font-family:var(--mono);font-size:12px;max-height:250px;overflow:auto}.log.tall{max-height:none}
+.log div{display:grid;grid-template-columns:64px 44px 60px 1fr;gap:8px;padding:2px 0;border-bottom:1px solid #18212c}
+.lv-INFO{color:#9fb0c4}.lv-WARN{color:var(--amber)}.lv-ERROR{color:var(--red-t)}.lv-DECIDE{color:var(--blue-t)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px 10px}.kpi .l{font-size:12px;color:var(--mute)}.kpi .v{font-size:24px;font-weight:800;font-family:var(--mono)}.kpi .v small{font-size:12px;color:var(--mute);font-weight:400}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:#0e141c;border-top:1px solid var(--line)}
+.estop{width:118px;height:50px;border-radius:25px;background:#c81e1e;border:4px solid #f5c518;color:#fff;font-weight:800;margin-right:10px}.estop.latched{animation:blink 1s infinite}
+.am{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;height:46px}.am button{background:#151e29;border:0;padding:0 14px;font-weight:700;color:var(--dim)}.am button.on{background:var(--blue);color:#fff}
+.cb{flex:1;min-width:120px;height:46px;border-radius:8px;border:0;font-weight:800}.cb.start{background:#15803d;color:#fff}.cb.cycle{background:#334155;color:#fff}.cb.stop{background:var(--hi);color:#0b1016}.cb.reset{background:#2563eb;color:#fff}
+.ctrl .hint{font-size:12px;color:var(--mute);max-width:230px;line-height:1.3}
+.modal{position:fixed;inset:0;background:rgba(3,6,10,.72);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}.modal.show{display:flex}
+.mbox{width:min(760px,96vw);max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--amber);border-radius:12px;padding:18px 20px}.mbox.err{border-color:var(--red)}.mbox.info{border-color:var(--line2)}
+.mbox h2{margin:0 0 4px;font-size:19px;display:flex;align-items:center;gap:10px}.mbox .why{color:var(--mute);font-size:14px;margin-bottom:12px}
+.mgrid{display:grid;grid-template-columns:280px 1fr;gap:16px}.mgrid svg{width:100%;border-radius:8px;border:1px solid var(--line2)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;margin:0}.facts dt{color:var(--mute)}.facts dd{margin:0}
+.mbtns{display:flex;gap:12px;margin-top:14px}.mbtns button{flex:1;height:46px;border-radius:8px;border:0;font-weight:800}
+.b-blue{background:#2563eb;color:#fff}.b-n{background:#334155;color:#fff}
+.mfoot{display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--dim)}.mfoot button{background:none;border:0;color:var(--mute);text-decoration:underline}
+.offwhy{font-size:13px;color:#9fb0c4;margin-top:6px}
+.chk{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}.chk input{width:20px;height:20px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}.opts button{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:5px 12px}.opts button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.form{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center}.form label{color:var(--mute);font-size:13px}
+.inj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.inj button{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:6px 10px;text-align:left;font-size:13px}.inj button b{font-family:var(--mono);color:var(--amber);margin-right:6px}
+.keys{display:grid;grid-template-columns:repeat(3,52px);gap:6px}.keys span{display:flex;align-items:center;justify-content:center;height:44px;border:1px solid var(--line2);border-radius:8px;font-family:var(--mono);font-weight:800;background:var(--panel2)}.keys span.on{background:var(--blue);color:#fff}
+.simnote{border:1px dashed var(--purple);background:rgba(167,139,250,.08);color:var(--purple-t);padding:8px 10px;margin-bottom:10px;font-size:13px;border-radius:6px}
+.from{font-size:11px;font-weight:700;padding:0 6px;border-radius:3px;white-space:nowrap}.f-s{background:rgba(167,139,250,.18);color:var(--purple-t)}.f-l{background:rgba(34,211,238,.14);color:var(--cyan)}.f-n{background:#263241;color:#cbd5e1}
+@keyframes blink{50%{opacity:.55}}
+@media(max-width:1100px){.gmain,.g2{grid-template-columns:minmax(0,1fr)}.body{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto}.side .grp{display:none}.side button{flex:none}.mgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="head" id="head"></header>
+  <div class="banner" id="banner" onclick="openTop()"></div>
+  <div class="body"><nav class="side" id="side"></nav><main class="content" id="content"></main></div>
+  <footer class="ctrl" id="ctrl"></footer>
+</div>
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<script src="layout.js"></script>
+<script>
+'use strict';
+/* ============ 자리와 이름 (layout.js 한 곳에서) ============ */
+const L=window.LAYOUT;
+const COLORS={red:{ko:'빨강',c:'#e0483e'},blue:{ko:'파랑',c:'#2f6fed'},green:{ko:'초록',c:'#1f9d55'}};
+const ITEMS={};for(const k of ['red','blue','green'])ITEMS[k]={ko:COLORS[k].ko+' 큐브',en:k+' cube',c:COLORS[k].c,at:L.pick[k]};
+Object.defineProperty(ITEMS,'reject',{value:{ko:'불량',c:'#94a3b8'},enumerable:false});
+const STATIONS={};for(const k of ['red','blue','green'])STATIONS[k]={ko:COLORS[k].ko+' 수거함',en:k+' box',at:L.drop[k]};
+STATIONS.reject={ko:'불량함',en:'reject box',at:L.reject||{x:280,y:80}};
+const ZONE={x1:L.zone.x,y1:L.zone.y,x2:L.zone.x+L.zone.w,y2:L.zone.y+L.zone.h,owner:null};
+const ECODE={E1:'길 막힘',E2:'집기 실패',E3:'물건 없음',E4:'통로 기다림',E5:'사람이 들어옴',E6:'배터리 부족',E8:'연결 끊김',E10:'판정 애매',E11:'통로 장애물',E12:'서보 과열',E15:'위치 모름',CTRL:'제어권 바뀜',STOP:'관제에서 정지',ESTOP:'비상정지'};
+const STOP_WHY={E8:'관제 신호 끊김',E12:'서보 과열',E15:'위치 모름',CTRL:'제어권 바뀜',STOP:'관제에서 정지'};
+const RCP={hi:0.75,lo:0.30,retry:3};          // 판정 기준·재시도: 실측 전 임시 값 (2차: 레시피 버전으로)
+const SPD=30;                                  // 가상 로봇 속도 cm/s
+const BASE=new Date('2026-12-17T10:00:00');
+
+/* ============ 상태 ============ */
+function mkR(id,name,b,real){const h=L.home[id];return{id,name,real,home:{...h},pose:{...h},yaw:Math.PI/2,state:'idle',task:null,conn:true,offUntil:0,battery:b,stemp:38,carry:null,
+  returning:false,manual:false,route:null,ctrl:'관제',stop:{on:false,causes:[],since:0},loc:true,paused:false,stopped:false,lowbatt:false,hb:30,picks:0,tWarn:false,tStop:false,hot:false}}
+const S={t:0,speed:1,paused:false,run:'정지',mode:'AUTO',sys:'sim',estop:false,cycleStop:false,virtOp:false,view:'main',mapv:'flat',follow:'robot1',
+  robots:[mkR('robot1','1호기',8.22,false),mkR('robot2','2호기',8.41,true)],blocks:[],obstacles:[],recv:{red:0,blue:0,green:0,reject:0},stock:{red:0,blue:0,green:0},
+  tasks:[],logs:[],msgs:[],alarms:[],requests:[],aiCalls:[],seq:1,reqSeq:1,alSeq:1,blkSeq:1,nextGen:3,nextPatrol:25,
+  stats:{real:blank(),sim:blank()},prodView:'sim',drive:{id:'robot1',keys:{}},form:{type:'sort',color:'red',robot:'auto'},injRobot:'robot2',modeChk:[false,false,false]};
+function blank(){return{done:0,failed:0,cancel:0,normal:0,defect:0,byRobot:0,byAI:0,byHuman:0,times:[],reasons:{},per:{robot1:{done:0,fail:0},robot2:{done:0,fail:0}}}}
+const ST=()=>S.stats[S.sys];
+
+/* ============ 도구 ============ */
+const $=id=>document.getElementById(id);
+const R=id=>S.robots.find(r=>r.id===id);
+const T=id=>S.tasks.find(t=>t.id===id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const pad=n=>String(n).padStart(2,'0');
+function clock(t=S.t){const d=new Date(BASE.getTime()+t*1000);return`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function log(src,lv,m){S.logs.unshift({t:S.t,src,lv,m,sim:S.sys==='sim'});if(S.logs.length>400)S.logs.pop()}
+function msg(dir,o){S.msgs.unshift({t:S.t,dir,o});if(S.msgs.length>80)S.msgs.pop()}
+function alarm(code,robot,text,level='warn'){S.alarms.unshift({id:S.alSeq++,code,robot,text,level,t:S.t,ack:false});log(robot?R(robot).name:'관제',level==='err'?'ERROR':'WARN',`${code} ${text}`)}
+function ackCode(code,rid){S.alarms.forEach(a=>{if(a.code===code&&(!rid||a.robot===rid))a.ack=true})}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const inZone=p=>p.x>=ZONE.x1&&p.x<=ZONE.x2&&p.y>=ZONE.y1&&p.y<=ZONE.y2;
+
+/* 바닥 블록: 색마다 집을 자리 둘레에 몇 개 */
+function fillBlocks(n=5){S.blocks=[];for(const k of ['red','blue','green']){const a=L.pick[k];for(let i=0;i<n;i++)S.blocks.push({id:'b'+(S.blkSeq++),c:k,x:a.x-10+(i%3)*10,y:a.y-6+Math.floor(i/3)*10})}countStock()}
+function countStock(){for(const k of ['red','blue','green'])S.stock[k]=S.blocks.filter(b=>b.c===k).length}
+
+/* ============ 로봇 에이전트 규칙 (부팀장 정비 화면 규칙과 같음) ============
+   - 제어권은 하나: 관제 / 정비 화면. 바뀌면 에이전트가 정지를 잠금(CTRL).
+   - 정지는 잠기고 원인을 모두 기억. 원인이 다 없어진 뒤 제어권을 가진 쪽이 풂. 풀면 멈춘 단계를 처음부터 다시 보냄. */
+function agentStop(r,code,why){const first=!r.stop.on;if(first)r.stop={on:true,causes:[],since:S.t};if(!r.stop.causes.includes(code))r.stop.causes.push(code);
+  const t=r.task&&T(r.task);if(t&&t.status==='진행 중')t.status='멈춤';r.manual=false;
+  msg('up',{type:'event',kind:'stop',robot_id:r.id,code,causes:[...r.stop.causes]});
+  log(r.name,'WARN',`정지 잠김 · ${code} ${why}${first?' → 바퀴 0 · 이동 목표 취소 · 팔은 그 자세':' (원인 추가)'}`)}
+function stopLeft(r){const c=r.stop.causes;if(!r.conn)return'로봇과 연결이 끊겨 있습니다';if(r.ctrl!=='관제')return'제어권이 정비 화면에 있습니다 · 정비 화면에서 다룹니다';
+  if(S.estop)return'비상정지 상태입니다 · 먼저 [비상정지 해제]';if(c.includes('E12')&&r.stemp>=50)return`서보 온도 ${r.stemp.toFixed(0)}°C · 50°C 아래로 식어야 풀 수 있습니다`;
+  if(c.includes('E15')&&!r.loc)return'위치를 모릅니다 · 먼저 지도에서 위치를 지정하세요';return''}
+function stopClear(rid,by='운영자'){const r=R(rid);if(!r.stop.on)return true;const why=stopLeft(r);if(why){log('관제','WARN',`${r.name} 정지 풀기 안 됨 · ${why}`);return false}
+  const c=r.stop.causes.join(', ');r.stop={on:false,causes:[],since:0};msg('down',{type:'cmd.resume',robot_id:r.id});log('관제','DECIDE',`${r.name} 정지 풂 (${by} · 원인 ${c})`);
+  ['E8','E12','E15','STOP','CTRL'].forEach(k=>ackCode(k,r.id));const t=r.task&&T(r.task);
+  if(t){const st=t.steps[t.cur];if(st&&st.kind==='move')st.from=null;t.el=0;msg('down',{type:'cmd.task',task_id:t.id,robot_id:r.id,from_step:st?st.n:'',why:'정지 뒤 다시 보냄'});if(t.status==='멈춤'&&S.run!=='정지'&&S.run!=='비상정지')t.status='진행 중'}
+  return true}
+function linkLost(r,secs,why){r.conn=false;r.offUntil=S.t+secs;if(ZONE.owner===r.id)ZONE.owner=null;
+  if(r.ctrl==='관제'){agentStop(r,'E8','관제 신호 1초 넘게 없음');alarm('E8',r.id,`${why} → 로봇이 스스로 멈춤 (정지 잠김)`,'err')}else log(r.name,'INFO',`${why} · 정비 화면이 제어 중이라 E8 정지는 걸지 않음`)}
+function usable(r){return r.conn&&!r.paused&&r.battery>=7&&r.ctrl==='관제'&&!r.stop.on&&r.loc&&!r.manual}
+function canAssign(r){return usable(r)&&!r.task&&!r.returning&&!S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)}
+function robotStop(id){const r=R(id);if(r.stop.on){openReq('S'+id);return}
+  if(!r.conn||r.ctrl!=='관제'){log('관제','WARN',`${r.name} 정지 명령을 보낼 수 없음 · ${!r.conn?'연결 끊김 (로봇은 이미 스스로 멈춤)':'정비 화면이 제어 중'}`);render(true);return}
+  msg('down',{type:'cmd.stop',robot_id:id});agentStop(r,'STOP','관제에서 이 로봇 정지');render(true)}
+function stopItems(){return S.robots.filter(r=>r.stop.on&&r.ctrl==='관제'&&!S.requests.some(q=>q.robot===r.id&&q.kind==='LOC')).map(r=>({id:'S'+r.id,kind:'STOP',robot:r.id,t:r.stop.since}))}
+function pending(){const red=q=>['LOC','STOP'].includes(q.kind)?0:1;return[...S.requests,...stopItems()].sort((a,b)=>red(a)-red(b)||a.t-b.t)}
+
+/* ============ 작업 ============ */
+const TYPE_KO={sort:'선별',patrol:'순찰',clear:'치우기'};
+function near(a,side){return{x:a.x,y:a.y+side*L.reach}}         // side -1: 위(북)쪽, +1: 아래(남)쪽
+function stepsFor(t){const zc={x:(ZONE.x1+ZONE.x2)/2,y:(ZONE.y1+ZONE.y2)/2};
+  if(t.type==='sort')return[{n:'블록으로',kind:'move',to:'pick'},{n:'집기',kind:'pick',d:3},{n:'판정',kind:'judge',d:1.5},{n:'수거함으로',kind:'move',to:'drop',zone:true},{n:'놓기',kind:'place',d:1.2},{n:'복귀',kind:'move',to:'home',zone:true}];
+  if(t.type==='patrol')return[{n:'통로로',kind:'move',to:{x:ZONE.x1+15,y:zc.y},zone:true},{n:'통로 훑기',kind:'move',to:{x:ZONE.x2-15,y:zc.y},zone:true,photo:true},{n:'보고',kind:'report',d:1,zone:true},{n:'복귀',kind:'move',to:'home',zone:true}];
+  return[{n:'장애물로',kind:'move',to:'obs',zone:true,clear:true},{n:'집기',kind:'pickObs',d:3,zone:true,clear:true},{n:'불량함에',kind:'move',to:'reject',zone:true,clear:true},{n:'놓기',kind:'placeObs',d:1.2},{n:'복귀',kind:'move',to:'home',zone:true}]}
+function targetOf(t,r,st){const to=st.to;if(typeof to==='object')return to;
+  if(to==='pick'){const b=S.blocks.find(x=>x.id===t.block);return b?near(b,-1):near(L.pick[t.color],-1)}
+  if(to==='drop')return near(STATIONS[t.judge&&t.judge.result==='불량'?'reject':t.color].at,1);
+  if(to==='reject')return near(STATIONS.reject.at,1);
+  if(to==='obs'){const o=S.obstacles.find(x=>x.id===t.obs);return o?{x:o.x-18,y:o.y}:r.home}
+  return r.home}
+function newTask(type,o={}){const t={id:'T-'+String(S.seq++).padStart(4,'0'),type,color:o.color||null,status:'대기',robot:null,pref:o.robot||null,steps:[],cur:0,el:0,attempts:0,
+  created:S.t,started:null,ended:null,judge:null,phase:null,reason:null,by:o.by||'운영자',mode:S.sys,obs:o.obs||null,retryOf:o.retryOf||null,block:null};
+  t.truth=Math.random()<.10?'amb':Math.random()<.16?'defect':'normal';if(S.forceAmb&&type==='sort'){t.truth='amb';S.forceAmb=false}
+  t.steps=stepsFor(t);S.tasks.unshift(t);log('관제','INFO',`${t.id} 만듦 · ${taskText(t)}`);return t}
+function taskText(t){if(t.type==='sort')return`선별 · ${ITEMS[t.color].ko} → ${t.judge&&t.judge.result==='불량'?'불량함':STATIONS[t.color].ko}`;if(t.type==='patrol')return'순찰 · 공용 통로';return'치우기 · 통로 장애물'}
+function actionList(t){if(t.type==='sort')return[`move('${t.color} cube')`,`pick('${t.color} cube')`,`inspect('${t.color} cube')`,`move('${t.color} box')`,`place('${t.color} box')`];
+  if(t.type==='patrol')return["move('aisle')","snap()","report()"];return["move('obstacle')","pick('obstacle')","move('reject box')","place('reject box')"]}
+function assign(){if(S.run!=='운전 중'||S.cycleStop)return;
+  const q=S.tasks.filter(t=>t.status==='대기').reverse().sort((a,b)=>(b.type==='clear')-(a.type==='clear'));
+  for(const t of q){let c=S.robots.filter(canAssign);if(t.pref)c=c.filter(r=>r.id===t.pref);if(!c.length)continue;
+    if(t.type==='sort'){const b=S.blocks.filter(x=>x.c===t.color&&!S.tasks.some(y=>y.block===x.id&&['진행 중','멈춤'].includes(y.status)))[0];
+      if(!b){failNoRobot(t,'E3',`${ITEMS[t.color].ko}가 바닥에 없음`);continue}t.block=b.id}
+    const goal=t.type==='sort'?L.pick[t.color]:{x:ZONE.x1,y:ZONE.y1};c.sort((a,b)=>dist(a.pose,goal)-dist(b.pose,goal));const r=c[0];
+    t.robot=r.id;t.status='진행 중';t.started=S.t;t.cur=0;t.el=0;r.task=t.id;r.state='moving';
+    log('관제','INFO',`${t.id} → ${r.name} 배정 (쉬는 로봇 중 가까운 쪽)`);msg('down',{type:'cmd.task',task_id:t.id,robot_id:r.id,kind:t.type,action:actionList(t)});msg('up',{type:'accept',task_id:t.id,robot_id:r.id})}}
+function failNoRobot(t,code,text){t.status='실패';t.ended=S.t;t.reason=`${code} ${ECODE[code]}`;const s=ST();if(t.type==='sort'){s.failed++;s.reasons[code]=(s.reasons[code]||0)+1}alarm(code,null,`${t.id} ${text} → 알리고 다음 일로`)}
+
+/* 공용 통로: 한 번에 한 대 */
+function zoneTry(r,st,det){if(S.zoneBlocked&&!st.clear&&!det)return'blocked';if(!ZONE.owner||ZONE.owner===r.id){if(ZONE.owner!==r.id){ZONE.owner=r.id;msg('down',{type:'cmd.zone',zone:'A',robot_id:r.id,grant:true});log('관제','INFO',`공용 통로 → ${r.name} 허락`)}return'ok'}
+  if(!r.zw){r.zw=true;log(r.name,'WARN',`E4 공용 통로를 ${R(ZONE.owner).name}가 쓰는 중 → 통로 앞에서 기다림`)}return'busy'}
+function zoneRelease(r){if(ZONE.owner===r.id){ZONE.owner=null;msg('up',{type:'event',kind:'zone',robot_id:r.id,release:true})}}
+
+function stepTick(t,r,dt){const st=t.steps[t.cur];
+  if(st.zone){let z=zoneTry(r,st,t.detour);if(z==='blocked'){if(t.bs==null)t.bs=S.t;if(!t.bw){t.bw=true;log(r.name,'WARN',`${t.id} 통로에 장애물 · 5초 기다린 뒤 옆으로 돌아감`)}
+      if(S.t-t.bs>=5){t.detour=true;log(r.name,'WARN',`E1 ${t.id} 장애물 옆으로 돌아감 (느리게)`);z=zoneTry(r,st,true)}}
+    if(z!=='ok'){r.state='waiting';return}r.zw=false;t.bw=false;t.bs=null}
+  if(t.phase==='ai'){r.state='waiting';if(S.t>=t.aiUntil)aiDone(t,r);return}
+  if(t.phase==='human'){r.state='waiting';return}
+  if(st.kind==='move'){if(!st.from){st.from={...r.pose};st.tg=targetOf(t,r,st)}const tg=st.tg,d=dist(r.pose,tg);r.state='moving';
+    if(d>0.5){const k=Math.min(1,SPD*(t.detour&&S.zoneBlocked?.6:1)*dt/d);const dx=tg.x-r.pose.x,dy=tg.y-r.pose.y;r.pose.x+=dx*k;r.pose.y+=dy*k;r.yaw=Math.atan2(-dy,dx);r.battery=Math.max(6.6,r.battery-dt*0.0004);
+      if(st.photo&&!t.snapped&&r.pose.x>(ZONE.x1+ZONE.x2)/2){t.snapped=true;if(S.forceObs||Math.random()<.18){S.forceObs=false;obstacleFound(t,r)}else log(r.name,'INFO',`${t.id} 통로 사진 · 이상 없음`)}return}
+    r.pose={...tg};endStep(t,r,st);return}
+  t.el+=dt;r.state=st.kind==='place'||st.kind==='placeObs'?'placing':st.kind==='pick'||st.kind==='pickObs'?'picking':'waiting';
+  if(t.el<st.d)return;endStep(t,r,st)}
+function endStep(t,r,st){
+  if(st.kind==='pick'){const b=S.blocks.find(x=>x.id===t.block);if(!b){failTask(t,r,'E3','집을 블록이 없어짐');return}
+    if(S.forcePick||Math.random()<.07){S.forcePick=false;t.attempts++;if(t.attempts>=RCP.retry){failTask(t,r,'E2',`집기 ${RCP.retry}번 실패 → 사람에게 알림`);return}
+      log(r.name,'WARN',`E2 ${t.id} 집기 실패 (${t.attempts}/${RCP.retry}) → 다시`);t.el=0;return}
+    S.blocks=S.blocks.filter(x=>x!==b);countStock();r.carry=t.color;if(S.sys==='real')r.picks++;log(r.name,'INFO',`${t.id} 집기 성공`)}
+  if(st.kind==='judge'){const sc=t.truth==='normal'?rnd(.76,.97):t.truth==='defect'?rnd(.04,.28):rnd(.42,.6);t.score=sc;
+    msg('up',{type:'event',kind:'judge',task_id:t.id,robot_id:r.id,score:+sc.toFixed(2)});
+    if(sc>=RCP.hi)decide(t,r,'정상','로봇',sc);else if(sc<=RCP.lo)decide(t,r,'불량','로봇',sc);
+    else{t.phase='ai';t.aiLat=rnd(.6,1.2);t.aiUntil=S.t+t.aiLat;log(r.name,'WARN',`E10 ${t.id} X 표시 점수 ${sc.toFixed(2)} (애매) → 관제 AI에 사진 판정 요청`);return}}
+  if(st.kind==='place'){const k=t.judge&&t.judge.result==='불량'?'reject':t.color;S.recv[k]++;r.carry=null;log(r.name,'INFO',`${t.id} ${STATIONS[k].ko}에 넣음`)}
+  if(st.kind==='report')log(r.name,'INFO',`${t.id} 순찰 보고`);
+  if(st.kind==='pickObs'){S.obstacles=S.obstacles.filter(o=>o.id!==t.obs);r.carry='reject';log(r.name,'INFO',`${t.id} 장애물 집음`)}
+  if(st.kind==='placeObs'){r.carry=null;S.recv.reject++;S.zoneBlocked=false;ackCode('E11');log(r.name,'INFO',`${t.id} 장애물을 불량함에 버림 → 공용 통로 다시 열림`)}
+  msg('up',{type:'event',kind:'step',task_id:t.id,robot_id:r.id,step:st.n,result:'ok'});
+  t.cur++;t.el=0;const nx=t.steps[t.cur];if(!nx||!nx.zone)if(!inZone(r.pose))zoneRelease(r);
+  if(!nx)finishTask(t,r)}
+function aiDone(t,r){const decisive=Math.random()<.5,model=S.ai==='ollama'?'Ollama · 교실 PC':'Bedrock · Nova Lite';const call={t:S.t,robot:r.id,task:t.id,model,lat:t.aiLat,score:t.score,mode:S.sys};
+  if(decisive){const res=Math.random()<.6?'정상':'불량';call.result=res;call.final='AI: '+res;S.aiCalls.unshift(call);log('AI','INFO',`${model} 판정 ${res} (${Math.round(t.aiLat*1000)} ms) → 그대로 따름`);t.phase=null;decide(t,r,res,'AI',t.score);t.cur++;t.el=0;return}
+  call.result='애매';call.final='사람에게';S.aiCalls.unshift(call);t.phase='human';log('AI','WARN',`${model} 판정도 애매 → 든 채로 멈추고 운영자에게`);
+  S.requests.push({id:S.reqSeq++,kind:'E10',robot:r.id,task:t.id,t:S.t,score:t.score,color:t.color,model});alarm('E10',r.id,`${t.id} 판정 애매 → 운영자 판정 필요`)}
+function decide(t,r,res,by,sc){t.judge={result:res,by,score:sc};const s=ST();if(by==='로봇')s.byRobot++;else if(by==='AI')s.byAI++;else s.byHuman++;if(res==='정상')s.normal++;else s.defect++;
+  log(by==='사람'?'관제':r.name,by==='사람'?'DECIDE':'INFO',`${t.id} 판정 ${res} · 정한 쪽: ${by}${sc!=null?` (점수 ${sc.toFixed(2)})`:''}`)}
+function obstacleFound(t,r){const o={id:'o'+(S.blkSeq++),x:Math.round(rnd(ZONE.x1+60,ZONE.x2-40)),y:Math.round((ZONE.y1+ZONE.y2)/2+rnd(-6,6)),w:9,h:7,z:6,label:pick(['병뚜껑','구겨진 캔','플라스틱 조각'])};
+  S.obstacles.push(o);S.zoneBlocked=true;log(r.name,'WARN',`E11 순찰 사진에서 통로 장애물 (${o.label}) → 통로 작업 막음`);msg('up',{type:'event',kind:'obstacle',task_id:t.id,robot_id:r.id,zone:'A'});
+  S.requests.push({id:S.reqSeq++,kind:'E11',robot:r.id,task:t.id,t:S.t,obs:o.id,label:o.label});alarm('E11',r.id,`공용 통로 장애물 (${o.label}) → 치울 방법 선택 필요`)}
+function finishTask(t,r){t.status='완료';t.ended=S.t;r.task=null;r.state='idle';r.carry=null;zoneRelease(r);const s=ST();
+  if(t.type==='sort'){s.done++;s.per[r.id].done++;s.times.push(Math.round(t.ended-t.started));
+    if(t.judge.result==='불량'){t.result='완료(불량)';newTask('sort',{color:t.color,retryOf:t.id,by:'관제'})}}
+  log('관제','INFO',`${t.id} ${t.result||'완료'} · ${r.name} · ${Math.round(t.ended-t.started)}초`);msg('up',{type:'result',task_id:t.id,robot_id:r.id,ok:true})}
+function failTask(t,r,code,text){t.status='실패';t.ended=S.t;t.reason=`${code} ${ECODE[code]}`;r.task=null;r.state='idle';zoneRelease(r);const s=ST();
+  if(t.type==='sort'){s.failed++;s.per[r.id].fail++;s.reasons[code]=(s.reasons[code]||0)+1}alarm(code,r.id,`${t.id} ${text}`,'err');
+  msg('up',{type:'result',task_id:t.id,robot_id:r.id,ok:false,reason:code});r.returning=true}
+
+/* ============ 사람의 결정 ============ */
+function resolveReq(id,ch){
+  if(String(id).startsWith('S')){const r=R(String(id).slice(1));if(!r||!r.stop.on){closeModal();render(true);return}const t=r.task&&T(r.task);
+    if(ch==='clear'&&!stopClear(r.id)){openReq(id);return}
+    if(ch==='cancel'&&t){t.status='취소';t.ended=S.t;ST().cancel++;r.task=null;r.state='idle';r.carry=null;zoneRelease(r);S.requests=S.requests.filter(q=>q.task!==t.id);
+      msg('down',{type:'cmd.cancel',task_id:t.id,robot_id:r.id});log('관제','DECIDE',`${r.name} ${t.id} 운영자가 취소 · 정지는 남아 있음`);openReq(id);render(true);return}
+    closeModal();render(true);return}
+  const q=S.requests.find(x=>x.id===id);if(!q)return;const r=R(q.robot),t=q.task&&T(q.task);
+  if(q.kind==='CTRL'&&ch==='grant'&&ctrlWhy(r)){openReq(id);return}
+  S.requests=S.requests.filter(x=>x.id!==id);
+  if(q.kind==='E10'){decide(t,r,ch,'사람',null);msg('down',{type:'cmd.judge',task_id:t.id,robot_id:r.id,result:ch==='정상'?'normal':'defect',decided_by:'operator'});
+    const c=S.aiCalls.find(x=>x.task===t.id);if(c)c.final='사람: '+ch;t.phase=null;t.cur++;t.el=0;ackCode('E10',r.id)}
+  if(q.kind==='E11'){if(ch==='robot'){const c=S.robots.filter(usable).sort((a,b)=>(a.task?1:0)-(b.task?1:0))[0];const ct=newTask('clear',{obs:q.obs,robot:c?c.id:null});log('관제','DECIDE',`E11 로봇이 치우기 → ${ct.id}${c?` (${c.name})`:''}`)}
+    else{log('관제','DECIDE','E11 사람이 치우기 → 통로 막아 둠, 치운 뒤 [치움 완료]');S.requests.push({id:S.reqSeq++,kind:'E11done',robot:q.robot,t:S.t,obs:q.obs})}}
+  if(q.kind==='E11done'){S.obstacles=S.obstacles.filter(o=>o.id!==q.obs);S.zoneBlocked=false;ackCode('E11');log('관제','DECIDE','사람이 장애물 치움 → 공용 통로 다시 열림')}
+  if(q.kind==='CTRL'){if(ch==='grant'){agentStop(r,'CTRL','제어권이 정비 화면으로 바뀜');r.ctrl='정비 화면';msg('down',{type:'ctrl.grant',robot_id:r.id});log('관제','DECIDE',`${r.name} 제어권을 정비 화면에 넘김 · 관제는 이 로봇에 작업을 주지 않음`)}
+    else{msg('down',{type:'ctrl.deny',robot_id:r.id});log('관제','DECIDE',`${r.name} 정비 화면의 제어권 요청 거절`)}}
+  if(q.kind==='LOC'){r.loc=true;msg('down',{type:'cmd.localize',robot_id:r.id,x:+(r.pose.x/100).toFixed(2),y:+(r.pose.y/100).toFixed(2)});ackCode('E15',r.id);log('관제','DECIDE',`${r.name} 지도에서 위치 지정${r.stop.on?' · 정지는 남아 있음':''}`)}
+  closeModal();render(true)}
+function ctrlWhy(r){if(!r.conn)return'로봇과 연결이 끊겨 있습니다';if(r.task)return`${r.task} 진행 중 · 작업이 끝나거나 취소된 뒤 승인할 수 있습니다`;if(r.returning)return'대기 자리로 돌아가는 중입니다';return''}
+
+/* ============ 돌발상황 만들기 (시뮬레이션 모드 전용) ============ */
+function inject(code){if(S.sys!=='sim'){log('관제','WARN','실제 모드에서는 돌발상황 만들기를 받지 않습니다');return}const r=R(S.injRobot);
+  if(code==='E8'){if(r.conn)linkLost(r,5,'연결 끊김 (살아 있음 신호 없음)')}
+  if(code==='CTRL'){if(r.ctrl==='정비 화면'){r.ctrl='관제';agentStop(r,'CTRL','정비 화면이 제어권을 관제로 돌려줌');alarm('CTRL',r.id,'제어권이 관제로 돌아옴 → 정지 잠김 · 현장 확인 뒤 정지 풀기')}
+    else if(!S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)){S.requests.push({id:S.reqSeq++,kind:'CTRL',robot:r.id,t:S.t});msg('up',{type:'ctrl.request',robot_id:r.id,from:'정비 화면'});log(r.name,'WARN','정비 화면이 제어권을 요청함 · 승인 전까지 새 작업은 주지 않음')}}
+  if(code==='LOC'&&r.loc){r.loc=false;if(r.task){agentStop(r,'E15','위치를 잃음');alarm('E15',r.id,'가는 중 위치를 잃음 → 정지 잠김 · 지도에서 위치 지정 필요','err')}else alarm('E15',r.id,'위치를 잃음 → 지도에서 위치 지정 필요');
+    if(!S.requests.some(q=>q.kind==='LOC'&&q.robot===r.id))S.requests.push({id:S.reqSeq++,kind:'LOC',robot:r.id,t:S.t})}
+  if(code==='HOT'){r.stemp=Math.max(r.stemp,58);r.hot=true;log('관제','INFO',`[시연] ${r.name} 서보 온도 올림`)}
+  if(code==='E10'){S.forceAmb=true;const c=['red','blue','green'].filter(k=>S.stock[k]>0);if(c.length)newTask('sort',{color:pick(c),by:'시연'});log('관제','INFO','[시연] 다음 선별은 판정이 애매하게 나옴')}
+  if(code==='E11'){S.forceObs=true;if(!S.tasks.some(t=>t.type==='patrol'&&['대기','진행 중'].includes(t.status)))newTask('patrol',{by:'시연'});log('관제','INFO','[시연] 다음 순찰에서 장애물이 발견됨')}
+  if(code==='E2'){S.forcePick=true;log('관제','INFO','[시연] 다음 집기 1번 실패')}
+  if(code==='E4'){newTask('sort',{color:'blue',robot:'robot1',by:'시연'});newTask('sort',{color:'green',robot:'robot2',by:'시연'})}
+  if(code==='E5'){r.paused=true;alarm('E5',r.id,'카메라에 사람 → 멈추고 기다림');setTimeout(()=>{r.paused=false;ackCode('E5',r.id);log(r.name,'INFO','E5 사람이 지나감 → 이어감')},4000/Math.max(1,S.speed))}
+  if(code==='E6'){r.battery=6.92;alarm('E6',r.id,'배터리 7.0 V 아래 → 지금 작업 뒤 배정에서 뺌')}
+  if(code==='FILL'){fillBlocks();log('관제','INFO','바닥 블록 채움 (색마다 5개)')}
+  if(code==='CHARGE'){S.robots.forEach(x=>x.battery=8.3);ackCode('E6');log('관제','INFO','배터리 충전 완료 (두 대)')}
+  render(true)}
+
+/* ============ 직접 조종 (시뮬레이션 · MANUAL) ============ */
+const KEYMAP={w:'f',s:'b',a:'l',d:'r',q:'cl',e:'cr'};
+function driveWhy(r){if(S.sys!=='sim')return'시뮬레이션 모드에서만 (실물은 정비 화면에서 조종)';if(S.mode!=='MANUAL')return'MANUAL 모드에서만';if(S.estop)return'비상정지 중';if(!r.conn)return'연결 끊김';
+  if(r.ctrl!=='관제')return'정비 화면이 제어 중';if(r.stop.on)return'정지 잠김';if(r.task)return'작업 중';return''}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target.closest('input,textarea,select'))return;if(KEYMAP[k]||k===' '){const r=R(S.drive.id);if(driveWhy(r))return;e.preventDefault();if(k===' '){S.drive.keys={};return}S.drive.keys[k]=true;r.manual=true}});
+addEventListener('keyup',e=>{delete S.drive.keys[e.key.toLowerCase()]});addEventListener('blur',()=>{S.drive.keys={}});
+function driveTick(dt){const r=R(S.drive.id),k=S.drive.keys,on=Object.keys(k).length;if(!on||driveWhy(r)){if(r.manual&&!on)r.state='idle';return}
+  const v=25,w=1.6,f=(k.w?1:0)-(k.s?1:0),sd=(k.a?1:0)-(k.d?1:0),rot=(k.q?1:0)-(k.e?1:0);r.yaw+=rot*w*dt;const c=Math.cos(r.yaw),s=Math.sin(r.yaw);
+  const nx=r.pose.x+(f*c-sd*s)*v*dt,ny=r.pose.y-(f*s+sd*c)*v*dt;r.pose.x=Math.min(L.arena.w-12,Math.max(12,nx));r.pose.y=Math.min(L.arena.h-12,Math.max(12,ny));r.state=f||sd?'moving':'idle'}
+
+/* ============ 운전 모드 (시뮬레이션 / 실제) ============ */
+function modeWhy(){if(S.estop)return'비상정지 상태입니다';if(S.run!=='정지')return"운전이 '정지'일 때만 바꿀 수 있습니다 · [새 배정 멈춤]으로 하던 일을 끝내세요";
+  const b=S.robots.find(r=>r.task||r.returning);if(b)return`${b.name}가 ${b.task?'작업을 들고 있습니다':'대기 자리로 가는 중입니다'}`;
+  const a=S.robots.find(r=>r.stop.on||r.ctrl!=='관제'||!r.loc);if(a)return`${a.name} ${a.ctrl!=='관제'?'정비 중':a.stop.on?'정지 잠김':'위치 모름'} · 먼저 처리`;return''}
+function modeOpen(){if(modeWhy())return;const toReal=S.sys==='sim',box=$('mbox');box.className='mbox info';modalReq='MODE';
+  const items=['현장 정지 담당 1명이 로봇 옆에 있습니다','울타리 안에 사람과 치울 물건이 없습니다','실물 로봇 두 대가 연결됨이고 정지 시험을 통과했습니다'];
+  box.innerHTML=toReal?`<h2>실제 모드로 바꿉니다</h2><div class="why">이제부터 작업이 <b>실물 로봇</b>에 배정됩니다. 배속·가상 운영자·돌발상황 만들기·직접 조종은 사라지고, 기록은 실적에 들어갑니다. (목업이라 화면 속 로봇은 그대로 가짜로 움직입니다)</div>
+   <div>${items.map((x,i)=>`<label class="chk"><input type="checkbox" ${S.modeChk[i]?'checked':''} onchange="S.modeChk[${i}]=this.checked;modeOpen()"> ${x}</label>`).join('')}</div>
+   <div class="mbtns"><button class="b-blue" ${S.modeChk.every(x=>x)?'':'disabled'} onclick="modeSet('real')">실제 모드로 바꾸기</button><button class="b-n" onclick="closeModal()">취소</button></div>`
+  :`<h2>시뮬레이션 모드로 바꿉니다</h2><div class="why">작업이 <b>가상 로봇</b>에 배정됩니다. 실물 로봇은 연결만 유지하고 움직이지 않습니다. 이 동안의 기록은 <span class="mono">mode = sim</span>으로 남고 실적에서 빠집니다.</div>
+   <div class="mbtns"><button class="b-blue" onclick="modeSet('sim')">시뮬레이션 모드로 바꾸기</button><button class="b-n" onclick="closeModal()">취소</button></div>`;
+  $('modal').classList.add('show')}
+function modeSet(m){if(modeWhy())return;let n=0;S.tasks.forEach(t=>{if(t.status==='대기'){t.status='취소';t.ended=S.t;n++}});S.sys=m;S.modeChk=[false,false,false];
+  if(m==='real'){S.speed=1;S.paused=false;S.virtOp=false;S.robots.forEach(r=>r.manual=false);if(S.view==='sim')S.view='main';S.prodView='real'}else S.prodView='sim';
+  log('관제','DECIDE',`운전 모드 → ${m==='sim'?'시뮬레이션 (가상 로봇)':'실제 (실물 로봇)'}${n?` · 기다리던 작업 ${n}건 취소`:''}`);msg('down',{type:'cmd.mode',mode:m,robot_id:'all'});closeModal();built='';render(true)}
+
+/* ============ 아래 조작 줄 ============ */
+function cmd(c){
+  if(c==='estop'){S.run='비상정지';S.estop=true;S.cycleStop=false;S.robots.forEach(r=>{r.returning=false;r.manual=false;const t=r.task&&T(r.task);if(t&&t.status==='진행 중')t.status='멈춤'});S.drive.keys={};
+    alarm('ESTOP',null,'비상정지 · 두 로봇 이동·팔 즉시 정지','err');msg('down',{type:'cmd.estop',robot_id:'all'})}
+  if(c==='start'){if(S.estop||S.mode!=='AUTO')return;S.run='운전 중';S.cycleStop=false;S.tasks.forEach(t=>{const r=t.robot&&R(t.robot);if(t.status==='멈춤'&&r&&r.conn&&!r.stop.on&&r.ctrl==='관제')t.status='진행 중'});
+    log('관제','INFO','운전 시작');msg('down',{type:'cmd.start',robot_id:'all'})}
+  if(c==='cycle'&&S.run==='운전 중'){S.cycleStop=true;S.run='사이클 정지 중';log('관제','INFO','새 배정 멈춤 · 지금 작업까지만 하고 멈춤')}
+  if(c==='stop'&&!S.estop){S.run='정지';S.cycleStop=false;S.robots.forEach(r=>r.returning=false);S.tasks.forEach(t=>{if(t.status==='진행 중')t.status='멈춤'});log('관제','WARN','전체 멈춤 · 진행 중 작업 멈춤 (운전 시작으로 이어감)');msg('down',{type:'cmd.stop',robot_id:'all'})}
+  if(c==='reset'){if(S.estop){S.estop=false;S.run='정지';log('관제','INFO','비상정지 해제 (운전 시작으로 다시 시작)')}S.alarms.forEach(a=>{if(!S.requests.some(q=>q.kind===a.code))a.ack=true})}
+  if(c==='auto'){S.mode='AUTO';S.robots.forEach(r=>r.manual=false);S.drive.keys={};log('관제','INFO','AUTO 모드')}
+  if(c==='manual'){if(S.run==='운전 중'||S.run==='사이클 정지 중'){log('관제','WARN','운전 중에는 MANUAL로 바꿀 수 없습니다 · 전체 멈춤 먼저');render(true);return}S.mode='MANUAL';log('관제','INFO','MANUAL 모드 · 시뮬레이터 화면에서 키보드로 조종')}
+  render(true)}
+
+/* ============ 메인 루프 ============ */
+let lastReal=performance.now();
+function tick(){requestAnimationFrame(tick);try{step()}catch(e){console.error(e)}}
+function step(){const now=performance.now(),rd=Math.min(.25,(now-lastReal)/1000);lastReal=now;
+  if(!S.paused){const dt=rd*S.speed;S.t+=dt;
+    if(S.run==='운전 중'&&S.mode==='AUTO'&&!S.cycleStop){const open=S.tasks.filter(t=>['대기','진행 중','멈춤'].includes(t.status)).length;
+      if(S.t>=S.nextGen&&open<3){const cs=['red','blue','green'].filter(k=>S.stock[k]>S.tasks.filter(t=>t.color===k&&['대기','진행 중','멈춤'].includes(t.status)).length);
+        if(cs.length)newTask('sort',{color:pick(cs),by:'자동'});else{fillBlocks();log('관제','INFO','바닥 블록이 다 떨어져 다시 채움 (목업: 사람이 채운 것으로 가정)')}S.nextGen=S.t+rnd(6,11)}
+      if(S.t>=S.nextPatrol){if(!S.tasks.some(t=>t.type==='patrol'&&['대기','진행 중','멈춤'].includes(t.status)))newTask('patrol',{by:'자동'});S.nextPatrol=S.t+rnd(50,70)}}
+    assign();
+    for(const r of S.robots){r.hb=r.conn?Math.max(12,Math.min(120,r.hb+rnd(-4,4))):999;
+      const work=r.task&&r.state!=='waiting'&&!r.stop.on&&r.conn&&S.run==='운전 중';r.stemp=Math.max(32,Math.min(70,r.stemp+(work?.01*(r.hot?30:1):-.02*(r.hot?3:1))*dt));
+      if(r.stemp>=55&&!r.tWarn){r.tWarn=true;alarm('E12',r.id,`서보 온도 ${r.stemp.toFixed(0)}°C · 55°C 넘음 (경고)`)}
+      if(r.stemp>=65&&!r.tStop){r.tStop=true;r.hot=false;agentStop(r,'E12',`서보 온도 ${r.stemp.toFixed(0)}°C`);alarm('E12',r.id,`서보 온도 ${r.stemp.toFixed(0)}°C · 65°C 넘음 → 정지 잠김 · 팔을 쉬는 자세로`,'err')}
+      if(r.stemp<50&&(r.tWarn||r.tStop)){r.tWarn=r.tStop=false;log(r.name,'INFO','서보가 50°C 아래로 식음')}
+      if(!r.conn&&S.t>=r.offUntil){r.conn=true;r.hb=40;msg('up',{type:'hello',robot_id:r.id,agent:'0.1.0',ctrl:r.ctrl,stop:r.stop.causes});log(r.name,'INFO',`다시 연결됨 · hello 받음${r.stop.on?` · 정지 잠김 그대로 (${r.stop.causes.join(', ')}) → 운영자 확인 필요`:''}`)}
+      r.lowbatt=r.battery<7;r.stopped=r.stop.on||S.estop;
+      if(r.returning&&r.conn&&!r.stop.on&&!S.estop&&r.ctrl==='관제'&&!r.paused){const d=dist(r.pose,r.home);if(d>0.5){const k=Math.min(1,SPD*dt/d),dx=r.home.x-r.pose.x,dy=r.home.y-r.pose.y;r.pose.x+=dx*k;r.pose.y+=dy*k;r.yaw=Math.atan2(-dy,dx);r.state='moving'}else{r.returning=false;r.state='idle';zoneRelease(r)}}
+      if(!r.task)continue;const t=T(r.task);
+      if(!r.conn||S.run==='비상정지'||S.run==='정지'||r.paused||r.stop.on||r.ctrl!=='관제'||t.status!=='진행 중'){if(r.state==='moving')r.state='waiting';continue}
+      stepTick(t,r,dt)}
+    driveTick(dt);
+    if(S.cycleStop&&!S.robots.some(r=>r.task)){S.cycleStop=false;S.run='정지';log('관제','INFO','새 배정 멈춤 끝 · 모든 로봇 쉬는 중')}
+    if(S.virtOp&&S.sys==='sim'){for(const q of [...S.requests]){if(S.t-q.t<6)continue;if(q.kind==='E10')resolveReq(q.id,Math.random()<.6?'정상':'불량');else if(q.kind==='E11')resolveReq(q.id,'robot');else if(q.kind==='E11done')resolveReq(q.id,'done');else if(q.kind==='LOC')resolveReq(q.id,'set')}
+      for(const q of stopItems()){const r=R(q.robot);if(S.t-q.t>=6&&!stopLeft(r))stopClear(r.id,'가상 운영자')}}}
+  render()}
+
+/* ============ 화면 ============ */
+const cache={};let built='',lastRender=0,modalReq=null;
+function set(id,h){const e=$(id);if(!e||cache[id]===h)return;cache[id]=h;e.innerHTML=h}
+function render(force){const now=performance.now();if(!force&&now-lastRender<200)return;lastRender=now;
+  if(built!==S.view+S.sys){built=S.view+S.sys;Object.keys(cache).forEach(k=>delete cache[k]);$('content').innerHTML=VIEWS[S.view].html();if(VIEWS[S.view].mount)VIEWS[S.view].mount()}
+  set('head',head());$('head').classList.toggle('simmode',S.sys==='sim');set('side',side());set('ctrl',ctrlBar());banner();VIEWS[S.view].upd();
+  if(modalReq&&$('modal').classList.contains('show')){if(String(modalReq).startsWith('S')){const r=R(String(modalReq).slice(1));if(!r||!r.stop.on||r.ctrl!=='관제')closeModal();else{const k=stopLeft(r)+r.stop.causes+r.task;if(k!==S.mk){S.mk=k;openStop(r.id)}}}
+    else if(typeof modalReq==='number'&&!S.requests.some(q=>q.id===modalReq))closeModal()}}
+function go(v){if(v==='sim'&&S.sys!=='sim')return;S.view=v;render(true)}
+function head(){const pc={'운전 중':'run','정지':'stop','사이클 정지 중':'cyc','비상정지':'estop'}[S.run],ic={'운전 중':'▶','정지':'■','사이클 정지 중':'❚❚','비상정지':'⛔'}[S.run];
+  const ci=r=>r.conn?(r.hb>80?'warn':''):'bad';
+  return`<div class="cell"><b>RCY-CELL-01</b><span>재활용센터 · 로봇 2대 · 순찰 + 선별</span></div><span class="pill big ${pc}">${ic} ${S.run}</span><span class="pill ${S.mode==='MANUAL'?'man':''}">${S.mode}</span>
+   <button class="pill sys ${S.sys}" onclick="modeOpen()" title="${esc(modeWhy()||'눌러서 바꾸기')}">${S.sys==='sim'?'시뮬레이션 · 가상 로봇':'실제 운전 · 실물 로봇'}</button>
+   <div class="right"><div class="conn">${S.robots.map(r=>`<span><i class="${ci(r)}"></i>${r.name}</span>`).join('')}<span><i></i>관제 서버</span><span><i></i>DB</span><span><i></i>${S.ai==='ollama'?'Ollama':'Bedrock'}</span></div>
+   ${S.sys==='sim'?`<span class="seg">${[1,5,20].map(v=>`<button class="${S.speed===v&&!S.paused?'on':''}" onclick="S.speed=${v};S.paused=false;render(true)">×${v}</button>`).join('')}<button class="${S.paused?'on':''}" onclick="S.paused=!S.paused;render(true)">일시정지</button></span>`:''}
+   <span class="clock">${clock()}</span></div>`}
+const NAV=[['main','메인'],['task','작업'],['alarm','알람·로그'],['prod','실적'],['robot','로봇'],['sim','시뮬레이터'],['proto','약속'],['about','이 판은']];
+function side(){const n=S.alarms.filter(a=>!a.ack).length;return`<div class="grp">운영자</div>`+NAV.filter(([k])=>k!=='sim'||S.sys==='sim').map(([k,l])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${l}${k==='alarm'&&n?`<span class="n">${n}</span>`:''}${k==='sim'?' <span class="dim" style="font-size:11px">시뮬</span>':''}</button>`).join('')}
+function ctrlBar(){const run=S.run==='운전 중';return`<button class="estop ${S.estop?'latched':''}" onclick="cmd('estop')">비상정지</button>
+  <div class="am"><button class="${S.mode==='AUTO'?'on':''}" onclick="cmd('auto')">AUTO</button><button class="${S.mode==='MANUAL'?'on':''}" onclick="cmd('manual')">MANUAL</button></div>
+  <button class="cb start" onclick="cmd('start')" ${run||S.estop||S.mode!=='AUTO'?'disabled':''}>▶ 운전 시작 · 이어가기</button><button class="cb cycle" onclick="cmd('cycle')" ${run?'':'disabled'}>새 배정 멈춤</button>
+  <button class="cb stop" onclick="cmd('stop')" ${S.run==='정지'||S.estop?'disabled':''}>❚❚ 전체 멈춤</button><button class="cb reset" onclick="cmd('reset')">${S.estop?'비상정지 해제':'알람 확인'}</button>
+  <div class="hint">비상정지의 기본은 경기장 옆 실제 버튼과 정지 담당입니다. 이 버튼은 보조이고, 로봇 안 에이전트가 먼저 멈춥니다.</div>`}
+function reqCode(q){if(q.kind==='STOP'){const c=R(q.robot).stop.causes;return c.find(x=>x.startsWith('E'))||c[0]||'STOP'}return{E10:'E10',E11:'E11',E11done:'E11',CTRL:'CTRL',LOC:'E15'}[q.kind]}
+function stopText(r){return r.stop.causes.map(c=>`${c} ${STOP_WHY[c]||''}`).join(' · ')}
+function reqText(q){const r=R(q.robot);return{E10:()=>`<b>${r.name}</b> ${q.task} ${ITEMS[q.color].ko} 판정 애매 · 든 채로 대기 → 정상/불량 결정`,E11:()=>`<b>${r.name}</b> 공용 통로 장애물 (${esc(q.label)}) → 치울 방법 선택`,
+  E11done:()=>'공용 통로를 사람이 치우는 중 → 다 치우면 [치움 완료]',CTRL:()=>`<b>${r.name}</b> 정비 화면이 제어권 요청 → 승인/거절`,LOC:()=>`<b>${r.name}</b> 위치를 잃음 → 지도에서 위치 지정`,
+  STOP:()=>`<b>${r.name}</b> 정지 잠김 · ${stopText(r)}${stopLeft(r)?'':' · 풀 수 있음'}`}[q.kind]()}
+function banner(){const b=$('banner'),q=pending()[0],al=S.alarms.find(a=>!a.ack&&a.level==='err');let h='',cls='';
+  if(q){cls=['STOP','LOC'].includes(q.kind)?'err':'';h=`<span class="code">${reqCode(q)}</span><span>${reqText(q)}</span><span class="more">${clock(q.t)} · 확인 필요 ${pending().length}건</span>`}
+  else if(al){cls='err';h=`<span class="code">${al.code}</span><span>${al.robot?`<b>${R(al.robot).name}</b> `:''}${esc(al.text)}</span><span class="more">[알람 확인]으로 확인</span>`}
+  if(cache.banner!==h+cls){cache.banner=h+cls;b.innerHTML=h;b.className='banner'+(h?' show':'')+(cls?' '+cls:'')}}
+function openTop(){const q=pending()[0];if(q)openReq(q.id);else go('alarm')}
+function stateOf(r){const t=r.task&&T(r.task);if(!r.conn)return['끊김','err','st-err'];if(S.estop)return['비상정지','err','st-err'];if(r.ctrl!=='관제')return['현장 정비 중','judge','st-judge'];
+  if(r.stop.on)return['정지 잠김','err','st-err'];if(r.manual)return['직접 조종','man','st-man'];if(t&&t.phase==='human')return['사람 판정 대기','judge','st-judge'];if(t&&t.phase==='ai')return['AI 판정 중','ai','st-work'];
+  if(r.paused)return['멈춤 (사람)','idle','']; if(t&&t.status==='멈춤')return['멈춤','idle',''];if(t&&r.state==='waiting'&&t.steps[t.cur]&&t.steps[t.cur].zone&&ZONE.owner!==r.id)return['통로 기다림','idle',''];
+  if(t)return['작업 중','','st-work'];if(r.returning)return['돌아가는 중','idle',''];if(r.battery<7)return['충전 필요','err','st-err'];return['쉬는 중','idle','']}
+function robotCard(r){const t=r.task&&T(r.task),[lbl,bc,sc]=stateOf(r);let steps='<span style="background:none;padding:0">배정된 작업 없음</span>',prog=0;
+  if(t){steps=t.steps.map((s,i)=>`<span class="${i<t.cur?'done':i===t.cur?'cur'+(t.phase==='human'?' hold':''):''}">${i===t.cur&&t.phase==='ai'?'AI 판정':i===t.cur&&t.phase==='human'?'사람 판정':s.n}</span>`).join('');prog=t.cur/t.steps.length*100}
+  const why=r.stop.on?stopLeft(r):'',rq=S.requests.find(q=>q.robot===r.id);
+  return`<div class="rcard ${sc}"><div class="rc-h"><b>${r.name}</b><span class="tag">${S.sys==='sim'?'가상 로봇':r.real?'실물 · 192.168.1.103':'실물 · 주소 미정'}</span><span class="badge ${bc}">${lbl}</span></div>
+   <div class="rc-ag"><span>제어권 <b>${r.ctrl}</b></span><span>위치 <b class="${r.loc?'':'bad'}">${r.loc?'확인됨':'모름'}</b></span>${ZONE.owner===r.id?'<span class="chip">통로 사용 중</span>':''}${S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)?'<span class="chip a">제어권 요청 · 새 작업 안 줌</span>':''}</div>
+   ${r.stop.on&&r.ctrl==='관제'?`<div class="rc-stop">정지 잠김 · ${stopText(r)}${why?`<div class="offwhy" style="margin:2px 0 0">잠긴 버튼 · ${esc(why)}</div>`:''}</div>`:''}
+   <div style="margin-top:6px;font-size:13px">${t?`<span class="mono dim">${t.id}</span> ${taskText(t)}`:'<span class="dim">—</span>'}</div><div class="steps">${steps}</div><div class="bar"><i style="width:${prog}%"></i></div>
+   <div class="rc-f"><span>배터리 <b class="${r.battery<7?'bad':''}">${r.battery.toFixed(2)} V</b></span><span>통신 <b>${r.conn?Math.round(r.hb)+' ms':'—'}</b></span><span>서보 <b class="${r.stemp>=55?'bad':''}">${r.stemp.toFixed(0)}°C</b></span><span>잡은 것 <b>${r.carry?ITEMS[r.carry].ko:'없음'}</b></span></div>
+   <div class="rc-act">${r.ctrl!=='관제'?'':r.stop.on?`<button class="${why?'':'pri'}" ${why?'disabled':''} onclick="openReq('S${r.id}')">정지 풀기…</button>`:`<button ${r.conn?'':'disabled'} onclick="robotStop('${r.id}')">■ 이 로봇 정지</button>`}
+   ${rq?`<button style="border-color:var(--amber);color:var(--amber)" onclick="openReq(${rq.id})">요청 열기</button>`:''}<a href="panel-draft/robot.html?robot=${r.id}&mock=1" target="_blank" rel="noopener">정비 화면 (팀 패널) ↗</a></div></div>`}
+function queueHtml(){const it=pending().map(q=>`<div class="qi ${['STOP','LOC'].includes(q.kind)?'err':''}" onclick="openReq(${typeof q.id==='number'?q.id:`'${q.id}'`})"><span class="code ${['STOP','LOC'].includes(q.kind)?'err':''}">${reqCode(q)}</span><span>${reqText(q)}</span><span class="w">${Math.round(S.t-q.t)}초</span></div>`);
+  return it.length?`<div class="q">${it.join('')}</div>`:'<div class="qempty">지금 사람이 할 일이 없습니다. 판정 요청·장애물·정지·제어권 요청이 생기면 여기에 쌓입니다.</div>'}
+function logHtml(n=60,f){return S.logs.filter(l=>!f||f(l)).slice(0,n).map(l=>`<div><span class="dim">${clock(l.t)}</span><span class="lv-${l.lv}">${l.lv==='DECIDE'?'사람':l.lv}</span><span class="mute">${esc(l.src)}</span><span>${esc(l.m)}</span></div>`).join('')||'<div class="mute">기록 없음</div>'}
+const STC={'대기':'','진행 중':'b','멈춤':'a','완료':'','실패':'r','취소':''};
+function taskRows(l){return l.map(t=>`<tr><td class="mono">${t.id}${t.mode==='sim'?' <span class="chip p">시뮬</span>':''}</td><td>${TYPE_KO[t.type]}</td><td>${t.type==='sort'?`${ITEMS[t.color].ko} → ${t.judge&&t.judge.result==='불량'?'불량함':STATIONS[t.color].ko}`:t.type==='patrol'?'공용 통로':'통로 장애물'}${t.retryOf?` <span class="chip a">${t.retryOf} 다시</span>`:''}</td>
+  <td>${t.robot?R(t.robot).name:'<span class="mute">관제가 고름</span>'}</td><td><span class="chip ${STC[t.status]}">${t.result||t.status}</span></td><td>${t.judge?`${t.judge.result} <span class="mute">(${t.judge.by})</span>`:t.reason?`<span style="color:var(--red-t)">${t.reason}</span>`:'—'}</td><td class="mono">${t.started!=null?Math.round((t.ended||S.t)-t.started)+'초':'—'}</td><td class="mute">${t.by}</td></tr>`).join('')}
+const TH='<tr><th>작업</th><th>종류</th><th>내용</th><th>로봇</th><th>상태</th><th>판정 / 실패 사유</th><th>걸린 시간</th><th>지시</th></tr>';
+
+/* ---- 지도 (평면 SVG, 3D는 map3d.js) ---- */
+function mapSvg(){const A=L.arena,D=L.drop.size;let s=`<svg viewBox="-8 -8 ${A.w+16} ${A.h+16}" xmlns="http://www.w3.org/2000/svg"><image href="${A.floor}" x="0" y="0" width="${A.w}" height="${A.h}" opacity=".5" preserveAspectRatio="none"/>
+  <rect x="0" y="0" width="${A.w}" height="${A.h}" fill="none" stroke="#5b6b80" stroke-width="2"/>
+  <rect x="${ZONE.x1}" y="${ZONE.y1}" width="${ZONE.x2-ZONE.x1}" height="${ZONE.y2-ZONE.y1}" fill="${S.zoneBlocked?'rgba(239,68,68,.25)':ZONE.owner?'rgba(148,163,184,.35)':'rgba(148,163,184,.12)'}" stroke="#94a3b8" stroke-dasharray="4 3"/>
+  <text x="${ZONE.x1+4}" y="${ZONE.y2-4}" fill="#cbd5e1" font-size="8">공용 통로 · ${S.zoneBlocked?'막힘':ZONE.owner?R(ZONE.owner).name+' 사용 중':'비어 있음'} · 한 번에 한 대</text>`;
+  for(const[k,st]of Object.entries(STATIONS)){const a=st.at,c=k==='reject'?'#94a3b8':ITEMS[k].c;s+=`<rect x="${a.x-D.w/2}" y="${a.y-D.d/2}" width="${D.w}" height="${D.d}" fill="rgba(11,16,22,.6)" stroke="${c}" stroke-width="2.5"/><text x="${a.x}" y="${a.y+3}" fill="#fff" font-size="8" text-anchor="middle">${S.recv[k]}</text><text x="${a.x}" y="${a.y-D.d/2-3}" fill="#cbd5e1" font-size="7" text-anchor="middle">${st.ko}</text>`}
+  for(const[k,it]of Object.entries(ITEMS)){const a=it.at;s+=`<rect x="${a.x-16}" y="${a.y-11}" width="32" height="30" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 2"/><text x="${a.x}" y="${a.y+27}" fill="#cbd5e1" font-size="7" text-anchor="middle">${it.ko} ${S.stock[k]}</text>`}
+  for(const b of S.blocks)s+=`<rect x="${b.x-2.5}" y="${b.y-2.5}" width="5" height="5" fill="${ITEMS[b.c].c}" stroke="#fff" stroke-width=".6"/>`;
+  for(const o of S.obstacles)s+=`<rect x="${o.x-o.w/2}" y="${o.y-o.h/2}" width="${o.w}" height="${o.h}" fill="#ef4444" transform="rotate(18 ${o.x} ${o.y})"/>`;
+  for(const r of S.robots){const t=r.task&&T(r.task),st=t&&t.steps[t.cur],[lbl,bc]=stateOf(r),col={'':'#e2e8f0',ai:'#22d3ee',judge:'#f59e0b',err:'#ef4444',idle:'#94a3b8',man:'#3b82f6'}[bc];
+    s+=`<rect x="${r.home.x-15}" y="${r.home.y-11}" width="30" height="22" fill="none" stroke="#5b6b80" stroke-dasharray="2 2"/>`;
+    if(st&&st.tg&&st.kind==='move'&&t.status==='진행 중')s+=`<line x1="${r.pose.x}" y1="${r.pose.y}" x2="${st.tg.x}" y2="${st.tg.y}" stroke="${col}" stroke-dasharray="3 3" opacity=".7"/>`;
+    s+=`<circle cx="${r.pose.x}" cy="${r.pose.y}" r="11" fill="#0e151d" stroke="${col}" stroke-width="3"/><line x1="${r.pose.x}" y1="${r.pose.y}" x2="${(r.pose.x+Math.cos(r.yaw)*15).toFixed(1)}" y2="${(r.pose.y-Math.sin(r.yaw)*15).toFixed(1)}" stroke="${col}" stroke-width="2"/>
+     <text x="${r.pose.x}" y="${r.pose.y+3}" fill="#fff" font-size="8" font-weight="700" text-anchor="middle">${r.id==='robot1'?1:2}</text>${r.carry?`<rect x="${r.pose.x+7}" y="${r.pose.y-14}" width="7" height="7" fill="${ITEMS[r.carry].c}"/>`:''}<text x="${r.pose.x}" y="${r.pose.y-15}" fill="${col}" font-size="7" text-anchor="middle">${lbl}</text>`}
+  return s+'</svg>'}
+window.MAP3D_STATE=()=>({S,ITEMS,STATIONS,ZONE,R,T:id=>{const t=T(id);return t&&{status:t.status,cur:t.cur,steps:t.steps.map(x=>({kind:x.kind,action:x.n,target:x.tg||(x.kind==='move'?targetOf(t,R(t.robot)||S.robots[0],x):null)}))}},L,EDIT:null,DRV:{hit:''}});
+function mapCard(){return`<section class="card"><h3>작업장 <span class="mute" style="font-weight:400">울타리 안쪽 3.10 × 2.70 m · 배치는 임의(layout.js)</span><span class="r"><span class="seg">${[['flat','평면'],['chase','3D 따라가기'],['top','3D 위에서'],['free','3D 자유']].map(([k,l])=>`<button class="${S.mapv===k?'on':''}" onclick="mapView('${k}')">${l}</button>`).join('')}</span>
+  <span class="seg">${S.robots.map(r=>`<button class="${S.follow===r.id?'on':''}" onclick="S.follow='${r.id}';if(window.MAP3D)MAP3D.setFollow('${r.id}');built='';render(true)">${r.name}</button>`).join('')}</span></span></h3><div class="strip" id="m-strip"></div><div id="mapbox"></div></section>`}
+function mapView(v){S.mapv=v;built='';render(true)}
+function mountMap(){const box=$('mapbox');if(!box)return;if(S.mapv==='flat'){box.innerHTML=mapSvg();return}
+  box.innerHTML='<div class="map3d-hud"></div>';const go3=()=>{if(window.MAP3D&&MAP3D.supported){MAP3D.mount(box);MAP3D.setMode(S.mapv);MAP3D.setFollow(S.follow)}else if(window.MAP3D){box.innerHTML='<p class="note" style="padding:14px">이 브라우저에서는 3D를 그릴 수 없습니다(WebGL2 없음). 평면으로 보세요.</p>'}else setTimeout(go3,150)};go3()}
+addEventListener('map3d-change',e=>{S.mapv=e.detail.mode;S.follow=e.detail.follow;cache.side=null;const seg=document.querySelectorAll('#content .seg')[0];if(seg)seg.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',['flat','chase','top','free'][i]===S.mapv))});
+function updMap(){if(S.mapv==='flat'){set('mapbox',mapSvg())}else if(window.MAP3D)MAP3D.wake();
+  const s=ST(),tot=s.done+s.failed;set('m-strip',`<span>대기 작업<b>${S.tasks.filter(t=>t.status==='대기').length}</b></span><span>${S.sys==='sim'?'시뮬 선별 (실적 아님)':'오늘 선별'}<b>${s.done}</b></span><span>성공률<b>${(tot?s.done/tot*100:0).toFixed(0)}%</b></span><span>사람 판정<b>${s.byHuman}</b></span><span>바닥 블록<b>${['red','blue','green'].map(k=>S.stock[k]).join('·')}</b></span><span>불량함<b>${S.recv.reject}</b></span>`)}
+
+const VIEWS={
+ main:{html:()=>`<div class="grid gmain">${mapCard()}<div class="rcol"><section class="card"><h3>확인 필요 <span class="r" id="m-qn"></span></h3><div id="m-q"></div></section><div id="m-r1"></div><div id="m-r2"></div></div></div>
+   <div class="grid g2" style="margin-top:12px"><section class="card"><h3>작업 <span class="r"><a href="#" onclick="go('task');return false">작업 지시 · 전체 →</a></span></h3><table><thead>${TH}</thead><tbody id="m-tasks"></tbody></table></section><section class="card"><h3>실시간 로그</h3><div class="log" id="m-log"></div></section></div>`,
+  mount:mountMap,upd(){updMap();const n=pending().length;set('m-qn',n?`<span class="chip a">${n}건</span>`:'');set('m-q',queueHtml());set('m-r1',robotCard(S.robots[0]));set('m-r2',robotCard(S.robots[1]));
+   set('m-tasks',taskRows(S.tasks.slice(0,6))||'<tr><td colspan=8 class="mute">작업 없음 · 아래 [운전 시작]을 누르면 관제가 작업을 만들고 나눠 줍니다</td></tr>');set('m-log',logHtml(60))}},
+ task:{html:()=>`<div class="grid" style="grid-template-columns:minmax(300px,380px) minmax(0,1fr)"><section class="card"><h3>작업 지시</h3><div id="t-form"></div></section><section class="card"><h3>작업 목록</h3><table><thead>${TH}</thead><tbody id="t-list"></tbody></table></section></div>`,
+  upd(){const f=S.form,ob=(k,v,l)=>`<button class="${f[k]===v?'on':''}" onclick="S.form.${k}='${v}';cache['t-form']='';render(true)">${l}</button>`;
+   set('t-form',`<div class="form"><label>종류</label><div class="opts">${ob('type','sort','선별')}${ob('type','patrol','순찰')}</div>
+    ${f.type==='sort'?`<label>옮길 큐브</label><div class="opts">${['red','blue','green'].map(k=>ob('color',k,`${COLORS[k].ko} (${S.stock[k]})`)).join('')}</div>`:''}
+    <label>맡길 로봇</label><div class="opts">${ob('robot','auto','관제가 고름')}${S.robots.map(r=>ob('robot',r.id,r.name)).join('')}</div><span></span><div><button class="b-blue" style="height:40px;padding:0 20px;border:0;border-radius:8px;font-weight:800" onclick="newTask(S.form.type,{color:S.form.color,robot:S.form.robot==='auto'?null:S.form.robot});render(true)">지시하기</button></div></div>
+    <p class="note">선별은 집기 → 판정 → 정상이면 같은 색 수거함, 불량이면 불량함에 넣고 같은 색을 다시 지시합니다. 운전이 '운전 중'일 때 쉬는 로봇 중 가까운 쪽에 나눠 줍니다.</p>
+    <pre class="mono" style="font-size:12px;background:var(--well);border:1px solid var(--line);border-radius:6px;padding:8px;color:#9fb0c4;white-space:pre-wrap">${esc(JSON.stringify({type:'cmd.task',task_id:'T-'+String(S.seq).padStart(4,'0'),robot_id:f.robot==='auto'?'(관제가 고름)':f.robot,kind:f.type,action:actionList({type:f.type,color:f.color})},null,1))}</pre>`);
+   set('t-list',taskRows(S.tasks.slice(0,40))||'<tr><td colspan=8 class="mute">없음</td></tr>')}},
+ alarm:{html:()=>`<div class="grid g2"><section class="card"><h3>알람 <span class="r"><button class="seg" style="padding:2px 10px" onclick="cmd('reset')">모두 확인</button></span></h3><table id="al"></table></section><section class="card"><h3>로그</h3><div class="log tall" id="lg"></div></section></div>
+   <section class="card" style="margin-top:12px"><h3>돌발상황 번호 <span class="r mute">시나리오 6장 + 부팀장 목업 번호를 합침 · E12·E15는 임시 번호</span></h3><div style="display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px">${Object.entries(ECODE).map(([k,v])=>`<span><b class="mono" style="color:var(--amber)">${k}</b> ${v}</span>`).join('')}</div></section>`,
+  upd(){set('al','<tr><th>시각</th><th>번호</th><th>로봇</th><th>내용</th><th>상태</th></tr>'+(S.alarms.slice(0,60).map(a=>`<tr><td class="mono">${clock(a.t)}</td><td class="mono" style="color:${a.level==='err'?'var(--red-t)':'var(--amber)'}">${a.code}</td><td>${a.robot?R(a.robot).name:'관제'}</td><td>${esc(a.text)}</td><td>${a.ack?'<span class="chip">확인됨</span>':'<span class="chip r">활성</span>'}</td></tr>`).join('')||'<tr><td colspan=5 class="mute">알람 없음</td></tr>'));set('lg',logHtml(300))}},
+ prod:{html:()=>`<div class="grid g2"><section class="card"><h3>선별 실적 <span class="r" id="pd-sw"></span></h3><div id="pd-k"></div></section><section class="card"><h3>누가 정했나 · 실패 사유 · 로봇별</h3><div id="pd-w"></div></section></div>`,
+  upd(){const sv=S.prodView,s=S.stats[sv],tot=s.done+s.failed,avg=s.times.length?s.times.reduce((a,b)=>a+b,0)/s.times.length:0,n=s.byRobot+s.byAI+s.byHuman||1;
+   set('pd-sw',`<span class="seg"><button class="${sv==='real'?'on':''}" onclick="S.prodView='real';render(true)">실제 운전</button><button class="${sv==='sim'?'on':''}" onclick="S.prodView='sim';render(true)">시뮬레이션 기록</button></span>`);
+   set('pd-k',(sv==='sim'?'<div class="simnote">가상 로봇 결과 · 실적에 안 들어감 (<span class="mono">mode = sim</span>)</div>':'<p class="note" style="margin:0 0 8px">실물 로봇 결과만 셉니다 (<span class="mono">mode = real</span>).</p>')+`<div class="kpis"><div class="kpi"><div class="l">선별 처리</div><div class="v">${s.done}<small> 건</small></div></div><div class="kpi"><div class="l">정상 → 수거함</div><div class="v">${s.normal}</div></div><div class="kpi"><div class="l">불량 → 불량함</div><div class="v">${s.defect}</div></div><div class="kpi"><div class="l">성공률 (실패 ${s.failed})</div><div class="v">${(tot?s.done/tot*100:0).toFixed(1)}<small>%</small></div></div><div class="kpi"><div class="l">사람이 판정</div><div class="v" style="color:var(--amber)">${s.byHuman}<small> / AI ${s.byAI}</small></div></div><div class="kpi"><div class="l">평균 처리 시간</div><div class="v">${avg.toFixed(1)}<small>초</small></div></div></div>`);
+   const w=(v,c,l)=>v?`<div style="width:${v/n*100}%;background:${c};display:flex;align-items:center;justify-content:center;color:#0b1016;font-size:12px;font-weight:700">${l} ${v}</div>`:'';
+   set('pd-w',`<div style="display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--track)">${w(s.byRobot,'#94a3b8','로봇')}${w(s.byAI,'#22d3ee','AI')}${w(s.byHuman,'#f59e0b','사람')}</div><p class="note">AI는 사진 판정만 돕고 로봇 명령은 만들지 않습니다. 판정마다 정한 쪽을 남깁니다.</p>
+    <table style="margin-top:8px"><tr><th>실패 사유</th><th>횟수</th></tr>${Object.entries(s.reasons).map(([k,v])=>`<tr><td><b class="mono" style="color:var(--amber)">${k}</b> ${ECODE[k]}</td><td class="mono">${v}</td></tr>`).join('')||'<tr><td colspan=2 class="mute">없음</td></tr>'}</table>
+    <table style="margin-top:8px"><tr><th>로봇</th><th>완료</th><th>실패</th></tr>${S.robots.map(r=>`<tr><td>${r.name}</td><td class="mono">${s.per[r.id].done}</td><td class="mono">${s.per[r.id].fail}</td></tr>`).join('')}</table>`)}},
+ robot:{html:()=>`<div class="grid g2"><div id="rb-1"></div><div id="rb-2"></div></div><section class="card" style="margin-top:12px"><h3>로봇 안 에이전트가 늘 지키는 것 <span class="r mute">부팀장 정비 화면 규칙 · 관제가 끊겨도 로봇이 스스로</span></h3>
+   <table><tr><th>항목</th><th>규칙</th><th>번호</th></tr><tr><td>관제 신호</td><td>0.5초마다 받음 · 관제가 제어 중일 때 1초 넘게 없으면 스스로 정지 잠김</td><td class="mono">E8</td></tr><tr><td>서보 온도</td><td>55°C 알림 · 65°C 정지 후 쉬는 자세 · 50°C 아래로 식어야 풀림</td><td class="mono">E12</td></tr>
+   <tr><td>배터리</td><td>7.0 V 아래 알림, 지금 작업 뒤 배정에서 뺌</td><td class="mono">E6</td></tr><tr><td>위치</td><td>모르면 가기 명령 거절 · 가는 중 잃으면 정지</td><td class="mono">E15</td></tr><tr><td>제어권</td><td>관제 / 정비 화면 중 하나 · 바뀌면 정지 잠김 · 멈추는 것은 누구나, 움직이는 것은 제어권 쪽만</td><td class="mono">CTRL</td></tr>
+   <tr><td>켜질 때</td><td>정지 상태로 켜짐 · 스스로 움직이지 않음</td><td class="mono">—</td></tr><tr><td>정비 화면 주행</td><td>누르고 있는 동안만 · 손 떼거나 화면을 벗어나면 0</td><td class="mono">—</td></tr></table>
+   <p class="note">팀 문서(인터락.md)의 끊김 기준은 2.0초·2.5초로 적혀 있고, 부팀장 정비 화면은 1초입니다. 어느 쪽으로 할지 재확인 필요.</p></section>`,
+  upd(){S.robots.forEach((r,i)=>set('rb-'+(i+1),`<section class="card"><h3>${r.name} <span class="r"><a href="panel-draft/robot.html?robot=${r.id}&mock=1" target="_blank" rel="noopener">정비 화면 (팀 패널, 모의) ↗</a></span></h3>
+    <dl class="facts"><dt>상태</dt><dd>${stateOf(r)[0]}</dd><dt>제어권</dt><dd>${r.ctrl}</dd><dt>정지</dt><dd>${r.stop.on?stopText(r):'없음'}</dd><dt>위치</dt><dd class="mono">x ${(r.pose.x/100).toFixed(2)} · y ${(r.pose.y/100).toFixed(2)} m</dd><dt>배터리</dt><dd class="mono">${r.battery.toFixed(2)} V</dd><dt>서보 최고</dt><dd class="mono">${r.stemp.toFixed(0)}°C</dd>
+    <dt>주소</dt><dd>${S.sys==='sim'?'가상 로봇 (교실 PC)':r.real?'192.168.1.103 · 정비 화면 :8081 (예정)':'미정'}</dd><dt>알려진 것</dt><dd>${r.id==='robot1'?'손목 4번 서보 바꾼 뒤 잠금 풂(12/14 결정) · 실제 집기 시험 재확인 필요':'정지 시험(12/16) 결과는 팀 저장소 robot2/ · 실제 집기 미확인'}</dd></dl></section>`))}},
+ sim:{html:()=>`<div class="simnote">시뮬레이션 모드에서만 보이는 화면입니다. 가상 로봇에 돌발상황을 일부러 일으켜 관제의 대응을 시험합니다. 실제 모드로 바꾸면 이 탭이 사라집니다.</div>
+   <div class="grid g2"><section class="card"><h3>돌발상황 만들기 <span class="r" id="e-r"></span></h3><div class="inj">
+   <button onclick="inject('E10')"><b>E10</b>판정 애매 (다음 선별)</button><button onclick="inject('E11')"><b>E11</b>통로 장애물 (다음 순찰)</button>
+   <button onclick="inject('E8')"><b>E8</b>연결 끊김 5초 · 정지 잠김</button><button onclick="inject('CTRL')"><b>CTRL</b>정비 화면 제어권 요청 / 돌려줌</button>
+   <button onclick="inject('LOC')"><b>E15</b>위치 잃음</button><button onclick="inject('HOT')"><b>E12</b>서보 과열</button>
+   <button onclick="inject('E4')"><b>E4</b>두 대가 동시에 통로</button><button onclick="inject('E2')"><b>E2</b>집기 1번 실패</button>
+   <button onclick="inject('E5')"><b>E5</b>가는 길에 사람</button><button onclick="inject('E6')"><b>E6</b>배터리 부족</button>
+   <button onclick="inject('FILL')"><b>↺</b>바닥 블록 채우기</button><button onclick="inject('CHARGE')"><b>↺</b>배터리 충전</button></div>
+   <label class="chk" style="margin-top:10px;border:0"><input type="checkbox" id="vop" onchange="S.virtOp=this.checked"> 가상 운영자 (6초 뒤 판정·장애물·위치 요청에 대신 답함, 제어권은 안 건드림)</label></section>
+   <section class="card"><h3>직접 조종 (키보드) <span class="r" id="d-r"></span></h3><div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><div class="keys" id="d-keys"></div><div style="font-size:13px;line-height:1.7">W·S 앞뒤 · A·D 옆 · Q·E 회전 · Space 멈춤<br>키를 누르고 있는 동안만 움직입니다.<div class="offwhy" id="d-why"></div></div></div>
+   <p class="note">이전 3D 시뮬레이터(landerpi-sim)와 같은 키 배치. 지도 3D 따라가기와 함께 보면 좋습니다. 실물 로봇 조종은 관제가 아니라 정비 화면(팀 패널)에서 합니다.</p></section></div>
+   <div style="margin-top:12px">${mapCard()}</div>`,
+  mount:mountMap,upd(){updMap();set('e-r',`대상 <span class="seg">${S.robots.map(r=>`<button class="${S.injRobot===r.id?'on':''}" onclick="S.injRobot='${r.id}';render(true)">${r.name}</button>`).join('')}</span>`);if($('vop'))$('vop').checked=S.virtOp;
+   set('d-r',`<span class="seg">${S.robots.map(r=>`<button class="${S.drive.id===r.id?'on':''}" onclick="R(S.drive.id).manual=false;S.drive.id='${r.id}';S.drive.keys={};render(true)">${r.name}</button>`).join('')}</span>`);
+   const k=S.drive.keys;set('d-keys',[['q','Q'],['w','W'],['e','E'],['a','A'],['s','S'],['d','D']].map(([x,l])=>`<span class="${k[x]?'on':''}">${l}</span>`).join(''));const w=driveWhy(R(S.drive.id));set('d-why',w?'지금은 안 됨 · '+esc(w):'조종할 수 있습니다')}},
+ proto:{html:()=>`<div class="grid g2"><section class="card"><h3>관제 ↔ 로봇 메시지 (최근) <span class="r"><span class="chip b">↓ 관제 → 로봇</span> <span class="chip">↑ 로봇 → 관제</span></span></h3><div class="log tall" id="pm" style="max-height:620px"></div></section>
+   <section class="card"><h3>약속 v1 초안 <span class="r mute">v0 작업 형식 + 부팀장 에이전트 메시지</span></h3><table>
+   <tr><th>종류</th><th>방향</th><th>뜻</th></tr><tr><td class="mono">heartbeat</td><td>↓</td><td>0.5초마다. 끊기면 로봇이 스스로 정지 (E8)</td></tr><tr><td class="mono">hello · state</td><td>↑</td><td>접속할 때 / 1초마다: 제어권·위치·정지 원인·배터리·서보 온도·지금 단계</td></tr>
+   <tr><td class="mono">cmd.task</td><td>↓</td><td>작업과 단계. action은 수업 예제 형식 그대로(move, pick, inspect, place)</td></tr><tr><td class="mono">accept · reject · result</td><td>↑</td><td>받음 / 거절(이유) / 끝난 결과</td></tr>
+   <tr><td class="mono">event</td><td>↑</td><td>단계 결과, 판정 점수, 장애물, 통로 놓음, 정지(원인 목록)</td></tr><tr><td class="mono">cmd.zone</td><td>↓</td><td>공용 통로 사용 허락 (한 번에 한 대)</td></tr>
+   <tr><td class="mono">cmd.judge</td><td>↓</td><td>AI·사람이 정한 판정 결과</td></tr><tr><td class="mono">cmd.stop · cmd.resume · cmd.cancel</td><td>↓</td><td>이 로봇 정지 / 정지 풀기(원인이 남으면 로봇이 거절) / 작업 취소</td></tr>
+   <tr><td class="mono">ctrl.request · grant · deny · changed</td><td>↕</td><td>정비 화면의 제어권 요청과 답</td></tr><tr><td class="mono">cmd.localize</td><td>↓</td><td>지도에서 지정한 위치로 다시 위치 잡기</td></tr></table>
+   <p class="note">연결: 로봇 에이전트 → 관제 WebSocket + 로봇마다 토큰. rosbridge(9090)는 로봇 밖으로 열지 않고 같은 Wi-Fi 정비 때만. 확정은 관제 A(약속 v1).</p></section></div>`,
+  upd(){set('pm',S.msgs.slice(0,60).map(m=>`<div style="grid-template-columns:64px 18px 1fr"><span class="dim">${clock(m.t)}</span><span class="${m.dir==='down'?'lv-DECIDE':'mute'}">${m.dir==='down'?'↓':'↑'}</span><span style="word-break:break-all" class="${m.dir==='down'?'lv-DECIDE':''}">${esc(JSON.stringify(m.o))}</span></div>`).join('')||'<span class="mute">아직 없음 · 운전을 시작해 보세요</span>')}},
+ about:{html:()=>`<section class="card"><h3>이 판은 무엇을 합쳤나 <span class="r mute">2026-12-17 · 목업 v2</span></h3>
+   <p style="margin:0 0 10px">부팀장 관제 HMI와 로봇 정비 화면, 팀장 관제 목업·시뮬레이터·팀 패널을 비교해 장점만 모은 판입니다. 서버 없이 열리고 모든 값은 가짜입니다.</p>
+   <table><tr><th>부분</th><th>어디서</th><th>이유</th></tr>
+   <tr><td>주제·용어 (재활용센터: 선별·순찰·치우기, 수거함·불량함)</td><td><span class="from f-s">부팀장</span></td><td>12/14에 정한 주제와 기획발표 v23에 맞음. 팀장 목업은 옛 주제(부품·공정함) 그대로였음</td></tr>
+   <tr><td>화면 뼈대 (위 상태 줄, 알람 배너, 확인 필요 대기열, 아래 조작 줄)</td><td><span class="from f-s">부팀장</span></td><td>운영자가 "지금 무엇을 해야 하나"를 한 곳에서 봄</td></tr>
+   <tr><td>정지 잠김(원인 목록)·제어권(관제 / 정비 화면)·판정 3단</td><td><span class="from f-s">부팀장</span></td><td>안전 규칙이 로봇 에이전트 쪽과 같은 말로 맞음</td></tr>
+   <tr><td>시뮬레이션 / 실제 모드, 기록 나누기(mode = sim)</td><td><span class="from f-s">부팀장</span></td><td>시험 기록이 실적에 섞이지 않음</td></tr>
+   <tr><td>경기장·바닥 그림·배치 한 곳(layout.js), 3D 보기</td><td><span class="from f-l">팀장</span></td><td>실제 3.10 × 2.70 m. 자리를 재면 숫자 한 곳만 바꿈</td></tr>
+   <tr><td>시뮬레이터 키보드 직접 조종</td><td><span class="from f-l">팀장</span></td><td>이전 3D 시뮬레이터와 같은 키, 발표 때 보여 주기 좋음</td></tr>
+   <tr><td>정비 화면 = 팀 패널(카메라·라이다·SLAM·팔)</td><td><span class="from f-l">팀장</span> + <span class="from f-s">부팀장</span></td><td>실제 로봇에서 써 본 카드는 팀 패널, 규칙(제어권·누르는 동안만)은 부팀장 정비 화면</td></tr>
+   <tr><td>판정 기준·재시도 숫자</td><td><span class="from f-n">임시</span></td><td>X 표시 실측 전. 2차에 레시피 버전으로</td></tr></table>
+   <h3 style="margin-top:14px">1차에 만들 것과 2차로 미룬 것</h3><table><tr><th>1차 (1/8까지, 기본 시나리오)</th><th>2차 (여유가 되면)</th></tr>
+   <tr><td>작업 흐름(선별·순찰·치우기), 배정, 공용 통로 한 대씩, 정지 잠김·제어권, 판정 3단, 알람·확인 필요, 실적, 시뮬/실제 모드, 지도(평면·3D)</td><td>레시피 버전·권한(운영자/엔지니어/관리자), 디바이스 토큰 등록 화면, 지도·좌표 전체 검증(±5 cm·5°), 설정 목록 분류, 엔지니어 돌발상황 23가지</td></tr></table>
+   <p class="note">자세한 비교와 새 역할 나누기는 팀 저장소 docs/관제-새판.md와 docs/역할분담.md에 있습니다. 이전 목업: <a href="control.html">관제 목업 v1</a> · <a href="panel-draft/">팀 패널 초안</a></p></section>`,upd(){}}
+};
+
+/* ---- 팝업 ---- */
+function closeModal(){$('modal').classList.remove('show');modalReq=null;S.mk=null}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function photo(c){return`<svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg"><rect width="300" height="200" fill="#2b3037"/><rect x="0" y="150" width="300" height="50" fill="#22272d"/><rect x="60" y="20" width="26" height="110" rx="4" fill="#6b7280"/><rect x="214" y="20" width="26" height="110" rx="4" fill="#6b7280"/>
+  <rect x="100" y="45" width="100" height="100" rx="6" fill="${c}" opacity=".9"/><line x1="118" y1="62" x2="160" y2="104" stroke="#111" stroke-width="7" opacity=".45"/><ellipse cx="170" cy="120" rx="18" ry="8" fill="#fff" opacity=".35"/><text x="8" y="192" fill="#cbd5e1" font-size="10" font-family="monospace">그리퍼 카메라 · X 표시 확인</text></svg>`}
+function openReq(id){if(String(id).startsWith('S')){openStop(String(id).slice(1));return}id=+id;const q=S.requests.find(x=>x.id===id);if(!q)return;modalReq=id;const r=R(q.robot),box=$('mbox');box.className='mbox'+(q.kind==='LOC'?' err':'');
+  if(q.kind==='E10'){const t=T(q.task);box.innerHTML=`<h2><span class="code">E10</span>판정이 애매합니다 · 사람이 정해 주세요</h2><div class="why">${r.name}가 ${q.task} ${ITEMS[q.color].ko}를 <b>든 채로 멈춰</b> 있습니다. 로봇 점수도, AI 판정도 애매했습니다.</div>
+    <div class="mgrid">${photo(ITEMS[q.color].c)}<dl class="facts"><dt>① 로봇 점수</dt><dd><span class="mono">${q.score.toFixed(2)}</span> <span class="chip a">애매</span> <span class="mute">(정상 ≥ ${RCP.hi}, 불량 ≤ ${RCP.lo})</span></dd><dt>② 관제 AI</dt><dd>${q.model} · <span class="chip a">애매</span></dd><dt>③ 사람</dt><dd><b>지금 결정</b> · 운영자 이름으로 기록</dd>
+    <dt>정상이면</dt><dd>${STATIONS[q.color].ko}에 넣음</dd><dt>불량이면</dt><dd>불량함에 넣고 같은 색을 다시 지시</dd></dl></div>
+    <div class="mbtns"><button class="b-n" onclick="resolveReq(${id},'정상')">정상 → ${STATIONS[q.color].ko}</button><button class="b-n" onclick="resolveReq(${id},'불량')">불량 → 불량함</button></div><div class="mfoot"><span>AI는 판정만 돕고 로봇 명령은 만들지 않습니다.</span><button onclick="closeModal()">나중에 (로봇은 들고 기다림)</button></div>`}
+  if(q.kind==='E11'){const best=S.robots.filter(usable).sort((a,b)=>(a.task?1:0)-(b.task?1:0))[0];box.innerHTML=`<h2><span class="code">E11</span>공용 통로에 장애물이 있습니다</h2><div class="why">${r.name}가 순찰하다 찾았습니다(${esc(q.label)}). 치울 때까지 <b>통로를 지나는 작업은 기다립니다</b>.</div>
+    <dl class="facts"><dt>관제 추천</dt><dd>${best?best.name+(best.task?' (지금 작업 뒤)':' (쉬는 중)'):'쓸 수 있는 로봇 없음'}가 치우기</dd><dt>로봇이 치우면</dt><dd>집어서 불량함에 버림 → 통로 다시 열림</dd></dl>
+    <div class="mbtns"><button class="b-blue" onclick="resolveReq(${id},'robot')">로봇이 치우기</button><button class="b-n" onclick="resolveReq(${id},'human')">사람이 치우기</button></div><div class="mfoot"><span>장애물 찾기는 AI가, 통로 막기는 규칙이, 치울 방법은 사람이 정합니다.</span><button onclick="closeModal()">닫기</button></div>`}
+  if(q.kind==='E11done')box.innerHTML=`<h2>사람이 공용 통로를 치우는 중</h2><div class="why">다 치웠으면 눌러 주세요. 그 전까지 통로는 막혀 있습니다.</div><div class="mbtns"><button class="b-blue" onclick="resolveReq(${id},'done')">치움 완료 · 통로 열기</button></div><div class="mfoot"><span></span><button onclick="closeModal()">닫기</button></div>`;
+  if(q.kind==='CTRL'){const w=ctrlWhy(r);box.innerHTML=`<h2><span class="code">CTRL</span>${r.name} 정비 화면이 제어권을 요청합니다</h2><div class="why">로봇 옆 정비 화면(팀 패널)에서 요청했습니다. 승인하면 <b>관제는 이 로봇에 명령을 보내지 않고</b>, 정비 화면이 누르고 있는 동안만 로봇을 움직입니다.</div>
+    <dl class="facts"><dt>지금 작업</dt><dd>${r.task||'없음'}</dd><dt>승인하면</dt><dd>로봇은 정지 잠김으로 시작 · 정비 화면이 확인하고 풂</dd><dt>돌려받으면</dt><dd>다시 정지 잠김 · 관제가 현장 확인 뒤 풂</dd></dl>${w?`<div class="offwhy">잠긴 버튼 · ${esc(w)}</div>`:''}
+    <div class="mbtns"><button class="b-blue" ${w?'disabled':''} onclick="resolveReq(${id},'grant')">승인 · 정비 화면에 넘기기</button><button class="b-n" onclick="resolveReq(${id},'deny')">거절</button></div><div class="mfoot"><span>승인한 사람과 시각은 기록에 남습니다.</span><button onclick="closeModal()">나중에</button></div>`}
+  if(q.kind==='LOC')box.innerHTML=`<h2><span class="code err">E15</span>${r.name} 위치를 잃었습니다</h2><div class="why">현장에서 로봇이 있는 곳을 확인하고 지도에서 위치를 지정해 주세요${r.stop.on?' · 정지 잠김은 그 뒤 따로 풉니다':''}.</div>
+    <dl class="facts"><dt>마지막으로 안 위치</dt><dd class="mono">x ${(r.pose.x/100).toFixed(2)} · y ${(r.pose.y/100).toFixed(2)} m</dd><dt>지정하면</dt><dd>로봇이 그 자리에서 다시 위치를 잡음 (cmd.localize)</dd></dl>
+    <div class="mbtns"><button class="b-blue" ${r.conn&&r.ctrl==='관제'?'':'disabled'} onclick="resolveReq(${id},'set')">마지막 위치로 지정</button></div><div class="mfoot"><span>실제로는 지도에서 눌러 위치와 방향을 정합니다.</span><button onclick="closeModal()">나중에</button></div>`;
+  $('modal').classList.add('show')}
+function openStop(rid){const r=R(rid);if(!r||!r.stop.on){closeModal();render(true);return}modalReq='S'+rid;const box=$('mbox');box.className='mbox err';const t=r.task&&T(r.task),st=t&&t.steps[t.cur],why=stopLeft(r);
+  const rows=r.stop.causes.map(c=>{const left=c==='E12'&&r.stemp>=50?`아직 ${r.stemp.toFixed(0)}°C`:c==='E15'&&!r.loc?'위치 모름':c==='E8'&&!r.conn?'끊김':'';return`<dt>${c}</dt><dd>${STOP_WHY[c]||c} · ${left?`<span style="color:var(--red-t)">${left}</span>`:'원인 없어짐'}</dd>`}).join('');
+  box.innerHTML=`<h2><span class="code err">${reqCode({kind:'STOP',robot:rid})}</span>${r.name} 정지 잠김</h2><div class="why">로봇 에이전트가 정지를 잠갔습니다. <b>저절로 풀리지 않고</b>, 원인이 모두 없어진 뒤 운영자가 풀어야 다시 움직입니다. 풀면 멈춘 단계를 처음부터 다시 보냅니다.</div>
+   <dl class="facts">${rows}<dt>작업</dt><dd>${t?`<span class="mono">${t.id}</span> · ${st?st.n:'—'} (${t.cur+1}/${t.steps.length})에서 멈춤`:'없음'}</dd><dt>잡고 있음</dt><dd>${r.carry?ITEMS[r.carry].ko:'없음'}</dd></dl>${why?`<div class="offwhy">잠긴 버튼 · ${esc(why)}</div>`:''}
+   <div class="mbtns"><button class="b-blue" ${why?'disabled':''} onclick="resolveReq('S${rid}','clear')">${t?'▶ 정지 풀고 이어가기':'정지 풀기'}</button>${t?`<button class="b-n" onclick="resolveReq('S${rid}','cancel')">작업 취소</button>`:''}</div><div class="mfoot"><span>현장을 눈으로 확인한 뒤 누르세요.</span><button onclick="closeModal()">나중에</button></div>`;
+  $('modal').classList.add('show')}
+
+/* ---- 시작 ---- */
+fillBlocks();
+[['관제','INFO','관제 서버 시작 (목업 v2)'],['관제','INFO','배치: '+L.name+(L.custom?' (이 브라우저에서 바꾼 값)':'')],['1호기','INFO','연결됨 · hello 받음 (가상)'],['2호기','INFO','연결됨 · hello 받음 (가상)'],['AI','INFO','Bedrock 확인: 정상 · Ollama 대기']].forEach(([s,l,m])=>log(s,l,m));
+msg('up',{type:'hello',robot_id:'robot1',agent:'0.1.0',ctrl:'관제',stop:[]});msg('up',{type:'hello',robot_id:'robot2',agent:'0.1.0',ctrl:'관제',stop:[]});
+render(true);requestAnimationFrame(tick);
+</script>
+<script type="module" src="map3d.js"></script>
+</body>
+</html>

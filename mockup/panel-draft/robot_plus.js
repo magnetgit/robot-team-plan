@@ -1,4 +1,4 @@
-/* 팀 패널 추가 기능 (2026-12-09 초안)
+/* 팀 패널 추가 기능 (2026-12-09 초안, 12/17 제어권 더함)
    robot.html 의 본문 스크립트 다음에 읽힘. 본문의 ros, cfg, ctl, state, panelIn, ROBOT_ID 등을 그대로 씀.
    부팀장 패널(RobotControlUI)에서 가져온 생각: 준비 체크리스트, 배터리 추세, 토픽 신선도 점, 누르는 동안만 주행 버튼,
    보내는 명령 미리 보기. 로봇 쪽 코드는 바꾸지 않음. */
@@ -14,7 +14,8 @@
   const top = $id('ctlBar');
   if (MOCK) {
     const d = document.createElement('div'); d.className = 'mockbar';
-    d.innerHTML = '<b>모의 모드</b>: 실제 로봇에 연결하지 않습니다. 바퀴·라이다·배터리·카메라는 가짜이고, SLAM·탐색·집기·AI 는 "모의 모드에서는 하지 않음"으로 답합니다.';
+    d.innerHTML = '<b>모의 모드</b>: 실제 로봇에 연결하지 않습니다. 바퀴·라이다·배터리·카메라는 가짜이고, SLAM·탐색·집기·AI 는 "모의 모드에서는 하지 않음"으로 답합니다. 관제 v2에서 이 패널은 로봇 옆 <b>정비 화면</b>이 되어, 제어권을 받은 동안만 움직입니다.' +
+      (window.PANEL_PUBLIC ? ' <a href="../hmi.html" style="color:#fff">관제 v2 목업 열기</a>' : '');
     top.before(d);
   } else if (!(window.PANEL_CONFIG && ((window.PANEL_CONFIG.robots || {})[ROBOT_ID] || {}).url)) {
     const d = document.createElement('div'); d.className = 'noconf';
@@ -48,6 +49,19 @@
     return `추세: <b>${word}</b> (10분에 ${per10 >= 0 ? '+' : ''}${(per10 / 1000).toFixed(2)} V)`;
   }
 
+  /* ---------- 관제 v2 규칙: 제어권 (관제 / 정비 화면) · 2026-12-17 ----------
+     부팀장 로봇 에이전트 정비 화면 규칙을 따름: 멈추는 것은 누구나, 움직이는 것은 제어권 쪽만.
+     로봇 에이전트와 관제 서버가 아직 없어서, 실제 연결에서는 표시만 하고 막지 않음.
+     모의 모드에서는 [요청]을 누르면 1.5초 뒤 가짜 관제가 승인한 것으로 치고, 그 전에는 화면 주행을 막음. */
+  const own = { ctrl: MOCK ? '관제' : '없음(관제 전)', asked: false };
+  function ctrlAsk() {
+    if (!MOCK || own.asked || own.ctrl === '정비 화면') return;
+    own.asked = true; drawReady();
+    setTimeout(() => { own.asked = false; own.ctrl = '정비 화면'; drawReady(); }, 1500);
+  }
+  function ctrlBack() { if (MOCK) { own.ctrl = '관제'; panelIn.touch = null; drawReady(); } }
+  window.PANEL_OWN = own;
+
   /* ---------- 준비 체크리스트 ---------- */
   const bar = document.createElement('div'); bar.className = 'ready'; bar.id = 'readyBar'; bar.setAttribute('aria-live', 'polite');
   $id('connDiag').after(bar);
@@ -59,7 +73,9 @@
       ['비상 정지', state.estop ? 'bad' : 'ok', state.estop ? '걸림' : '풀림', state.estop ? ['풀기', () => $id('releaseBtn').click()] : ''],
       ['배터리', mv == null ? 'warn' : mv >= 7400 ? 'ok' : mv >= 7000 ? 'warn' : 'bad', mv == null ? '모름' : (mv / 1000).toFixed(2) + ' V' + (mv < 7000 ? ' · 팔 막힘' : ''), ''],
       ['라이다', freshCls(cfg.scanTopic), age(cfg.scanTopic) < 5 ? '받는 중' : '안 들어옴', ''],
-      ['손목 4번', 'ok', WRIST_LOCK ? '잠김(명령 안 보냄)' : '사용', '']
+      ['손목 4번', 'ok', WRIST_LOCK ? '잠김(명령 안 보냄)' : '사용', ''],
+      ['제어권', own.ctrl === '정비 화면' ? 'ok' : 'warn', own.asked ? '관제 승인 기다림' : own.ctrl,
+        !MOCK ? '' : own.ctrl === '정비 화면' ? ['관제에 돌려주기', ctrlBack] : own.asked ? '' : ['요청', ctrlAsk]]
     ];
   }
   function drawReady() {
@@ -95,6 +111,7 @@
     if (state.estop) { why.textContent = '비상 정지 중이라 움직이지 않습니다.'; return; }
     if (ctl.role !== 'owner') { why.textContent = '보기 전용이라 움직이지 않습니다. 위쪽 막대에서 조작 권한을 받으세요.'; return; }
     if (state.mode !== 'drive') { why.textContent = '로봇팔 모드라 바퀴를 움직이지 않습니다.'; return; }
+    if (MOCK && own.ctrl !== '정비 화면') { why.textContent = '제어권이 관제에 있습니다. 위 준비 줄의 제어권 [요청]으로 받으세요 (관제 v2 규칙).'; return; }
     why.textContent = '';
     const [x, y, z] = b.dataset.t.split(',').map(Number);
     panelIn.touch = [x, y, z, 0]; b.classList.add('on');

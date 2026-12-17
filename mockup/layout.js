@@ -21,6 +21,7 @@
     pick: {                                        // 집을 블록 자리 (블록 한 변 3 cm)
       red: { x: 77, y: 205 }, blue: { x: 180, y: 202 }, green: { x: 226, y: 202 }
     },
+    reject: { x: 278, y: 80 },                     // 불량함 (관제 v2 · 12/17 더함, 임의 자리)
     home: { robot1: { x: 30, y: 248 }, robot2: { x: 280, y: 248 } }   // 로봇 대기 자리
   };
 
@@ -35,6 +36,7 @@
       for (const k of ['x', 'y', 'w', 'h']) L.zone[k] = num(v.zone && v.zone[k], L.zone[k]);
       for (const g of ['drop', 'pick']) for (const c of ['red', 'blue', 'green']) L[g][c] = pt(v[g] && v[g][c], L[g][c]);
       for (const r of ['robot1', 'robot2']) L.home[r] = pt(v.home && v.home[r], L.home[r]);
+      L.reject = pt(v.reject, L.reject);
       custom = JSON.stringify(L) !== JSON.stringify(DEFAULT);
     }
   } catch (e) { /* 저장된 값이 이상하면 기본 배치 */ }
@@ -44,6 +46,7 @@
   const inA = p => { p.x = cl(p.x, 5, A.w - 5); p.y = cl(p.y, 5, A.h - 5); };
   for (const g of ['drop', 'pick']) for (const c of ['red', 'blue', 'green']) inA(L[g][c]);
   for (const r of ['robot1', 'robot2']) inA(L.home[r]);
+  inA(L.reject);
   L.zone.x = cl(L.zone.x, 0, A.w - 10); L.zone.y = cl(L.zone.y, 0, A.h - 10);
   L.zone.w = cl(L.zone.w, 10, A.w - L.zone.x); L.zone.h = cl(L.zone.h, 10, A.h - L.zone.y);
 

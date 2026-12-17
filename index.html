@@ -392,6 +392,18 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
 <section id="mockup">
   <h2>관제 목업과 로봇 패널 목업 <span class="pill warn">초안</span></h2>
   <p>시나리오 초안에서 거꾸로 그린 <b>눌러 볼 수 있는 화면</b>입니다. 모든 값은 가짜이고 <b>로봇에 연결하지 않습니다.</b> 화면을 먼저 만들고, 화면에서 기능·데이터·DB를 뽑는 순서(운영 방향)를 따른 것입니다.</p>
+  <div class="card" style="margin-top:12px;border-color:#a78bfa"><h3>12/17 관제 목업 v2: 부팀장 관제안과 합친 판 <span class="pill ok">새 판</span></h3>
+    <p>부팀장의 관제 HMI(재활용 선별, 확인 필요 대기열, 정지 잠김·제어권, 판정 3단, 시뮬/실제 모드)와 팀장의 관제 목업·시뮬레이터(실제 3.10 × 2.70 m 지도, 3D, 키보드 조종)를 합쳤습니다. 로봇 패널은 로봇 옆 <b>정비 화면</b>이 되어, 제어권을 받은 동안만 움직입니다. 레시피 버전·디바이스 토큰·좌표 전체 검증은 2차로 미뤘습니다.</p>
+    <p><a class="btn" href="mockup/hmi.html">관제 목업 v2 열기</a> <a class="btn" href="mockup/panel-draft/">정비 화면(팀 패널, 모의)</a></p>
+    <div class="scroll"><table><thead><tr><th>자리</th><th>v2에서 맡는 것</th></tr></thead><tbody>
+      <tr><td>로봇 A</td><td>1호기 · 로봇 에이전트 동작 실행(집기·판정 사진·놓기)</td></tr>
+      <tr><td>로봇 B</td><td>2호기 · 로봇 에이전트 뼈대와 안전(정지 잠김·제어권·끊기면 정지)·지도·공용 통로</td></tr>
+      <tr><td>로봇 C (팀장)</td><td>인식·판정 점수 · 정비 화면(팀 패널) · 머지</td></tr>
+      <tr><td>관제 A (부팀장)</td><td>관제 서버·DB · 약속 v1 · 배정 · AI 판정 연결 · 머지</td></tr>
+      <tr><td>관제 B</td><td>관제 화면(React)을 v2대로</td></tr>
+    </tbody></table></div>
+    <p class="note">아래 v1 목업은 옛 주제(부품·공정함) 용어가 남아 있습니다. 관제 신호 끊김 기준(1초 / 2.0·2.5초)은 재확인 필요.</p>
+  </div>
   <div class="grid shots" style="margin-top:14px">
     <figure><a href="mockup/control.html"><img src="img/mock-control.jpg" alt="관제 목업 첫 화면: 작업장 지도, 공용 구역, 로봇 두 대 카드" loading="lazy" width="1280" height="800"></a><figcaption><b>관제 목업</b>대시보드, 작업 지시, 작업 목록·상세, 자재 현황, 이력·통계, 주고받은 메시지, 로봇 제어, 시뮬레이터(준비 중). 화면마다 "설계 메모"가 붙어 있습니다.<br><a class="btn" href="mockup/control.html">관제 목업 열기</a></figcaption></figure>
     <figure><a href="mockup/panel.html"><img src="img/mock-panel.jpg" alt="로봇 패널 목업: 두 대 운영 화면과 늘 보이는 모두 정지 버튼" loading="lazy" width="1280" height="800"></a><figcaption><b>로봇 패널 목업</b>관제의 "로봇 제어" 탭에 들어갈 자리. 두 대 운영, 직접 조종(누르는 동안만), 출발 전 점검, 두 패널에서 무엇을 골랐는지. 시연 도구로 돌발상황을 일으켜 볼 수 있습니다.<br><a class="btn" href="mockup/panel.html">패널 목업 열기</a></figcaption></figure>
