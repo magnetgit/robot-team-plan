@@ -1352,6 +1352,11 @@ function driveTick(fx, fy, fz, rt){
 function publishZeroOnce(){ if (state.zeroSent < 5) { publishVel(0, 0, 0); state.zeroSent++; } }
 function driveOrAuto(now, manual){
   if (panelIn.touch) manual = panelIn.touch;   // 2026-12-09: 화면의 누르는 동안만 주행 버튼
+  // 2026-12-17 관제 v2 규칙: 모의 모드에서는 제어권을 받은 정비 화면만 바퀴를 움직임 (키보드·게임패드·화면 버튼 모두)
+  if (MOCK && window.PANEL_OWN && window.PANEL_OWN.ctrl !== '정비 화면' && manual && (manual[0] || manual[1] || manual[2])) {
+    setGuardNote('제어권이 관제에 있어 움직이지 않음 · 준비 줄의 제어권 [요청]');
+    manual = null;
+  }
   if (state.estop || state.mode !== 'drive') {
     if (auto.running) stopAuto(state.estop ? '비상 정지' : '로봇팔 모드로 바뀜');
     return publishZeroOnce();
