@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<!--
+  로봇 에이전트 정비 화면 목업 (부팀장, 12/16 만들고 12/17 저장소에 옮김. 원본: claude.ai 아티팩트)
+  - 로봇 주소는 적지 않는다(12/17 지움).
+  - 이 목업은 약속 v1보다 먼저 만들었다. 메시지 이름·형식은 docs/관제-로봇-약속.md(v1)를 따른다.
+  - 담당: 에이전트 = 로봇 B(agent/), 정비 화면 = 팀장(panel/). 할 일 D1807·D1809.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>로봇 에이전트 정비 화면 (목업)</title>
+<meta name="claude:search" content="재활용 선별 로봇 안에서 도는 작은 에이전트 프로그램의 정비용 웹 화면 목업입니다. 관제 연결, 제어권, 정지 상태, 로봇 모드, 서보 온도, 파일, 관제와 주고받는 메시지를 보여 주고, 정비 모드에서만 누르고 있는 동안 움직이는 수동 이동과 캘리브레이션을 합니다. 오른쪽 보라색 패널로 통신 끊김, 과열 같은 상황을 만들어 볼 수 있습니다.">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1f4,#0f1318);--card:light-dark(#ffffff,#171c23);--soft:light-dark(#eef1f5,#1f262f);
+  --line:light-dark(#d6dce4,#2b333e);--ink:light-dark(#17202a,#e3e8ee);--mute:light-dark(#5a6878,#95a3b4);
+  --red:light-dark(#c42121,#ff7b7b);--red-bg:light-dark(#fdecec,#3a1517);--red-solid:#c62828;
+  --amber:light-dark(#9a5800,#fbbf24);--amber-bg:light-dark(#fff3dc,#3a2a08);--amber-solid:#f59e0b;
+  --blue:light-dark(#1d5bd0,#86afff);--blue-bg:light-dark(#e7effe,#17243f);--blue-solid:#2563eb;
+  --purple:light-dark(#6a4bd6,#bca9ff);--purple-bg:light-dark(#f3efff,#211b38);
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;--hit:44px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue-solid);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.mute{color:var(--mute)}
+
+/* 맨 위: 로봇 · 연결 · 제어권 · 정지 */
+.top{position:sticky;top:0;z-index:25;background:var(--card);border-bottom:1px solid var(--line)}
+.top .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;max-width:1440px;margin:0 auto}
+.robot b{font-size:22px;letter-spacing:.2px}
+.robot span{display:block;font-size:13px;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap;background:var(--soft)}
+.chip.warn{background:var(--amber-bg);color:var(--amber);border-color:currentColor}
+.chip.err{background:var(--red-bg);color:var(--red);border-color:currentColor}
+.chip.act{background:var(--blue-bg);color:var(--blue);border-color:currentColor}
+.stopbtn{margin-left:auto;min-height:52px;padding:0 26px;border-radius:12px;border:3px solid #fbbf24;background:var(--red-solid);color:#fff;font-weight:800;font-size:19px}
+.ctrlbar{border-top:1px solid var(--line)}
+.ctrlbar .row{padding:8px 16px;font-weight:700}
+.ctrlbar.mine{background:var(--blue-solid);color:#fff;border-top-color:var(--blue-solid)}
+.ctrlbar.none{background:var(--amber-bg);color:var(--amber)}
+
+/* 몸통 */
+.wrap{display:grid;grid-template-columns:190px minmax(0,1fr) 290px;gap:16px;max-width:1440px;margin:0 auto;padding:16px}
+nav{display:flex;flex-direction:column;gap:6px;align-self:start;position:sticky;top:132px}
+nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:var(--hit);padding:0 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:600}
+nav a:hover{background:var(--soft)}
+nav a.on{background:var(--ink);color:var(--card)}
+nav .n{background:var(--amber-solid);color:#1a1100;border-radius:9px;font-size:12px;padding:0 7px;font-weight:800}
+nav .n.err{background:var(--red-solid);color:#fff}
+main{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{font-size:18px;margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.card h2 .r{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
+h1{font-size:26px;margin:0}
+.lead{margin:4px 0 0;color:var(--mute)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile .l{font-size:14px;color:var(--mute)}
+.tile .v{font-size:22px;font-weight:800;font-family:var(--mono);overflow-wrap:anywhere}
+.tile .s{font-size:14px;color:var(--mute)}
+.tile.warn{border-color:var(--amber);background:var(--amber-bg)}.tile.warn .v{color:var(--amber)}
+.tile.err{border-color:var(--red);background:var(--red-bg)}.tile.err .v{color:var(--red)}
+.now{font-size:22px;font-weight:800;margin:0}
+.now.err{color:var(--red)}
+.next{margin:6px 0 0;color:var(--mute)}
+.stopcard{border:2px solid var(--red);background:var(--red-bg)}
+.btn{min-height:var(--hit);padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-weight:700}
+.btn.pri{background:var(--blue-solid);border-color:var(--blue-solid);color:#fff}
+.btn.danger{background:var(--card);border:2px solid var(--red);color:var(--red)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.offwhy{font-size:14px;color:var(--mute);margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}
+td.mono{white-space:nowrap}
+.scroll{overflow-x:auto}
+.bad{color:var(--red);font-weight:700}.wn{color:var(--amber);font-weight:700}
+.ev{display:grid;grid-template-columns:72px 58px minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ev:last-child{border-bottom:0}
+.code{font-family:var(--mono);font-weight:800;font-size:13px;border-radius:5px;padding:1px 6px;text-align:center}
+.code.err{background:var(--red-solid);color:#fff}.code.warn{background:var(--amber-solid);color:#1a1100}.code.info{background:var(--soft);color:var(--mute)}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.steps span{padding:5px 11px;border-radius:7px;background:var(--soft);color:var(--mute);font-size:14px}
+.steps span.done{color:var(--ink)}
+.steps span.cur{background:var(--ink);color:var(--card);font-weight:700}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mute)}
+.bar i.warn{background:var(--amber-solid)}.bar i.err{background:var(--red-solid)}
+.lock{border:1px dashed var(--line);border-radius:10px;padding:12px 14px;color:var(--mute);font-size:15px}
+.two{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.pad{display:grid;grid-template-columns:repeat(3,76px);grid-auto-rows:76px;gap:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button{border-radius:14px;border:1px solid var(--line);background:var(--soft);font-size:26px;font-weight:800}
+.pad button.on{background:var(--blue-solid);border-color:var(--blue-solid);color:#fff}
+.pad .stopc{font-size:16px}
+.vel{font-family:var(--mono);font-size:15px;margin-top:10px}
+.modes{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.mode{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);text-align:left;min-height:var(--hit)}
+.mode.on{border:2px solid var(--blue-solid);background:var(--blue-bg)}
+.mode b{display:block;font-size:16px}
+.mode span{display:block;font-size:14px;color:var(--mute);margin-top:4px}
+.calsteps{display:grid;gap:8px;margin-top:10px}
+.calstep{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.calstep.cur{border:2px solid var(--blue-solid)}
+.calstep i{font-style:normal;font-weight:800;color:var(--mute)}
+.log{font-family:var(--mono);font-size:13px;max-height:560px;overflow:auto}
+.log div{display:grid;grid-template-columns:70px 26px 130px minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.log .b{overflow-wrap:anywhere;color:var(--mute)}
+.log .dn{color:var(--blue)}
+pre{margin:0;font-family:var(--mono);font-size:13px;background:var(--soft);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+ul.pr{margin:6px 0 0;padding-left:20px}ul.pr li{margin:4px 0}
+
+/* 목업 전용: 상황 만들기 */
+.sim{align-self:start;position:sticky;top:132px;border:2px dashed var(--purple);background:var(--purple-bg);border-radius:14px;padding:12px 14px}
+.sim h3{margin:0;font-size:16px;color:var(--purple)}
+.sim p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.sim .g{font-size:13px;color:var(--mute);font-weight:700;margin:12px 0 6px}
+.sim button{display:block;width:100%;min-height:40px;margin-bottom:6px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);text-align:left;font-size:15px;font-weight:600}
+.sim .note{font-size:13px;color:var(--purple);min-height:18px;margin-top:6px}
+
+/* 확인 창 */
+.dlg{position:fixed;inset:0;background:rgba(5,8,12,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.dlg.show{display:flex}
+.box{width:min(560px,100%);background:var(--card);border-radius:16px;padding:20px 22px;border:1px solid var(--line)}
+.box h3{margin:0 0 6px;font-size:20px}
+.box .chk{display:flex;gap:10px;align-items:center;min-height:var(--hit);font-weight:600;cursor:pointer}
+.box .chk input{width:22px;height:22px}
+@media(max-width:1180px){.wrap{grid-template-columns:180px minmax(0,1fr)}.sim{grid-column:1/-1;position:static}}
+@media(max-width:760px){
+  .wrap{grid-template-columns:minmax(0,1fr);padding:12px}
+  nav{flex-direction:row;overflow-x:auto;position:static}nav a{flex:none}
+  .top{position:static}.stopbtn{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;margin:0;box-shadow:0 6px 20px rgba(0,0,0,.35)}body{padding-bottom:84px}
+  .ev{grid-template-columns:64px 52px minmax(0,1fr)}
+  .log div{grid-template-columns:62px 22px minmax(0,1fr)}.log .ty{grid-column:3}.log .b{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div class="robot"><b>2호기</b><span>로봇 에이전트 정비 화면 · 주소는 설정 파일 (공개 안 함)</span></div>
+    <span id="c-link"></span><span id="c-mode"></span><span id="c-state"></span>
+    <button class="stopbtn" id="stopbtn" onclick="localStop()">■ 정지</button>
+  </div>
+  <div class="ctrlbar" id="ctrlbar"><div class="row" id="ctrltxt"></div></div>
+</header>
+<div style="max-width:1440px;margin:10px auto 0;padding:8px 16px;border:1px dashed var(--purple);border-radius:10px;background:var(--purple-bg);font-size:14px">목업입니다(12/16). <b>메시지 이름·형식은 약속 v1(<span class="mono">docs/관제-로봇-약속.md</span>)을 따릅니다.</b> 이 화면과 다른 곳: <span class="mono">cmd.navigate·cmd.pick</span> → <span class="mono">cmd.task</span>, <span class="mono">r2</span> → <span class="mono">robot2</span>, 방향 도 → 라디안, 장소 <span class="mono">shelf.*·bin.*</span> → <span class="mono">red cube·red box·reject box</span>, 제어권 관제/로컬/없음 → <span class="mono">control/local/none</span>. 관제 화면 목업은 <a href="hmi.html">hmi.html</a>.</div>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+  <aside class="sim" aria-label="목업 전용 상황 만들기">
+    <h3>목업 · 상황 만들기</h3>
+    <p>실제 화면에는 없는 패널입니다. 관제 쪽과 현장에서 일어나는 일을 흉내 냅니다. 모든 값은 가짜입니다.</p>
+    <div class="g">관제가 보내는 것</div>
+    <button onclick="simCmd('navigate')">가기 명령 (T-0021 → 빨강 수거함)</button>
+    <button onclick="simCmd('pick')">집기 명령 (T-0022 빨강 큐브)</button>
+    <button onclick="simResume()">정지 풀기 (관제 운영자가 확인)</button>
+    <button onclick="simGrant(true)">제어권 넘기기 승인</button>
+    <button onclick="simGrant(false)">제어권 넘기기 거절</button>
+    <button onclick="simLocalize()">지도에서 위치 지정</button>
+    <button onclick="simDeploy()">새 기준 지도 보내기 (관제가 등록함)</button>
+    <div class="g">연결과 현장</div>
+    <button id="sim-link" onclick="simLink()">관제 연결 끊기</button>
+    <button id="sim-heat" onclick="simHeat()">서보 3번 과열시키기</button>
+    <button onclick="simLost()">위치 잃기 (라이다가 지도와 안 맞음)</button>
+    <button onclick="simBattery()">배터리 7.0 V 아래로</button>
+    <div class="note" id="simnote"></div>
+  </aside>
+</div>
+<div class="dlg" id="dlg"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+
+<script>
+/* ===== 상태 ===== */
+const BASE=new Date('2026-12-16T10:00:00').getTime();
+const SERVO_N=['베이스 회전','어깨','팔꿈치','손목 상하','손목 회전','그리퍼'];
+const MODES={
+  '기본':{d:'부팅 때와 같은 상태',launch:'bringup.launch.py',nodes:['ros_robot_controller','controller (odom)','camera','lidar']},
+  'SLAM':{d:'지도 만들기',launch:'slam.launch.py',nodes:['ros_robot_controller','controller (odom)','lidar','slam_toolbox']},
+  'Navigation':{d:'지도 보고 가기만',launch:'navigation.launch.py map:=map_03',nodes:['ros_robot_controller','controller (odom)','lidar','map_server','amcl','nav2 (bt_navigator 외)']},
+  '운반':{d:'가기 + 집기 · 관제 작업은 이 모드에서만',launch:'agent_transport.launch.py map:=map_03',nodes:['ros_robot_controller','controller (odom)','lidar','camera','map_server','amcl','nav2 (bt_navigator 외)','집기 실행기']},
+  '절전':{d:'바퀴·팔 제어만, 센서 끔',launch:'ros_robot_controller.launch.py',nodes:['ros_robot_controller']}
+};
+const A={
+  t:0,link:'ok',lostAt:0,hbLast:0,hb:0,stLast:0,st:0,lastState:null,outbox:0,
+  ctrl:'관제',ctrlReq:null,
+  stop:{on:false,code:'',why:'',by:'',causes:[]},
+  mode:'운반',modeTo:null,modeT:0,
+  loc:true,pose:{x:1.12,y:0.48,yaw:-89.8},bat:8.41,batWarn:false,warn55:false,heat:false,
+  servo:SERVO_N.map((n,i)=>({id:i<5?i+1:10,n,temp:[38,41,40,39,37,36][i]})),
+  act:null,drive:{held:null,vx:0,vy:0,wz:0},
+  events:[],msgs:[],
+  files:{map:{name:'map_03',hash:'a91f3c',ctl:'a91f3c',date:'11/30',src:'관제에서 받음'},cand:null,hand:{side:7.0,date:'12/05',how:'쥐고 재기 (AprilTag)'},grip:{close:500,date:'12/01'},ros:{hash:'5be20d',orig:true}},
+  cal:null,
+  coords:[],slam:null,lastMoveT:-10,mapLoading:null,place:'bin.red'
+};
+const PLACES=[['shelf.red','보관대 빨강'],['shelf.blue','보관대 파랑'],['shelf.green','보관대 초록'],['bin.red','빨강 수거함'],['bin.blue','파랑 수거함'],['bin.green','초록 수거함'],['bin.defect','불량함'],['home.r1','1호기 대기 자리'],['home.r2','2호기 대기 자리'],['aisleTop','통로 A 입구']];
+const SG={w:16,h:14,m:0.2}; // SLAM 격자: 16 x 14칸, 한 칸 0.2 m (울타리 안 3.1 x 2.7 m)
+function slamMark(){const s=A.slam;if(!s)return;const cx=A.pose.x/SG.m,cy=A.pose.y/SG.m;
+  for(let j=0;j<SG.h;j++)for(let i=0;i<SG.w;i++)if(Math.hypot(i+.5-cx,j+.5-cy)<=5)s.cells[j*SG.w+i]=1;
+  s.cov=s.cells.reduce((a,b)=>a+b,0)/s.cells.length}
+function hashOf(n){let h=0;for(const c of n)h=(h*31+c.charCodeAt(0))>>>0;return(h.toString(16)+'000000').slice(0,6)}
+let view='status';const cache={};
+
+/* ===== 도구 ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function clock(t){const d=new Date(BASE+t*1000);return d.toTimeString().slice(0,8)}
+function set(id,h){const e=$(id);if(!e||cache[id]===h)return;if(e.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;cache[id]=h;e.innerHTML=h}
+function maxServo(){return A.servo.reduce((m,s)=>s.temp>m.temp?s:m,A.servo[0])}
+function simNote(s){$('simnote').textContent=s}
+
+/* ===== 기록 ===== */
+function ev(code,lv,text){A.events.unshift({t:A.t,code,lv,text});if(A.events.length>60)A.events.length=60;send('up','event',{code:code||null,level:lv,text})}
+function send(dir,type,body){
+  if(dir==='up'&&A.link!=='ok'){A.outbox++;return}
+  A.msgs.unshift({t:A.t,dir,type,body:JSON.stringify(body)});if(A.msgs.length>80)A.msgs.length=80;
+}
+function stateMsg(){const m=maxServo();return{type:'state',robot:'r2',mode:A.mode,mode_ready:!A.modeTo,ctrl:A.ctrl,
+  stop:A.stop.on?{code:A.stop.code,why:A.stop.why}:null,localized:A.loc,pose:A.loc?{x:+A.pose.x.toFixed(2),y:+A.pose.y.toFixed(2),yaw:+A.pose.yaw.toFixed(1)}:null,
+  battery_v:+A.bat.toFixed(2),servo_max:{id:m.id,c:Math.round(m.temp)},action:A.act?{task:A.act.task,kind:A.act.kind,step:A.act.steps[A.act.si].n}:null,
+  map:{name:A.files.map.name,hash:A.files.map.hash},calib:{hand2cam_side_mm:A.files.hand.side,date:A.files.hand.date}}}
+
+/* ===== 안전: 정지 ===== */
+function doStop(code,why,by,lv){
+  const first=!A.stop.on,newCause=!A.stop.causes.includes(code);
+  if(first)A.stop={on:true,code,why,by,causes:[]};
+  if(newCause)A.stop.causes.push(code);
+  if(A.act){send('up','result',{task:A.act.task,ok:false,why});A.act=null}
+  if(A.mapLoading){A.mapLoading=null;send('up','reject',{cmd:'cmd.map.deploy',why:'정지로 지도 읽기 취소'})}
+  A.drive={held:null,vx:0,vy:0,wz:0};
+  A.armMove=null;
+  if($('dlg').classList.contains('show')){dlgClose();simNote('정지가 눌려 열려 있던 확인 창을 닫았습니다. 필요하면 처음부터 다시 하세요.')}
+  if(first)ev(code==='STOP'||code==='CTRL'?'':code,lv||'err',why+' → 바퀴 0 · 이동 목표 취소 · 팔은 그 자세 유지');
+  else if(newCause)ev(code==='STOP'||code==='CTRL'?'':code,lv||'err',why+' (정지 중 원인 추가)');
+}
+function stopCauseLeft(){
+  const c=A.stop.causes||[];
+  if(c.includes('E12')&&maxServo().temp>=50)return`서보 ${maxServo().id}번이 아직 ${Math.round(maxServo().temp)}°C입니다. 50°C 아래로 식어야 풀 수 있습니다.`;
+  if(c.includes('E8')&&A.ctrl==='관제'&&A.link!=='ok')return'관제와 다시 연결되어야 풀 수 있습니다.';
+  if(c.includes('E15')&&!A.loc)return'위치를 모릅니다. 관제에서 지도로 위치를 지정해야 풀 수 있습니다.';
+  return'';
+}
+function clearStop(by){const c=(A.stop.causes||[]).filter(x=>x!=='STOP'&&x!=='CTRL');A.stop={on:false,code:'',why:'',by:'',causes:[]};ev('','info',`정지 풂 (${by}${c.length?' · 원인 '+c.join(', '):''})`)}
+function localStop(){doStop('STOP','이 화면에서 정지를 누름','로컬');simNote('');render()}
+
+/* ===== 명령 관문 ===== */
+function gate(kind){
+  if(A.ctrl!=='관제')return'로컬 정비 중 (제어권이 정비 화면에 있음)';
+  if(A.stop.on)return`정지 상태 (${A.stop.code==='STOP'?'정지 버튼':A.stop.code==='CTRL'?'제어권 바뀜':A.stop.code})`;
+  if(A.act)return`다른 동작 중 (${A.act.task})`;
+  if(A.mapLoading)return'지도를 다시 읽는 중';
+  if(A.modeTo||A.mode!=='운반')return'운반 모드가 아님';
+  if(!A.loc)return'위치를 모름 (E15)';
+  return'';
+}
+const ACTS={
+  navigate:{label:'가기',steps:[{n:'경로 계획',d:1},{n:'가는 중',d:4},{n:'도착 확인 (3초)',d:3}]},
+  pick:{label:'집기',steps:[{n:'정밀 접근',d:2.5},{n:'보는 자세',d:1.5},{n:'찾기',d:2},{n:'집기',d:2.5},{n:'집기 확인',d:1.5}]}
+};
+function simCmd(kind){
+  if(A.link!=='ok'){simNote('관제와 연결이 끊겨 있어 명령이 오지 않습니다.');return}
+  const task=kind==='navigate'?'T-0021':'T-0022';
+  const body=kind==='navigate'?{task,target:{name:'red box',x:2.31,y:0.55,yaw:0.0}}:{task,color:'red',hand2cam_side_mm:A.files.hand.side};
+  send('down','cmd.'+kind,body);
+  const why=gate(kind);
+  if(why){send('up','reject',{cmd:'cmd.'+kind,task,why});ev('','info',`관제 명령 거절: ${task} ${ACTS[kind].label} · ${why}`);simNote('거절됨: '+why)}
+  else{A.act={kind,task,label:ACTS[kind].label,steps:ACTS[kind].steps,si:0,el:0};send('up','accept',{task});simNote(task+' 받아서 시작')}
+  render();
+}
+function simResume(){
+  if(A.link!=='ok'){simNote('관제와 연결이 끊겨 있습니다.');return}
+  if(!A.stop.on){simNote('정지 상태가 아닙니다.');return}
+  if(A.ctrl!=='관제'){send('down','cmd.resume',{});send('up','reject',{cmd:'cmd.resume',why:'로컬 정비 중'});simNote('거절됨: 제어권이 정비 화면에 있음');render();return}
+  send('down','cmd.resume',{});
+  const left=stopCauseLeft();
+  if(left){send('up','reject',{cmd:'cmd.resume',why:left});simNote('거절됨: '+left)}
+  else{clearStop('관제가 확인');simNote('정지를 풀었습니다.')}
+  render();
+}
+function simGrant(ok){
+  if(!A.ctrlReq){simNote('제어권 요청이 없습니다. 정비 화면에서 먼저 요청하세요.');return}
+  if(A.link!=='ok'){simNote('관제와 연결이 끊겨 있습니다.');return}
+  send('down',ok?'ctrl.grant':'ctrl.deny',{to:'local',by:'OP-1'});A.ctrlReq=null;
+  if(ok)takeCtrl('관제가 넘겨줌');else{ev('','info','관제가 제어권 넘기기를 거절');simNote('거절됨')}
+  render();
+}
+function simLocalize(){if(A.link!=='ok'){simNote('관제와 연결이 끊겨 있습니다.');return}send('down','cmd.localize',{x:1.12,y:0.48,yaw:-89.8});
+  if(A.ctrl!=='관제'){send('up','reject',{cmd:'cmd.localize',why:'로컬 정비 중'});simNote('거절됨: 제어권이 정비 화면에 있음');render();return}
+  if(A.act){send('up','reject',{cmd:'cmd.localize',why:'동작 중'});simNote('거절됨: 동작 중');render();return}
+  A.loc=true;ev('','info','관제가 지도에서 위치를 지정함 · 위치 확인됨');simNote('위치 확인됨');render()}
+function simLink(){
+  if(A.link==='ok'){A.link='lost';A.lostAt=A.t;A.ctrlReq=null;if(A.mapLoading){A.mapLoading=null;ev('','info','관제 연결이 끊겨 지도 읽기를 취소함 · 지금 지도 그대로')}simNote('관제 신호가 끊겼습니다. 1초 뒤 에이전트가 정지합니다.')}
+  else{A.link='ok';A.hbLast=A.t;const n=A.outbox;A.outbox=0;
+    send('up','hello',{robot:'r2',agent:'0.1.0',ros_hash:A.files.ros.hash,map:A.files.map,ctrl:A.ctrl,stop:A.stop.on?A.stop.code:null,queued_events:n});
+    if(A.ctrl==='없음'){A.ctrl='관제';send('up','ctrl.changed',{owner:'관제',why:'관제가 다시 연결됨'});ev('','info','관제가 다시 연결되어 제어권이 관제로 돌아감 (정지 상태 유지)')}
+    simNote(`다시 연결됨 · 끊긴 동안 쌓인 기록 ${n}건을 보냄`)}
+  render();
+}
+function simHeat(){A.heat=!A.heat;simNote(A.heat?'서보 3번 온도가 오르기 시작합니다.':'과열을 멈췄습니다.');render()}
+function simLost(){if(!A.loc){simNote('이미 위치를 모르는 상태입니다.');return}A.loc=false;if(A.act&&A.act.kind==='navigate')doStop('E15','위치를 잃음 (라이다가 지도와 맞지 않음)','에이전트','warn');else ev('E15','warn','위치를 모름 · 관제에서 지도로 위치를 지정해야 함 (임시 번호)');render()}
+function simBattery(){A.bat=6.95;render()}
+function simDeploy(){
+  if(A.link!=='ok'){simNote('관제와 연결이 끊겨 있습니다.');return}
+  const c=A.files.cand,nm=c?c.name:'map_05',h=c?c.hash:hashOf('map_05');
+  send('down','cmd.map.deploy',{name:nm,hash:h});
+  const why=A.ctrl!=='관제'?'로컬 정비 중':A.stop.on?'정지 상태':A.act?`동작 중 (${A.act.task})`:A.drive.held||A.armMove?'수동 조작 중':A.modeTo?'모드 바꾸는 중':A.mapLoading?'이미 지도를 읽는 중':'';
+  if(why){send('up','reject',{cmd:'cmd.map.deploy',why});simNote('거절됨: '+why);render();return}
+  if(h===A.files.map.hash){send('up','map.loaded',{name:nm,hash:h,same:true});simNote('이미 같은 지도입니다.');render();return}
+  A.mapLoading={t:A.t,name:nm,hash:h};ev('','info',`관제가 기준 지도 ${nm} #${h}를 보냄 · 2초 동안 다시 읽음 (움직임 막음)`);simNote('지도를 받아 다시 읽는 중');render()}
+
+/* ===== 제어권 ===== */
+function takeCtrl(why){
+  A.ctrl='로컬';send('up','ctrl.changed',{owner:'local',why});
+  if(!A.stop.on)doStop('CTRL','제어권이 정비 화면으로 바뀜','에이전트','info');
+  ev('','info','제어권: 정비 화면 ('+why+')');
+}
+function ctrlRequest(){
+  if(A.act||A.mapLoading){simNote('');return}
+  A.ctrlReq={t:A.t};send('up','ctrl.request',{to:'local',reason:'정비'});ev('','info','정비 화면이 제어권을 요청함 · 관제 승인 기다림');render();
+}
+function ctrlCancel(){A.ctrlReq=null;send('up','ctrl.cancel',{});render()}
+function ctrlTakeOffline(){
+  dlg('관제 없이 제어권 가져오기',`<p>관제와 ${Math.floor(A.t-A.lostAt)}초 동안 연결되지 않았습니다. 이 화면에서 로봇을 조작합니다. 관제가 다시 연결되면 정비 화면이 제어 중이라고 알립니다.</p>`,
+    '제어권 가져오기',()=>{takeCtrl('관제 연결 없음 · 현장 확인');render()},['로봇 바로 옆에 있다','로봇 주변 1 m 안에 사람이 없다']);
+}
+function ctrlReturn(){
+  dlg('제어권 돌려주기',`<p>${A.link==='ok'?'제어권이 관제로 돌아갑니다.':'관제와 연결이 없어 제어권이 <b>아무에게도 없는 상태</b>가 됩니다. 관제가 다시 연결되면 관제로 돌아갑니다.'} 로봇은 정지 상태로 넘어가고, 관제 운영자가 확인해야 다시 움직입니다.</p>`,
+    '돌려주기',()=>{A.drive={held:null,vx:0,vy:0,wz:0};A.cal=null;
+      A.armMove=null;if(!A.stop.on)A.stop={on:true,code:'CTRL',why:'제어권이 바뀜',by:'에이전트',causes:['CTRL']};
+      A.ctrl=A.link==='ok'?'관제':'없음';send('up','ctrl.changed',{owner:A.ctrl==='관제'?'관제':'none'});ev('','info','제어권 돌려줌 → '+(A.ctrl==='관제'?'관제':'없음'));render()});
+}
+function localResume(){
+  const left=stopCauseLeft();
+  if(left){dlg('정지를 풀 수 없음',`<p>${esc(left)}</p>`,null);return}
+  dlg('정지 풀기',`<p>정비 화면에서 정지를 풉니다. 풀어도 로봇은 스스로 움직이지 않습니다. 수동 이동 버튼을 누르고 있는 동안만 움직입니다.</p>`,'정지 풀기',()=>{const l=stopCauseLeft();if(l){dlg('정지를 풀 수 없음',`<p>${esc(l)}</p>`,null);return}if(A.ctrl!=='로컬')return;clearStop('정비 화면');render()},['로봇 주변 1 m 안에 사람이 없다']);
+}
+
+/* ===== 정비: 수동 이동 (누르고 있는 동안만) ===== */
+const DIRS={f:{vx:.15},b:{vx:-.15},l:{vy:.15},r:{vy:-.15},cl:{wz:.6},cr:{wz:-.6}};
+function canMove(){return A.ctrl==='로컬'&&!A.stop.on&&!A.modeTo&&!A.mapLoading}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(!b||b.disabled||!canMove())return;e.preventDefault();const d=DIRS[b.dataset.d];A.drive={held:b.dataset.d,vx:d.vx||0,vy:d.vy||0,wz:d.wz||0};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+function release(){if(A.drive.held){A.drive={held:null,vx:0,vy:0,wz:0};document.querySelectorAll('[data-d].on').forEach(x=>x.classList.remove('on'))}}
+['pointerup','pointercancel','blur'].forEach(t=>window.addEventListener(t,release));
+document.addEventListener('visibilitychange',()=>{release();armRelease()});
+const ARM={look:'보는 자세',fold:'팔 접기',rest:'쉬는 자세',open:'그리퍼 열기',close:'그리퍼 닫기 (500)'};
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-arm]');if(!b||b.disabled||!canMove())return;e.preventDefault();A.armMove={p:b.dataset.arm,el:0};try{b.setPointerCapture(e.pointerId)}catch(_){}});
+function armRelease(){const m=A.armMove;if(!m)return;A.armMove=null;if(m.el<1.5)ev('','info',`정비: ${ARM[m.p]} 중간에 멈춤 (${Math.round(m.el/1.5*100)}%)`)}
+['pointerup','pointercancel','blur'].forEach(t=>window.addEventListener(t,armRelease));
+
+/* ===== 정비: 모드 전환 ===== */
+function modeAsk(m){
+  if(A.ctrl!=='로컬'||m===A.mode||A.modeTo||A.mapLoading)return;
+  if(A.mode==='SLAM'&&A.slam&&!A.slam.saved&&!confirm('저장하지 않은 지도가 있습니다. 모드를 바꾸면 버려집니다. 계속할까요?'))return;
+  const off=MODES[A.mode].nodes.filter(n=>!MODES[m].nodes.includes(n)),on=MODES[m].nodes.filter(n=>!MODES[A.mode].nodes.includes(n));
+  dlg(`${A.mode} → ${m} 모드`,`<p>${esc(MODES[m].d)}. 바꾸는 동안 약 4초 로봇이 움직이지 않습니다.</p><p class="mute mono" style="font-size:14px">ros2 launch ${esc(launchOf(m))}</p>
+   <p>끄는 것: ${off.length?off.map(esc).join(', '):'없음'}<br>켜는 것: ${on.length?on.map(esc).join(', '):'없음'}</p>`,'바꾸기',()=>{A.modeTo=m;A.modeT=A.t;A.drive={held:null,vx:0,vy:0,wz:0};send('up','mode.changing',{from:A.mode,to:m});ev('','info',`모드 바꾸는 중: ${A.mode} → ${m}`);render()});
+}
+
+function launchOf(m){return MODES[m].launch.replace('map_03',A.files.map.name)}
+
+/* ===== 정비: 지도 만들기 · 좌표 기록 ===== */
+function slamSave(){const s=A.slam;if(!s||s.cov<.8||A.mode!=='SLAM'||!canMove())return;
+  const n='map_'+String(Number(A.files.map.name.slice(4))+1).padStart(2,'0');
+  dlg('지도 저장하고 관제에 보내기',`<p><b>${n}</b>으로 저장하고 관제에 후보로 보냅니다. 덮은 비율 ${Math.round(s.cov*100)}%.</p><p>저장해도 로봇은 지금 기준 지도(${esc(A.files.map.name)})를 그대로 씁니다. <b>관제가 기준으로 등록하고 두 로봇에 보내야</b> 바뀌고, 그때 좌표를 다시 기록하고 검증해야 합니다.</p>`,'저장하고 보내기',()=>{
+    const h=hashOf(n+A.t);A.files.cand={name:n,hash:h,date:'12/16',cov:Math.round(s.cov*100)};s.saved=true;
+    send('up','file.map',{name:n,hash:h,cells:s.cells.length,coverage:Math.round(s.cov*100)});ev('','info',`새 지도 ${n} #${h} 저장 · 관제에 후보로 보냄`);render()})}
+function stillFor(){return A.t-A.lastMoveT}
+function coordWhy(){if(A.ctrl!=='로컬')return'제어권을 받은 뒤 할 수 있습니다';if(A.stop.on)return'정지를 푼 뒤 할 수 있습니다';
+  if(A.mapLoading)return'지도를 다시 읽는 중입니다';if(A.modeTo)return'모드를 바꾸는 중입니다';
+  if(!['운반','Navigation'].includes(A.mode))return'운반 또는 Navigation 모드에서 기준 지도로 위치를 잡아야 합니다';
+  if(!A.loc)return'위치를 모릅니다 · 관제가 지도에서 위치를 지정해야 합니다';
+  if(stillFor()<1.5)return`로봇이 멈춰 있어야 합니다 (멈춘 지 ${Math.max(0,stillFor()).toFixed(1)}초 · 1.5초 필요)`;return''}
+function coordRecord(){if(coordWhy())return;const pl=PLACES.find(x=>x[0]===A.place);
+  const c={place:A.place,x:+A.pose.x.toFixed(3),y:+A.pose.y.toFixed(3),yaw:+A.pose.yaw.toFixed(1),hash:A.files.map.hash,map:A.files.map.name,t:A.t};
+  A.coords.unshift(c);send('up','coords.record',{place:c.place,x:c.x,y:c.y,yaw:c.yaw,map:{name:c.map,hash:c.hash}});
+  ev('','info',`좌표 기록: ${pl[1]} x ${c.x.toFixed(2)} · y ${c.y.toFixed(2)} · ${c.yaw}° (${c.map}) → 관제에 보냄`);render()}
+function slamSvg(){const s=A.slam,W=SG.w*14,H=SG.h*14;let o=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:340px;background:var(--well,#f1f5f9);border:1px solid var(--line);border-radius:8px">`;
+  if(s)for(let j=0;j<SG.h;j++)for(let i=0;i<SG.w;i++)if(s.cells[j*SG.w+i])o+=`<rect x="${i*14}" y="${j*14}" width="14" height="14" fill="#94a3b8" opacity=".55"/>`;
+  const x=A.pose.x/SG.m*14,y=A.pose.y/SG.m*14;o+=`<circle cx="${x}" cy="${y}" r="6" fill="#2563eb"/>`;return o+'</svg>'}
+
+/* ===== 정비: 카메라-집게 캘리브레이션 (쥐고 재기) ===== */
+const CAL=[{k:'A1',n:'큐브를 태그가 앞으로 오게 쥐고 재기'},{k:'A2',n:'놓았다 다시 쥐고 재기'},{k:'B1',n:'큐브를 180° 돌려 쥐고 재기'},{k:'B2',n:'놓았다 다시 쥐고 재기'}];
+function calStart(){if(!canMove())return;A.cal={i:0,v:[]};ev('','info','캘리브레이션 시작: 카메라-집게 쥐고 재기');render()}
+function calMeasure(){
+  const c=A.cal;if(!c||c.i>=4)return;
+  const side=c.i<2?-1:1,noise=(Math.random()-.5)*.6,bad=Math.random()<.15?(Math.random()<.5?-3:3):0;
+  c.v.push(+(7.1+side*1.4+noise+bad).toFixed(1));c.i++;render();
+}
+function calResult(){const v=A.cal.v,p=[(v[0]+v[2])/2,(v[1]+v[3])/2],m=(p[0]+p[1])/2;return{p,m,ok:p.every(x=>Math.abs(x-m)<=1)}}
+function calSave(){
+  const r=calResult();if(!r.ok)return;
+  dlg('보정값 저장',`<p>카메라 옆 위치를 <b>${A.files.hand.side.toFixed(1)} mm → ${r.m.toFixed(1)} mm</b>로 바꿉니다. 지난번과 차이 ${(r.m-A.files.hand.side).toFixed(1)} mm.</p><p>저장하면 관제에 새 보정값과 날짜를 보내고, 이전 값은 .bak으로 남깁니다.</p>`,'저장',()=>{
+    A.files.hand={side:+r.m.toFixed(1),date:'12/16',how:'쥐고 재기 (AprilTag)'};send('up','file.calib',{name:'hand2cam',side_mm:A.files.hand.side,date:'2026-12-16'});ev('','info',`캘리브레이션 저장: 옆 ${A.files.hand.side} mm`);A.cal=null;render()});
+}
+
+/* ===== 확인 창 ===== */
+let dlgOk=null;
+function dlg(title,body,okLabel,okFn,checks){
+  dlgOk=okFn||null;
+  $('box').innerHTML=`<h3>${esc(title)}</h3>${body}${(checks||[]).map((c,i)=>`<label class="chk"><input type="checkbox" class="dchk" onchange="dlgCheck()"> ${esc(c)}</label>`).join('')}
+   <div class="btns">${okLabel?`<button class="btn pri" id="dok" ${checks&&checks.length?'disabled':''} onclick="dlgDo()">${esc(okLabel)}</button>`:''}<button class="btn" onclick="dlgClose()">${okLabel?'취소':'닫기'}</button></div>`;
+  $('dlg').classList.add('show');
+}
+function dlgCheck(){const all=[...document.querySelectorAll('.dchk')].every(x=>x.checked);$('dok').disabled=!all}
+function dlgDo(){const f=dlgOk;dlgClose();if(f)f()}
+function dlgClose(){$('dlg').classList.remove('show');dlgOk=null}
+
+/* ===== 화면 ===== */
+const NAV=[['status','상태'],['safety','안전 감시'],['modes','모드'],['maint','정비'],['files','파일'],['msgs','메시지'],['arch','구조']];
+function nowText(){
+  if(A.stop.on){
+    const why=A.stop.code==='STOP'?'정지 버튼':A.stop.code==='CTRL'?'제어권이 바뀜':A.stop.code;
+    let next='';const left=stopCauseLeft();
+    if(left)next=left;
+    else if(A.ctrl==='관제')next='관제 운영자가 확인하면 다시 움직입니다.';
+    else if(A.ctrl==='로컬')next='정비 탭에서 정지를 풀 수 있습니다.';
+    else next='관제가 다시 연결되면 관제로 제어권이 돌아갑니다.';
+    return{t:`정지 · ${why} — ${A.stop.why}`,n:next,err:true};
+  }
+  if(A.modeTo)return{t:`모드 바꾸는 중 · ${A.mode} → ${A.modeTo}`,n:'끝날 때까지 명령을 받지 않습니다.'};
+  if(A.ctrl==='로컬')return{t:'정비 중 · 이 화면이 제어 중',n:A.drive.held?'수동 이동 중 (손을 떼면 멈춤)':'움직이는 동작은 누르고 있는 동안만 합니다.'};
+  if(A.act)return{t:`${A.act.task} ${A.act.label} 중 · ${A.act.steps[A.act.si].n}`,n:'관제가 보낸 동작을 하고 있습니다.'};
+  return{t:'쉬는 중',n:'관제의 명령을 기다립니다.'};
+}
+function evHtml(list){return list.length?list.map(e=>`<div class="ev"><span class="mono mute">${clock(e.t)}</span><span class="code ${e.lv}">${e.code||(e.lv==='info'?'기록':'정지')}</span><span>${esc(e.text)}</span></div>`).join(''):'<p class="mute">아직 없음</p>'}
+function lockHtml(){
+  if(A.ctrl==='로컬')return'';
+  return`<div class="lock">읽기 전용입니다. 이 탭의 조작은 <b>제어권이 정비 화면에 있을 때</b>만 됩니다. 위 「제어권」에서 요청하세요.</div>`;
+}
+const VIEWS={
+ status:{html:()=>`<div><h1>상태</h1><p class="lead">로봇 안에서 지금 일어나는 일. 이 화면은 기본이 읽기 전용입니다.</p></div>
+   <section class="card" id="s-now"></section>
+   <section class="card"><h2>한눈에</h2><div class="grid" id="s-tiles"></div></section>
+   <section class="card"><h2>최근 사건 <span class="r">관제에도 같은 내용이 갑니다</span></h2><div id="s-ev"></div></section>`,
+  upd(){const n=nowText();
+   set('s-now',`<p class="now ${n.err?'err':''}">${esc(n.t)}</p><p class="next">${esc(n.n)}</p>${A.act?`<div class="steps">${A.act.steps.map((s,i)=>`<span class="${i<A.act.si?'done':i===A.act.si?'cur':''}">${esc(s.n)}</span>`).join('')}</div>`:''}`);
+   $('s-now').className='card'+(n.err?' stopcard':'');
+   const m=maxServo(),since=A.t-A.hbLast;
+   const T=[
+    ['관제 연결',A.link==='ok'?'연결됨':'끊김',A.link==='ok'?`마지막 신호 ${since.toFixed(1)}초 전`:`${(A.t-A.lostAt).toFixed(0)}초째 끊김`,A.link==='ok'?'':'err'],
+    ['제어권',A.ctrl==='로컬'?'정비 화면':A.ctrl,A.ctrlReq?'요청 보냄 · 승인 기다림':A.ctrl==='없음'?'아무도 제어하지 않음':'',A.ctrl==='없음'?'warn':''],
+    ['모드',A.modeTo?A.mode+' → '+A.modeTo:A.mode,A.modeTo?'바꾸는 중':'준비됨',''],
+    ['위치',A.loc?'확인됨':'모름',A.loc?`x ${A.pose.x.toFixed(2)} · y ${A.pose.y.toFixed(2)} m · ${A.pose.yaw.toFixed(1)}°`:'E15 · 관제에서 위치 지정 필요',A.loc?'':'warn'],
+    ['배터리',A.bat.toFixed(2)+' V',A.bat<7?'E6 · 충전 필요':'7.0 V 아래면 알림',A.bat<7?'warn':''],
+    ['서보 최고 온도',Math.round(m.temp)+'°C',`${m.id}번 ${m.n} · 55 알림 / 65 멈춤`,m.temp>=65?'err':m.temp>=55?'warn':'']];
+   set('s-tiles',T.map(([l,v,s,c])=>`<div class="tile ${c}"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join(''));
+   set('s-ev',evHtml(A.events.slice(0,8)));}},
+ safety:{html:()=>`<div><h1>안전 감시</h1><p class="lead">관제와 상관없이 로봇 안에서 늘 지키는 규칙. 하나라도 걸리면 에이전트가 스스로 정지합니다.</p></div>
+   <section class="card"><h2>감시 항목</h2><div class="scroll"><table id="sf-t"></table></div></section>
+   <section class="card"><h2>정지할 때 하는 일</h2><ul class="pr"><li>바퀴 속도 0을 보내고, 받은 Nav2 목표를 취소합니다.</li><li>팔은 그 자세를 유지합니다. 큐브를 든 채라면 떨어뜨리지 않습니다. 단, 과열(E12)이면 쉬는 자세로 옮깁니다.</li><li>정지 원인과 시각을 관제에 보냅니다. 연결이 끊겨 있으면 모아 두었다가 다시 연결되면 보냅니다.</li><li>정지는 저절로 풀리지 않습니다. 제어권을 가진 쪽(관제 또는 정비 화면)이 원인이 사라진 것을 확인하고 풉니다.</li><li>맨 위 <b>■ 정지</b>는 제어권과 상관없이 누구나 누를 수 있습니다. 멈추는 것은 누구나, 움직이는 것은 제어권을 가진 쪽만.</li></ul></section>
+   <section class="card"><h2>팔 서보 6개</h2><div class="scroll"><table id="sf-s"></table></div></section>`,
+  upd(){const m=maxServo(),since=A.t-A.hbLast,sp=Math.hypot(A.drive.vx,A.drive.vy);
+   const R=[
+    ['관제 신호','0.5초마다 받음 · 관제가 제어 중일 때 마지막 신호 뒤 1초가 지나면 정지 (E8)',A.link==='ok'?`${since.toFixed(1)}초 전`:`마지막 신호 ${since.toFixed(1)}초 전`,A.link==='ok'?'':'bad',A.ctrl==='로컬'?'정비 화면 제어 중에는 적용 안 함':''],
+    ['서보 온도','55°C 알림 · 65°C 정지 후 쉬는 자세 (E12)',`${Math.round(m.temp)}°C (${m.id}번)`,m.temp>=65?'bad':m.temp>=55?'wn':'',''],
+    ['배터리','7.0 V 아래 알림 (E6)',A.bat.toFixed(2)+' V',A.bat<7?'wn':'',''],
+    ['속도 상한','운반 0.3 m/s · 정비 0.15 m/s',sp.toFixed(2)+' m/s','',''],
+    ['수동 이동','누르는 동안만 · 손 떼거나 화면을 벗어나면 0',A.drive.held?'누르는 중':'안 누름','',''],
+    ['위치','모르면 가기 명령 거절 (E15)',A.loc?'확인됨':'모름',A.loc?'':'wn',''],
+    ['정지 상태','풀 때까지 모든 움직임 거절',A.stop.on?'정지 중':'아님',A.stop.on?'bad':'','']];
+   set('sf-t','<tr><th>항목</th><th>규칙</th><th>지금</th></tr>'+R.map(([a,b,c,cl,x])=>`<tr><td><b>${a}</b></td><td>${b}${x?`<div class="mute" style="font-size:14px">${x}</div>`:''}</td><td class="mono ${cl}">${esc(c)}</td></tr>`).join(''));
+   set('sf-s','<tr><th>ID</th><th>이름</th><th>온도</th><th style="width:40%">55 / 65°C</th></tr>'+A.servo.map(s=>{const c=s.temp>=65?'err':s.temp>=55?'warn':'';return`<tr><td class="mono">${s.id}</td><td>${s.n}</td><td class="mono ${c==='err'?'bad':c==='warn'?'wn':''}">${Math.round(s.temp)}°C</td><td><div class="bar"><i class="${c}" style="width:${Math.min(100,s.temp/75*100)}%"></i></div></td></tr>`}).join(''));}},
+ modes:{html:()=>`<div><h1>모드</h1><p class="lead">모드마다 로봇 안에서 켜는 ROS 프로그램이 다릅니다. 관제의 작업은 <b>운반</b> 모드에서만 받습니다. 바꾸기는 정비 화면이 제어 중일 때만 됩니다.</p></div>
+   <section class="card"><h2>모드 고르기</h2><div class="modes" id="md-list"></div><div class="offwhy" id="md-why"></div></section>
+   <section class="card"><h2>지금 켜져 있는 프로그램 <span class="r" id="md-launch"></span></h2><div class="scroll"><table id="md-procs"></table></div></section>`,
+  upd(){const can=A.ctrl==='로컬'&&!A.modeTo;
+   set('md-list',Object.entries(MODES).map(([k,v])=>`<button class="mode ${k===(A.modeTo||A.mode)?'on':''}" ${can&&k!==A.mode?'':'disabled'} onclick="modeAsk('${k}')"><b>${k}${k===A.mode&&!A.modeTo?' · 지금':''}${k===A.modeTo?' · 켜는 중':''}</b><span>${esc(v.d)}</span></button>`).join(''));
+   set('md-why',can?'':A.modeTo?'모드를 바꾸는 중입니다.':'잠긴 버튼 · 모드 바꾸기: 정비 탭에서 제어권을 받은 뒤 할 수 있습니다.');
+   set('md-launch',`<span class="mono">ros2 launch ${esc(launchOf(A.modeTo||A.mode))}</span>`);
+   const k=A.modeTo||A.mode,el=A.t-A.modeT;
+   set('md-procs','<tr><th>프로그램</th><th>상태</th></tr>'+MODES[k].nodes.map(n=>{let s='돌아감';if(A.modeTo){s=MODES[A.mode].nodes.includes(n)&&el<1.5?'돌아감':el<1.5?'기다림':'켜는 중'}return`<tr><td class="mono">${esc(n)}</td><td>${s==='돌아감'?s:`<span class="wn">${s}</span>`}</td></tr>`}).join('')+(A.modeTo?MODES[A.mode].nodes.filter(n=>!MODES[k].nodes.includes(n)).map(n=>`<tr><td class="mono mute">${esc(n)}</td><td class="mute">${el<1.5?'끄는 중':'꺼짐'}</td></tr>`).join(''):''));}},
+ maint:{html:()=>`<div><h1>정비</h1><p class="lead">로봇 옆에서 하는 일. 제어권을 받은 동안만 조작할 수 있고, 움직임은 누르고 있는 동안만 합니다.</p></div>
+   <section class="card"><h2>제어권</h2><div id="mt-ctrl"></div></section>
+   <section class="card" id="mt-stopc"></section>
+   <div class="two">
+    <section class="card"><h2>수동 이동 <span class="r">0.15 m/s · 0.6 rad/s 상한</span></h2><div id="mt-lock1"></div>
+     <div class="pad" id="pad"><button data-d="cl" aria-label="왼쪽으로 돌기">↺</button><button data-d="f" aria-label="앞으로">↑</button><button data-d="cr" aria-label="오른쪽으로 돌기">↻</button><button data-d="l" aria-label="왼쪽으로">←</button><button class="stopc" onclick="release()">손 떼면<br>멈춤</button><button data-d="r" aria-label="오른쪽으로">→</button><span></span><button data-d="b" aria-label="뒤로">↓</button><span></span></div>
+     <div class="vel" id="mt-vel"></div></section>
+    <section class="card"><h2>팔 · 그리퍼</h2><div id="mt-lock2"></div><div class="btns" id="mt-arm"></div></section>
+   </div>
+   <section class="card"><h2>카메라-집게 캘리브레이션 <span class="r">AprilTag 큐브 · 쥐고 재기</span></h2><div id="mt-cal"></div></section>
+   <div class="two">
+    <section class="card"><h2>지도 만들기 <span class="r">SLAM 모드</span></h2><div id="mt-slam"></div></section>
+    <section class="card"><h2>좌표 기록 <span class="r">기준 지도 위 · 관제에 후보로 보냄</span></h2><div id="mt-coord"></div></section>
+   </div>`,
+  upd(){
+   let c='';
+   if(A.ctrl==='로컬')c=`<p><b>이 화면이 제어 중입니다.</b> 관제의 작업 명령은 거절됩니다.</p><div class="btns"><button class="btn" onclick="ctrlReturn()">제어권 돌려주기…</button></div>`;
+   else if(A.ctrlReq)c=`<p>관제에 제어권을 요청했습니다. 관제 운영자가 승인하면 넘어옵니다. <span class="mute">(목업: 오른쪽 「제어권 넘기기 승인」)</span></p><div class="btns"><button class="btn" onclick="ctrlCancel()">요청 취소</button></div>`;
+   else if(A.link==='ok'){const busy=!!A.act||!!A.mapLoading;c=`<p>지금 제어권: <b>${A.ctrl}</b>. 관제가 연결되어 있으므로 관제 운영자의 승인을 받아야 합니다.</p><div class="btns"><button class="btn pri" ${busy?'disabled':''} onclick="ctrlRequest()">제어권 요청</button></div>${busy?`<div class="offwhy">잠긴 버튼 · 제어권 요청: ${A.act?esc(A.act.task)+' 동작':'지도 읽기'}가 끝난 뒤 할 수 있습니다.</div>`:''}`}
+   else{const s=A.t-A.lostAt,ok=s>=10;c=`<p>관제와 연결이 끊겨 있습니다 (${s.toFixed(0)}초째). 10초가 지나면 관제 승인 없이 현장 확인만으로 제어권을 가져올 수 있습니다.</p><div class="btns"><button class="btn pri" ${ok?'':'disabled'} onclick="ctrlTakeOffline()">관제 없이 제어권 가져오기…</button></div>${ok?'':`<div class="offwhy">잠긴 버튼 · ${Math.ceil(10-s)}초 뒤에 할 수 있습니다.</div>`}`}
+   set('mt-ctrl',c);
+   const sc=$('mt-stopc');
+   if(A.stop.on){sc.style.display='';sc.className='card stopcard';set('mt-stopc',`<h2>정지 중</h2><p>${esc(A.stop.why)}</p><div class="btns"><button class="btn pri" ${A.ctrl==='로컬'?'':'disabled'} onclick="localResume()">정지 풀기…</button></div>${A.ctrl==='로컬'?'':'<div class="offwhy">잠긴 버튼 · 정지 풀기: 제어권이 정비 화면에 있을 때만 됩니다. 지금은 관제가 풉니다.</div>'}`)}
+   else{sc.style.display='none';set('mt-stopc','')}
+   const lk=A.ctrl!=='로컬'?lockHtml():A.stop.on?'<div class="lock">정지 중이라 움직일 수 없습니다. 위에서 정지를 푸세요.</div>':A.modeTo?'<div class="lock">모드를 바꾸는 중입니다.</div>':'';
+   set('mt-lock1',lk);set('mt-lock2',lk);
+   const can=canMove();document.querySelectorAll('#pad [data-d]').forEach(b=>{b.disabled=!can});
+   set('mt-vel',`보내는 속도: x ${A.drive.vx.toFixed(2)} · y ${A.drive.vy.toFixed(2)} m/s · 회전 ${A.drive.wz.toFixed(2)} rad/s`);
+   set('mt-arm',Object.entries(ARM).map(([k,l])=>`<button class="btn ${A.armMove&&A.armMove.p===k?'pri':''}" data-arm="${k}" ${can?'':'disabled'} style="touch-action:none">${l}${A.armMove&&A.armMove.p===k?` ${Math.round(A.armMove.el/1.5*100)}%`:''}</button>`).join('')+'<div class="offwhy" style="width:100%">누르고 있는 동안만 움직이고, 약 1.5초 누르면 그 자세에 닿습니다.</div>');
+   let h='';
+   if(!A.cal)h=`<p>지금 값: 카메라가 집게 가운데선보다 <b>옆 ${A.files.hand.side.toFixed(1)} mm</b> · ${A.files.hand.date} · ${esc(A.files.hand.how)}</p><p class="mute" style="font-size:15px">태그 붙인 큐브를 쥐고 사진 10장 평균으로 잽니다. 큐브를 돌려 두 방향(A·B)으로 두 번씩 재고, 짝 평균 두 개가 ±1 mm 안이면 저장할 수 있습니다.</p><div class="btns"><button class="btn pri" ${can?'':'disabled'} onclick="calStart()">시작</button></div>${can?'':'<div class="offwhy">잠긴 버튼 · 시작: 제어권을 받고 정지를 푼 뒤 할 수 있습니다.</div>'}`;
+   else{const c2=A.cal;
+    h=`<div class="calsteps">${CAL.map((s,i)=>`<div class="calstep ${i===c2.i?'cur':''}"><i>${s.k}</i><span>${s.n}</span><span class="mono">${c2.v[i]!=null?c2.v[i].toFixed(1)+' mm':''}</span></div>`).join('')}</div>`;
+    if(c2.i<4)h+=`<div class="btns"><button class="btn pri" ${can?'':'disabled'} onclick="calMeasure()">${CAL[c2.i].k} 재기 (사진 10장)</button><button class="btn" onclick="A.cal=null;render()">그만두기</button></div>`;
+    else{const r=calResult();h+=`<p>짝 평균 ${r.p.map(x=>x.toFixed(1)).join(' · ')} mm → 평균 <b>${r.m.toFixed(1)} mm</b> · 지난번 ${A.files.hand.side.toFixed(1)} mm와 차이 ${(r.m-A.files.hand.side).toFixed(1)} mm</p>
+     <p class="${r.ok?'':'bad'}">${r.ok?'✓ 두 짝 평균이 ±1 mm 안입니다.':'✕ 두 짝 평균 차이가 1 mm를 넘습니다. 다시 재세요.'}</p>
+     <div class="btns"><button class="btn pri" ${r.ok&&can?'':'disabled'} onclick="calSave()">저장…</button><button class="btn" onclick="A.cal={i:0,v:[]};render()">다시 재기</button><button class="btn" onclick="A.cal=null;render()">그만두기</button></div>${r.ok?'':'<div class="offwhy">잠긴 버튼 · 저장: 판정이 ✓일 때만 됩니다.</div>'}`}}
+   set('mt-cal',h);
+   let sl='';
+   if(A.mode!=='SLAM')sl=`<p>로봇을 몰면서 라이다로 지도를 그립니다. 먼저 SLAM 모드로 바꿉니다 (지금 ${esc(A.modeTo||A.mode)}).</p><div class="btns"><button class="btn pri" ${A.ctrl==='로컬'&&!A.modeTo&&!A.mapLoading?'':'disabled'} onclick="modeAsk('SLAM')">SLAM 모드로 바꾸기…</button></div>${A.ctrl==='로컬'?'':'<div class="offwhy">잠긴 버튼 · 제어권을 받은 뒤 할 수 있습니다.</div>'}${A.files.cand?`<p class="mute" style="font-size:15px">보낸 후보: <b>${esc(A.files.cand.name)}</b> #${A.files.cand.hash} · 관제 등록 기다림</p>`:''}`;
+   else{const c=A.slam?A.slam.cov:0;sl=`${slamSvg()}<p>덮은 비율 <b>${Math.round(c*100)}%</b> · 수동 이동 버튼을 누르고 있는 동안 지도가 넓어집니다. 80% 넘으면 저장할 수 있습니다.</p>
+     <div class="btns"><button class="btn pri" ${c>=.8&&can&&!(A.slam&&A.slam.saved)?'':'disabled'} onclick="slamSave()">저장하고 관제에 보내기…</button></div>${A.slam&&A.slam.saved?'<div class="offwhy">저장해서 보냈습니다. 관제가 등록할 때까지 로봇은 지금 기준 지도를 씁니다.</div>':c<.8?`<div class="offwhy">잠긴 버튼 · 저장: 덮은 비율이 80% 이상이어야 합니다.</div>`:''}`}
+   set('mt-slam',sl);
+   const cw=coordWhy();
+   set('mt-coord',`<p>사용 중 지도 <b>${esc(A.files.map.name)}</b> <span class="mono mute">#${A.files.map.hash}</span> · 지금 위치 ${A.loc?`<span class="mono">x ${A.pose.x.toFixed(2)} · y ${A.pose.y.toFixed(2)} m · ${A.pose.yaw.toFixed(1)}°</span>`:'<b class="bad">모름</b>'}</p>
+     <p>장소 <select id="mt-place" onchange="A.place=this.value" style="font-size:16px;padding:6px">${PLACES.map(([k,l])=>`<option value="${k}" ${A.place===k?'selected':''}>${l}</option>`).join('')}</select></p>
+     <div class="btns"><button class="btn pri" ${cw?'disabled':''} onclick="coordRecord()">이 자리 기록하고 보내기</button></div>${cw?`<div class="offwhy">잠긴 버튼 · ${esc(cw)}</div>`:''}
+     ${A.coords.length?`<table style="margin-top:10px"><tr><th>장소</th><th>값</th><th>지도</th></tr>${A.coords.slice(0,6).map(c=>`<tr><td>${PLACES.find(x=>x[0]===c.place)[1]}</td><td class="mono">${c.x.toFixed(2)}, ${c.y.toFixed(2)} · ${c.yaw}°</td><td class="mono">${c.map}</td></tr>`).join('')}</table><p class="mute" style="font-size:14px">관제에 보냄 · 관제가 등록하고 전체 검증을 해야 작업에 쓰입니다.</p>`:''}`);}},
+ files:{html:()=>`<div><h1>파일</h1><p class="lead">로봇 안에 저장된 지도와 보정값. 관제가 기준을 갖고, 에이전트는 받아서 쓰고 지문(해시)을 보고합니다.</p></div>
+   <section class="card"><h2>로봇 안 파일</h2><div class="scroll"><table id="f-t"></table></div><p class="offwhy">로봇의 ROS 설정 파일은 원본 그대로 둡니다. 에이전트가 바꾸지 않으며, 원본과 다르면 관제에 알립니다.</p></section>`,
+  upd(){const F=A.files;
+   set('f-t','<tr><th>무엇</th><th>내용</th><th>날짜</th><th>관제 기준과</th></tr>'+[
+    ['기준 지도 (쓰는 중)',`${F.map.name} <span class="mono mute">#${F.map.hash}</span> · ${esc(F.map.src)}${A.mapLoading?' · <span class="wn">다시 읽는 중</span>':''}`,F.map.date,F.map.hash===F.map.ctl?'같음':'<span class="bad">다름 (E16)</span>'],
+    ['내가 만든 지도 후보',F.cand?`${F.cand.name} <span class="mono mute">#${F.cand.hash}</span> · 덮은 비율 ${F.cand.cov}%`:'<span class="mute">없음</span>',F.cand?F.cand.date:'—',F.cand?'보냄 · 등록 기다림':'—'],
+    ['좌표 기록',A.coords.length?`${A.coords.length}건 (이번에 기록)`:'<span class="mute">없음</span>','—',A.coords.length?'보냄 · 등록 기다림':'—'],
+    ['카메라-집게 보정',`옆 ${F.hand.side.toFixed(1)} mm · ${esc(F.hand.how)} <div class="mono mute" style="font-size:13px">~/.agent/hand2cam.json</div>`,F.hand.date,'보고함'],
+    ['집게 기준',`닫기 ${F.grip.close} <div class="mono mute" style="font-size:13px">~/.agent/grip_cal.json</div>`,F.grip.date,'보고함'],
+    ['로봇 ROS 설정',`원본과 같음 <span class="mono mute">#${F.ros.hash}</span>`,'—','같음'],
+    ['에이전트','버전 0.1.0 (목업)','—','—']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="mono">${r[2]}</td><td>${r[3]}</td></tr>`).join(''));}},
+ msgs:{html:()=>`<div><h1>메시지</h1><p class="lead">관제 ↔ 에이전트가 주고받는 메시지. 이 목록이 새 프로그램의 메시지 약속(초안)입니다.</p></div>
+   <section class="card"><h2>계속 오가는 것</h2><div class="grid" id="m-cont"></div></section>
+   <section class="card"><h2>마지막 state 메시지 <span class="r">1초마다 에이전트 → 관제</span></h2><pre id="m-state"></pre></section>
+   <section class="card"><h2>기록 <span class="r">↓ 관제 → 에이전트 · ↑ 에이전트 → 관제</span></h2><div class="log" id="m-log"></div></section>
+   <section class="card"><h2>메시지 종류</h2><div class="scroll"><table>
+    <tr><th>방향</th><th>종류</th><th>뜻</th></tr>
+    <tr><td>↓</td><td class="mono">heartbeat</td><td>0.5초마다. 1초 넘게 안 오면 에이전트가 정지</td></tr>
+    <tr><td>↓</td><td class="mono">cmd.navigate · cmd.pick</td><td>작업 동작. 관문을 통과하면 accept, 아니면 reject와 이유</td></tr>
+    <tr><td>↓</td><td class="mono">cmd.resume · cmd.localize</td><td>정지 풀기, 지도에서 위치 지정</td></tr>
+    <tr><td>↓</td><td class="mono">ctrl.grant · ctrl.deny</td><td>정비 화면의 제어권 요청에 대한 답</td></tr>
+    <tr><td>↑</td><td class="mono">hello</td><td>연결될 때마다. 버전, ROS 설정 지문, 지도, 제어권, 끊긴 동안 쌓인 기록 수</td></tr>
+    <tr><td>↑</td><td class="mono">state</td><td>1초마다. 모드, 제어권, 정지, 위치, 배터리, 서보, 동작, 지도, 보정</td></tr>
+    <tr><td>↑</td><td class="mono">accept · reject · result</td><td>명령을 받았는지, 거절 이유, 끝난 결과</td></tr>
+    <tr><td>↑</td><td class="mono">event</td><td>알람·기록. 관제 알람과 같은 번호(E6, E8, E12, E15 …)</td></tr>
+    <tr><td>↑</td><td class="mono">ctrl.request · ctrl.changed</td><td>제어권 요청, 바뀐 제어권</td></tr>
+    <tr><td>↑</td><td class="mono">mode.changing · file.calib</td><td>모드 바꾸는 중, 새 보정값 저장</td></tr>
+    <tr><td>↑</td><td class="mono">file.map · coords.record</td><td>정비 화면에서 만든 지도 후보, 기록한 장소 좌표 (지도 지문 포함)</td></tr>
+    <tr><td>↓</td><td class="mono">cmd.map.deploy</td><td>관제가 등록한 기준 지도 보냄. 쉬는 중·정지 아님·관제 제어 중일 때만 받음</td></tr>
+    <tr><td>↑</td><td class="mono">map.loaded</td><td>지도를 다 읽음 (지문). 지도가 바뀌었으면 위치는 다시 지정해야 함</td></tr>
+    <tr><td>↓</td><td class="mono">cmd.verify</td><td>장소로 가서 멈춘 뒤 오차를 잼 → result에 오차 cm·°</td></tr>
+   </table></div><p class="offwhy">연결: WebSocket + 로봇마다 다른 토큰. rosbridge(9090)는 로봇 밖으로 열지 않습니다.</p></section>`,
+  upd(){
+   set('m-cont',`<div class="tile"><div class="l">↓ heartbeat</div><div class="v">${A.hb}</div><div class="s">${A.link==='ok'?'0.5초마다 받는 중':'끊김'}</div></div><div class="tile"><div class="l">↑ state</div><div class="v">${A.st}</div><div class="s">1초마다 보내는 중</div></div><div class="tile ${A.outbox?'warn':''}"><div class="l">보내지 못해 쌓인 기록</div><div class="v">${A.outbox}</div><div class="s">다시 연결되면 보냄</div></div>`);
+   set('m-state',esc(JSON.stringify(A.lastState||stateMsg(),null,1)));
+   set('m-log',A.msgs.length?A.msgs.map(m=>`<div><span class="mute">${clock(m.t)}</span><span class="${m.dir==='down'?'dn':''}">${m.dir==='down'?'↓':'↑'}</span><span class="ty ${m.dir==='down'?'dn':''}">${esc(m.type)}</span><span class="b">${esc(m.body)}</span></div>`).join(''):'<p class="mute">오른쪽 패널로 명령을 보내 보세요.</p>');}},
+ arch:{html:()=>`<div><h1>구조</h1><p class="lead">판단은 관제, 안전과 실행은 로봇 에이전트. 에이전트는 로봇의 docker 컨테이너 안에서 rclpy 노드 하나로 돕니다.</p></div>
+   <section class="card"><h2>어떻게 이어지나</h2><div class="scroll">${archSvg()}</div></section>
+   <section class="card"><h2>에이전트 원칙</h2><ul class="pr">
+    <li><b>판단하지 않는다.</b> 작업 순서, 레시피, 판정은 관제가 한다. 에이전트는 시킨 동작을 안전하게 실행한다.</li>
+    <li><b>모든 명령은 관문을 지난다.</b> 제어권, 정지, 모드, 위치, 온도를 확인하고 통과한 것만 ROS로 넘긴다.</li>
+    <li><b>켜지면 정지 상태.</b> 재시작해도 스스로 움직이지 않는다. 정지는 제어권을 가진 쪽만 푼다.</li>
+    <li><b>로봇 ROS 설정은 원본 그대로.</b> 에이전트 파일은 ~/.agent/ 아래에만 쓴다.</li></ul></section>
+   <section class="card"><h2>정비 화면 원칙 <span class="r">HMI와 같은 것 · 다른 것</span></h2><ul class="pr">
+    <li>같은 것: 색의 뜻(빨강 위험·정지, 주황 주의, 파랑 조작·선택, 보라 목업·시뮬레이션, 정상은 회색), 알람 번호와 이름, 위험한 조작의 확인 창.</li>
+    <li>다른 것: 엔지니어 전용이라 ROS 이름과 원본 값을 그대로 보여 줌. 로봇 옆 태블릿·폰도 쓰므로 누르는 영역 44px. HMI와 헷갈리지 않게 밝은 바탕.</li>
+    <li>기본은 읽기 전용. 조작은 제어권을 받은 정비 중에만, 움직임은 누르고 있는 동안만.</li>
+    <li>멈추는 것은 누구나: ■ 정지는 늘 맨 위에 있고 제어권이 없어도 눌린다.</li>
+    <li>관제 없이도 열린다: 로봇이 직접 띄우고 외부 파일을 받아 오지 않는다.</li></ul></section>`,
+  upd(){}}
+};
+function archSvg(){
+  const bx=(x,y,w,h,t,s,hl)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${hl?'var(--blue-bg)':'var(--card)'}" stroke="${hl?'var(--blue)':'var(--line)'}" stroke-width="${hl?2:1.2}"/><text x="${x+w/2}" y="${y+(s?24:h/2+5)}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${t}</text>${s?`<text x="${x+w/2}" y="${y+44}" text-anchor="middle" font-size="12.5" fill="var(--mute)">${s}</text>`:''}`;
+  const mods=['연결 감시 (0.5 / 1초)','명령 관문','모드 관리 (ros2 launch)','동작 실행 (접근·집기·놓기)','안전 감시 (온도·배터리·정지)','파일 (지도·보정)','상태 보고 (1초) · 정비 화면'];
+  return`<svg viewBox="0 0 960 430" width="100%" style="min-width:720px;display:block" font-family="inherit">
+   <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+   ${bx(20,40,160,110,'관제 서버','판단 · 작업 순서')}
+   ${bx(20,280,160,90,'정비 화면','엔지니어 태블릿')}
+   <rect x="300" y="20" width="330" height="390" rx="14" fill="var(--soft)" stroke="var(--blue)" stroke-width="2"/>
+   <text x="465" y="48" text-anchor="middle" font-size="16" font-weight="800" fill="var(--ink)">로봇 에이전트 (로봇 안 docker · rclpy)</text>
+   ${mods.map((m,i)=>`<rect x="320" y="${64+i*48}" width="290" height="38" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="465" y="${88+i*48}" text-anchor="middle" font-size="14" fill="var(--ink)">${m}</text>`).join('')}
+   ${bx(720,40,220,56,'Nav2 · AMCL · map_server')}
+   ${bx(720,110,220,56,'ros_robot_controller','바퀴 · 서보 · 배터리')}
+   ${bx(720,180,220,56,'라이다 · 카메라')}
+   ${bx(720,250,220,56,'slam_toolbox (SLAM 모드)')}
+   <rect x="720" y="330" width="220" height="56" rx="10" fill="var(--card)" stroke="var(--red)" stroke-dasharray="5 4"/><text x="830" y="355" text-anchor="middle" font-size="14" font-weight="700" fill="var(--red)">rosbridge 9090</text><text x="830" y="374" text-anchor="middle" font-size="12.5" fill="var(--mute)">로봇 밖으로 열지 않음</text>
+   <line x1="182" y1="80" x2="298" y2="80" stroke="var(--mute)" stroke-width="2" marker-end="url(#ar)"/><line x1="298" y1="112" x2="182" y2="112" stroke="var(--mute)" stroke-width="2" marker-end="url(#ar)"/>
+   <text x="240" y="70" text-anchor="middle" font-size="12" fill="var(--mute)">명령·0.5초 신호</text><text x="240" y="130" text-anchor="middle" font-size="12" fill="var(--mute)">state·event</text>
+   <text x="100" y="172" text-anchor="middle" font-size="12.5" fill="var(--mute)">WebSocket</text><text x="100" y="190" text-anchor="middle" font-size="12.5" fill="var(--mute)">+ 로봇별 토큰</text>
+   <line x1="182" y1="325" x2="298" y2="325" stroke="var(--mute)" stroke-width="2" marker-end="url(#ar)"/><text x="240" y="315" text-anchor="middle" font-size="12" fill="var(--mute)">:8081 · 같은 Wi-Fi</text>
+   ${[68,138,208,278].map(y=>`<line x1="632" y1="${y}" x2="718" y2="${y}" stroke="var(--mute)" stroke-width="2" marker-end="url(#ar)" marker-start="url(#ar)"/>`).join('')}
+   <text x="675" y="300" text-anchor="middle" font-size="12" fill="var(--mute)">ROS 2 (로봇 안)</text>
+  </svg>`;
+}
+function chrome(){
+  set('nav',NAV.map(([k,l])=>{let b='';if(k==='safety'){const m=maxServo();const n=(A.stop.on?1:0)+(m.temp>=55?1:0)+(A.bat<7?1:0)+(A.loc?0:1)+(A.link==='ok'?0:1);if(n)b=`<span class="n ${A.stop.on||A.link!=='ok'?'err':''}">${n}</span>`}
+    return`<a href="#${k}" class="${view===k?'on':''}">${l}${b}</a>`}).join(''));
+  set('c-link',A.link==='ok'?'<span class="chip">관제 연결됨</span>':`<span class="chip err">관제 끊김${A.stop.causes.includes('E8')?' · E8':''}</span>`);
+  set('c-mode',`<span class="chip">${A.modeTo?'모드 바꾸는 중':A.mode+' 모드'}</span>`);
+  set('c-state',A.stop.on?`<span class="chip err">정지 중</span>`:A.act?`<span class="chip">${A.act.task} ${A.act.label} 중</span>`:A.drive.held?'<span class="chip act">수동 이동 중</span>':'<span class="chip">쉬는 중</span>');
+  const cb=$('ctrlbar');cb.className='ctrlbar'+(A.ctrl==='로컬'?' mine':A.ctrl==='없음'?' none':'');
+  set('ctrltxt',A.ctrl==='로컬'?'제어권: 이 화면 (정비 중) — 로봇 옆에서 조작하고 있습니다':A.ctrl==='없음'?'제어권: 없음 — 아무도 로봇을 움직이지 않습니다':`제어권: 관제 — 이 화면은 읽기 전용${A.ctrlReq?' · 제어권 요청 보냄':''}`);
+}
+function render(){chrome();if(VIEWS[view].upd)VIEWS[view].upd()}
+function route(){const v=(location.hash||'').slice(1);view=Object.prototype.hasOwnProperty.call(VIEWS,v)?v:'status';Object.keys(cache).forEach(k=>{if(k!=='nav'&&!k.startsWith('c-')&&k!=='ctrltxt')delete cache[k]});cache.nav=null;$('main').innerHTML=VIEWS[view].html();render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+
+/* ===== 시간 흐름 ===== */
+function tick(){
+  const dt=0.1;A.t+=dt;
+  if(A.link==='ok'){if(A.t-A.hbLast>=0.5){A.hbLast=A.t;A.hb++}}
+  else if(A.ctrl==='관제'&&A.t-A.hbLast>1&&!A.stop.causes.includes('E8')){doStop('E8','관제 신호가 1초 넘게 없음','에이전트')}
+  if(A.link==='ok'&&A.t-A.stLast>=1){A.stLast=A.t;A.st++;A.lastState=stateMsg()}
+  if(A.act){const a=A.act;a.el+=dt;
+    if(a.kind==='navigate'&&a.steps[a.si].n==='가는 중'){A.lastMoveT=A.t;A.pose.x+=0.12*dt;A.pose.y+=0.002;A.bat-=0.0003}
+    if(a.el>=a.steps[a.si].d){a.el=0;a.si++;if(a.si>=a.steps.length){send('up','result',{task:a.task,ok:true});ev('','info',`${a.task} ${a.label} 끝`);A.act=null}}}
+  if(A.modeTo&&A.t-A.modeT>=4){const f=A.mode;A.mode=A.modeTo;A.modeTo=null;send('up','mode.changed',{from:f,to:A.mode});ev('','info',`모드 바뀜: ${f} → ${A.mode}`)}
+  A.servo.forEach((s,i)=>{const busy=A.act&&A.act.kind==='pick'&&i>=1&&i<=3;const base=busy?46:[38,41,40,39,37,36][i];
+    if(i===2&&A.heat)s.temp+=2*dt;else s.temp+=(base-s.temp)*0.02});
+  const m=maxServo();
+  if(m.temp>=65&&!A.stop.causes.includes('E12')){A.heat=false;doStop('E12',`서보 ${m.id}번 ${Math.round(m.temp)}°C (65°C 넘음) · 팔을 쉬는 자세로 옮김`,'에이전트')}
+  else if(m.temp>=55&&!A.warn55){A.warn55=true;ev('E12','warn',`서보 ${m.id}번 55°C 넘음 · 알림`)}
+  if(m.temp<50)A.warn55=false;
+  A.bat-=0.00002;
+  if(A.bat<7&&!A.batWarn){A.batWarn=true;ev('E6','warn','배터리 7.0 V 아래 · 충전 필요')}
+  if(A.drive.held&&!canMove())release();
+  if(A.armMove){if(!canMove())A.armMove=null;else{A.armMove.el+=dt;if(A.armMove.el>=1.5){ev('','info','정비: '+ARM[A.armMove.p]+' 닿음');A.armMove=null}}}
+  if(A.mapLoading&&A.t-A.mapLoading.t>=2){const m=A.mapLoading;A.mapLoading=null;A.files.map={name:m.name,hash:m.hash,ctl:m.hash,date:'12/16',src:'관제에서 받음'};if(A.files.cand&&A.files.cand.hash===m.hash)A.files.cand=null;
+    A.loc=false;send('up','map.loaded',{name:m.name,hash:m.hash});ev('','info',`기준 지도 ${m.name}로 바뀜 · 위치를 다시 지정해야 함 (정지는 아님 · 가기 명령은 거절)`)}
+  if(A.mode==='SLAM'&&!A.modeTo&&!A.slam){A.slam={cells:new Array(SG.w*SG.h).fill(0),cov:0,saved:false};slamMark()}
+  if(A.mode!=='SLAM'&&A.slam&&!A.modeTo)A.slam=null;
+  if(A.drive.held||A.armMove)A.lastMoveT=A.t;
+  if(A.drive.held&&A.mode==='SLAM'&&A.slam&&!A.slam.saved)slamMark();
+  if(A.drive.held){const y=A.pose.yaw*Math.PI/180;A.pose.x+=(A.drive.vx*Math.cos(y)-A.drive.vy*Math.sin(y))*dt;A.pose.y+=(A.drive.vx*Math.sin(y)+A.drive.vy*Math.cos(y))*dt;A.pose.yaw+=A.drive.wz*dt*180/Math.PI}
+  $('sim-link').textContent=A.link==='ok'?'관제 연결 끊기':'관제 다시 연결';
+  $('sim-heat').textContent=A.heat?'과열 멈추기':'서보 3번 과열시키기';
+  render();
+}
+ev('','info','에이전트 시작 · 정지 상태로 켜짐');ev('','info','관제 연결 · hello 보냄');ev('','info','관제가 정지를 풂 · 운반 모드 준비됨');
+send('up','hello',{robot:'r2',agent:'0.1.0',ros_hash:A.files.ros.hash,map:A.files.map,ctrl:'관제',stop:'BOOT',queued_events:0});
+send('down','cmd.resume',{});
+route();setInterval(tick,100);
+</script>
+</body>
+</html>
