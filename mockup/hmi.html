@@ -412,7 +412,7 @@ function stateOf(r){const t=r.task&&T(r.task);if(!r.conn)return['끊김','err','
 function robotCard(r){const t=r.task&&T(r.task),[lbl,bc,sc]=stateOf(r);let steps='<span style="background:none;padding:0">배정된 작업 없음</span>',prog=0;
   if(t){steps=t.steps.map((s,i)=>`<span class="${i<t.cur?'done':i===t.cur?'cur'+(t.phase==='human'?' hold':''):''}">${i===t.cur&&t.phase==='ai'?'AI 판정':i===t.cur&&t.phase==='human'?'사람 판정':s.n}</span>`).join('');prog=t.cur/t.steps.length*100}
   const why=r.stop.on?stopLeft(r):'',rq=S.requests.find(q=>q.robot===r.id);
-  return`<div class="rcard ${sc}"><div class="rc-h"><b>${r.name}</b><span class="tag">${S.sys==='sim'?'가상 로봇':r.real?'실물 · 192.168.1.103':'실물 · 주소 미정'}</span><span class="badge ${bc}">${lbl}</span></div>
+  return`<div class="rcard ${sc}"><div class="rc-h"><b>${r.name}</b><span class="tag">${S.sys==='sim'?'가상 로봇':r.real?'실물 · 주소는 설정 파일':'실물 · 주소 미정'}</span><span class="badge ${bc}">${lbl}</span></div>
    <div class="rc-ag"><span>제어권 <b>${r.ctrl}</b></span><span>위치 <b class="${r.loc?'':'bad'}">${r.loc?'확인됨':'모름'}</b></span>${ZONE.owner===r.id?'<span class="chip">통로 사용 중</span>':''}${S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)?'<span class="chip a">제어권 요청 · 새 작업 안 줌</span>':''}</div>
    ${r.stop.on&&r.ctrl==='관제'?`<div class="rc-stop">정지 잠김 · ${stopText(r)}${why?`<div class="offwhy" style="margin:2px 0 0">잠긴 버튼 · ${esc(why)}</div>`:''}</div>`:''}
    <div style="margin-top:6px;font-size:13px">${t?`<span class="mono dim">${t.id}</span> ${taskText(t)}`:'<span class="dim">—</span>'}</div><div class="steps">${steps}</div><div class="bar"><i style="width:${prog}%"></i></div>
@@ -447,7 +447,8 @@ function mapCard(){return`<section class="card"><h3>작업장 <span class="mute"
   <span class="seg">${S.robots.map(r=>`<button class="${S.follow===r.id?'on':''}" onclick="S.follow='${r.id}';if(window.MAP3D)MAP3D.setFollow('${r.id}');built='';render(true)">${r.name}</button>`).join('')}</span></span></h3><div class="strip" id="m-strip"></div><div id="mapbox"></div></section>`}
 function mapView(v){S.mapv=v;built='';render(true)}
 function mountMap(){const box=$('mapbox');if(!box)return;if(S.mapv==='flat'){box.innerHTML=mapSvg();return}
-  box.innerHTML='<div class="map3d-hud"></div>';const go3=()=>{if(window.MAP3D&&MAP3D.supported){MAP3D.mount(box);MAP3D.setMode(S.mapv);MAP3D.setFollow(S.follow)}else if(window.MAP3D){box.innerHTML='<p class="note" style="padding:14px">이 브라우저에서는 3D를 그릴 수 없습니다(WebGL2 없음). 평면으로 보세요.</p>'}else setTimeout(go3,150)};go3()}
+  box.innerHTML='<div class="map3d-hud"></div>';const t0=performance.now(),no=w=>{box.innerHTML=`<p class="note" style="padding:14px">${w} 평면으로 보세요.</p>`};
+  const go3=()=>{if(window.MAP3D_OFF)no(window.MAP3D_OFF);else if(window.MAP3D&&MAP3D.supported){MAP3D.mount(box);MAP3D.setMode(S.mapv);MAP3D.setFollow(S.follow)}else if(window.MAP3D)no('이 브라우저에서는 3D를 그릴 수 없습니다(WebGL2 없음).');else if(performance.now()-t0>4000)no('3D 파일(map3d.js)을 불러오지 못했습니다.');else setTimeout(go3,150)};go3()}
 addEventListener('map3d-change',e=>{S.mapv=e.detail.mode;S.follow=e.detail.follow;cache.side=null;const seg=document.querySelectorAll('#content .seg')[0];if(seg)seg.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',['flat','chase','top','free'][i]===S.mapv))});
 function updMap(){if(S.mapv==='flat'){set('mapbox',mapSvg())}else if(window.MAP3D)MAP3D.wake();
   const s=ST(),tot=s.done+s.failed;set('m-strip',`<span>대기 작업<b>${S.tasks.filter(t=>t.status==='대기').length}</b></span><span>${S.sys==='sim'?'시뮬 선별 (실적 아님)':'오늘 선별'}<b>${s.done}</b></span><span>성공률<b>${(tot?s.done/tot*100:0).toFixed(0)}%</b></span><span>사람 판정<b>${s.byHuman}</b></span><span>바닥 블록<b>${['red','blue','green'].map(k=>S.stock[k]).join('·')}</b></span><span>불량함<b>${S.recv.reject}</b></span>`)}
@@ -483,7 +484,7 @@ const VIEWS={
    <p class="note">팀 문서(인터락.md)의 끊김 기준은 2.0초·2.5초로 적혀 있고, 부팀장 정비 화면은 1초입니다. 어느 쪽으로 할지 재확인 필요.</p></section>`,
   upd(){S.robots.forEach((r,i)=>set('rb-'+(i+1),`<section class="card"><h3>${r.name} <span class="r"><a href="panel-draft/robot.html?robot=${r.id}&mock=1" target="_blank" rel="noopener">정비 화면 (팀 패널, 모의) ↗</a></span></h3>
     <dl class="facts"><dt>상태</dt><dd>${stateOf(r)[0]}</dd><dt>제어권</dt><dd>${r.ctrl}</dd><dt>정지</dt><dd>${r.stop.on?stopText(r):'없음'}</dd><dt>위치</dt><dd class="mono">x ${(r.pose.x/100).toFixed(2)} · y ${(r.pose.y/100).toFixed(2)} m</dd><dt>배터리</dt><dd class="mono">${r.battery.toFixed(2)} V</dd><dt>서보 최고</dt><dd class="mono">${r.stemp.toFixed(0)}°C</dd>
-    <dt>주소</dt><dd>${S.sys==='sim'?'가상 로봇 (교실 PC)':r.real?'192.168.1.103 · 정비 화면 :8081 (예정)':'미정'}</dd><dt>알려진 것</dt><dd>${r.id==='robot1'?'손목 4번 서보 바꾼 뒤 잠금 풂(12/14 결정) · 실제 집기 시험 재확인 필요':'정지 시험(12/16) 결과는 팀 저장소 robot2/ · 실제 집기 미확인'}</dd></dl></section>`))}},
+    <dt>주소</dt><dd>${S.sys==='sim'?'가상 로봇 (교실 PC)':r.real?'설정 파일의 주소 · 정비 화면 :8081 (예정)':'미정'}</dd><dt>알려진 것</dt><dd>${r.id==='robot1'?'손목 4번 서보 바꾼 뒤 잠금 풂(12/14 결정) · 실제 집기 시험 재확인 필요':'정지 시험(12/16) 결과는 팀 저장소 robot2/ · 실제 집기 미확인'}</dd></dl></section>`))}},
  sim:{html:()=>`<div class="simnote">시뮬레이션 모드에서만 보이는 화면입니다. 가상 로봇에 돌발상황을 일부러 일으켜 관제의 대응을 시험합니다. 실제 모드로 바꾸면 이 탭이 사라집니다.</div>
    <div class="grid g2"><section class="card"><h3>돌발상황 만들기 <span class="r" id="e-r"></span></h3><div class="inj">
    <button onclick="inject('E10')"><b>E10</b>판정 애매 (다음 선별)</button><button onclick="inject('E11')"><b>E11</b>통로 장애물 (다음 순찰)</button>
