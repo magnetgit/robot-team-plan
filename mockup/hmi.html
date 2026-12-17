@@ -510,6 +510,7 @@ const VIEWS={
    <p class="note">연결: 로봇 에이전트 → 관제 WebSocket + 로봇마다 토큰. rosbridge(9090)는 로봇 밖으로 열지 않고 같은 Wi-Fi 정비 때만. 확정은 관제 A(약속 v1).</p></section></div>`,
   upd(){set('pm',S.msgs.slice(0,60).map(m=>`<div style="grid-template-columns:64px 18px 1fr"><span class="dim">${clock(m.t)}</span><span class="${m.dir==='down'?'lv-DECIDE':'mute'}">${m.dir==='down'?'↓':'↑'}</span><span style="word-break:break-all" class="${m.dir==='down'?'lv-DECIDE':''}">${esc(JSON.stringify(m.o))}</span></div>`).join('')||'<span class="mute">아직 없음 · 운전을 시작해 보세요</span>')}},
  about:{html:()=>`<section class="card"><h3>이 판은 무엇을 합쳤나 <span class="r mute">2026-12-17 · 목업 v2</span></h3>
+   <p class="simnote" style="color:var(--text);border-color:#a78bfa;background:rgba(167,139,250,.08)"><b>주제가 바뀐 내역</b> · 처음(12/08~12/09)은 플랜 A <b>공장 물류</b>(부품 → 공정함)였고, 12/11 재활용센터 제안을 거쳐 <b>12/14 재활용센터로 확정</b>했습니다. 불량품 가려내기·통로 치우기·AI 다음 사람 판정이 실제 일과 맞아서입니다. 12/15 기획 발표를 이 주제로 했고, 이 v2(12/17)에서 화면 용어까지 바꿨습니다: 부품 → 재활용품 큐브, 공정함 → 수거함, 새로 불량함·순찰·장애물 치우기.</p>
    <p style="margin:0 0 10px">부팀장 관제 HMI와 로봇 정비 화면, 팀장 관제 목업·시뮬레이터·팀 패널을 비교해 장점만 모은 판입니다. 서버 없이 열리고 모든 값은 가짜입니다.</p>
    <table><tr><th>부분</th><th>어디서</th><th>이유</th></tr>
    <tr><td>주제·용어 (재활용센터: 선별·순찰·치우기, 수거함·불량함)</td><td><span class="from f-s">부팀장</span></td><td>12/14에 정한 주제와 기획발표 v23에 맞음. 팀장 목업은 옛 주제(부품·공정함) 그대로였음</td></tr>

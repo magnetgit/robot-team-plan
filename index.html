@@ -136,6 +136,18 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <h1>로봇 두 대, 관제 하나.<br>이렇게 운영하려고 합니다</h1>
   <p class="lead">공지된 일정(기획 12/08~12/15, 구현 12/16~01/22, 결과 발표 01/25)에 맞춰 두 팀(10명)을 하나로 합쳐 진행하려는 방향입니다. 이전 팀 프로젝트와 지금 로봇 작업에서 실제로 써 온 방식을 그대로 가져옵니다.</p>
   <p class="note">12/17 기준: 주제는 재활용센터(12/14), 자리는 다섯(12/15)으로 정했고 지금은 구현 1(12/16~12/24) 중입니다. 팀장 1명과 부팀장 1명이 머지와 일정을 맡습니다. 그날그날 기록과 진행도는 <a href="team/">기록·학습 페이지</a>에 있습니다. <span class="fixed">주황색</span>은 공지로 이미 정해진 것입니다.</p>
+  <div class="card" id="topic-history" style="margin:12px 0;border-color:#a78bfa"><h3>주제가 바뀐 내역</h3>
+    <p style="margin:0 0 6px"><b>공장 물류(플랜 A) → 재활용센터</b>. 집기·옮기기와 관제의 뼈대는 그대로이고, 무대와 할 일이 바뀌었습니다.</p>
+    <ul style="margin:0;padding-left:20px">
+      <li><b>12/08~12/09</b> 처음 제안: 플랜 A 공장 물류. 로봇이 부품(색 큐브)을 공정함(색 상자)으로 옮기는 주제. 플랜 B 검사·선별, 플랜 C 순찰·점검은 대안.</li>
+      <li><b>12/11</b> 재활용센터 제안(팀 PR 4): 플랜 A에 B·C를 섞은 방향.</li>
+      <li><b>12/14</b> 팀장 결정으로 재활용센터 확정. 불량품을 가려내는 일이 재활용센터의 일과 맞고, 통로에 떨어진 것을 치우는 장면이 자연스럽고, 애매하면 AI 다음 사람이 정하는 흐름이 실제 일과 같아서입니다.</li>
+      <li><b>12/15</b> 기획 발표를 재활용센터 주제로 함.</li>
+      <li><b>12/17</b> 관제 목업 v2에서 화면 용어까지 바꿈: 부품 → 재질별 재활용품, 공정함 → 수거함, 새로 불량함·순찰·장애물 치우기.</li>
+    </ul>
+    <p class="note" style="margin:6px 0 0">관제 목업 v1과 아래 "지난 시나리오 초안"에는 옛 주제(공장 물류) 용어가 남아 있습니다. 자세한 이유는 팀 저장소 docs/기획/주제.md.</p>
+  </div>
+
   <div class="hub" aria-label="초안 바로 가기">
     <p class="note" style="margin:0 0 6px"><b>12/09까지 만든 초안</b> · 누르면 바로 그 칸으로 갑니다. 주제를 정하기 전(플랜 A 기준)에 쓴 것이 섞여 있어, 지금 기준은 <a href="#req">요구사항 초안</a>과 <a href="#open">정할 것과 정한 것</a>을 봅니다.</p>
     <a class="btn" href="#scenario">지난 시나리오 초안 (플랜 A)</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="mockup/panel-draft/">새 패널 초안 (모의로 열기)</a><a class="btn" href="#two-robots">두 대 연결 주의</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#roles-draw">인수인계·그림 규칙</a><a class="btn" href="#roles-agent">에이전트 사용 방침</a><a class="btn" href="#panels">두 패널 비교</a>
