@@ -179,7 +179,7 @@ const RCP_OPT={
 const RCP_SEC=[['무엇을',['obj']],['선별 규칙 · 정상이면 넣을 곳',['rules.red','rules.blue','rules.green']],['판정 기준 · 로봇이 스스로 정하는 선',['hi','lo']],
   ['절차 · 단계',['judgeAt','alignPick','alignPlace']],['절차 · 예외 처리',['find','onLost','retry','onDefect']]];
 /* ---- 기기 안전 한계 기준 (hello·config로 받은 값과 비교, 값은 약속 v1에서 확정) ---- */
-const CFG=[['hb_timeout','관제 신호 끊김 → 정지','초',1.0],['servo_warn','서보 알림','°C',55],['servo_stop','서보 정지','°C',65],['servo_ok','서보 풀림','°C',50],['batt_warn','배터리 알림','V',7.0],['max_speed','최고 속도','m/s',0.3]];
+const CFG=[['hb_timeout_s','관제 신호 끊김 → 정지','초',1.0],['servo_warn_c','서보 알림','°C',55],['servo_stop_c','서보 정지','°C',65],['servo_ok_c','서보 풀림','°C',50],['batt_warn_v','배터리 알림','V',7.0],['max_speed_ms','최고 속도','m/s',0.3]]; /* 이름은 약속 v1 config.safety와 같게 (12/17) */
 const CFG_STD=Object.fromEntries(CFG.map(c=>[c[0],c[3]])),CAL_MAX=7;
 /* ---- 디바이스 종류 (기기가 먼저 관제에 접속, 토큰으로 인증) ---- */
 const DTYPE={
@@ -239,7 +239,7 @@ function stopLeft(r){const c=r.stop.causes;if(!r.conn)return'로봇과 연결이
 function stopClear(rid,by='운영자'){const r=R(rid);if(!r.stop.on)return true;const why=stopLeft(r);if(why){log('관제','WARN',`${r.name} 정지 풀기 안 됨 · ${why}`);return false}
   const c=r.stop.causes.join(', ');r.stop={on:false,causes:[],since:0};msg('down',{type:'cmd.resume',robot_id:r.id});log('관제','DECIDE',`${r.name} 정지 풂 (${by} · 원인 ${c})`);
   ['E8','E12','E15','STOP','CTRL'].forEach(k=>ackCode(k,r.id));const t=r.task&&T(r.task);
-  if(t){const st=t.steps[t.cur];if(st&&st.kind==='move')st.from=null;t.el=0;msg('down',{type:'cmd.task',task_id:t.id,robot_id:r.id,from_step:st?st.n:'',why:'정지 뒤 다시 보냄'});if(t.status==='멈춤'&&S.run!=='정지'&&S.run!=='비상정지')t.status='진행 중'}
+  if(t){const st=t.steps[t.cur];if(st&&st.kind==='move')st.from=null;t.el=0;msg('down',{type:'cmd.task',task_id:t.id,robot_id:r.id,task_type:t.type,action:actionList(t),...rcpMsg(t),from_step:t.cur});if(t.status==='멈춤'&&S.run!=='정지'&&S.run!=='비상정지')t.status='진행 중'}
   return true}
 function linkLost(r,secs,why){dlog(r,'연결 끊김 · '+why,'끊김');r.conn=false;r.offUntil=S.t+secs;if(ZONE.owner===r.id)ZONE.owner=null;
   if(r.ctrl==='관제'){agentStop(r,'E8','관제 신호 1초 넘게 없음');alarm('E8',r.id,`${why} → 로봇이 스스로 멈춤 (정지 잠김)`,'err')}else log(r.name,'INFO',`${why} · 정비 화면이 제어 중이라 E8 정지는 걸지 않음`)}
@@ -280,13 +280,13 @@ function assign(){if(S.run!=='운전 중'||S.cycleStop)return;
         else failNoRobot(t,'E3',`${ITEMS[t.color].ko}가 바닥에 없음`);continue}t.block=b.id}
     const goal=t.type==='sort'?L.pick[t.color]:{x:ZONE.x1,y:ZONE.y1};c.sort((a,b)=>dist(a.pose,goal)-dist(b.pose,goal));const r=c[0];
     t.robot=r.id;t.status='진행 중';t.started=S.t;t.cur=0;t.el=0;r.task=t.id;r.state='moving';
-    log('관제','INFO',`${t.id} → ${r.name} 배정 (쉬는 로봇 중 가까운 쪽)`);msg('down',{type:'cmd.task',task_id:t.id,robot_id:r.id,kind:t.type,action:actionList(t),...rcpMsg(t)});msg('up',{type:'accept',task_id:t.id,robot_id:r.id})}}
+    log('관제','INFO',`${t.id} → ${r.name} 배정 (쉬는 로봇 중 가까운 쪽)`);msg('down',{type:'cmd.task',task_id:t.id,robot_id:r.id,task_type:t.type,action:actionList(t),...rcpMsg(t),from_step:0});msg('up',{type:'accept',task_id:t.id,robot_id:r.id})}}
 function failNoRobot(t,code,text){t.status='실패';t.ended=S.t;t.reason=`${code} ${ECODE[code]}`;const s=ST();if(t.type==='sort'){s.failed++;s.reasons[code]=(s.reasons[code]||0)+1;rcpCount(t,false)}alarm(code,null,`${t.id} ${text} → 알리고 다음 일로`)}
 
 /* 공용 통로: 한 번에 한 대 */
 function zoneTry(r,st,det){if(S.zoneBlocked&&!st.clear&&!det)return'blocked';if(!ZONE.owner||ZONE.owner===r.id){if(ZONE.owner!==r.id){ZONE.owner=r.id;msg('down',{type:'cmd.zone',zone:'A',robot_id:r.id,grant:true});log('관제','INFO',`공용 통로 → ${r.name} 허락`)}return'ok'}
   if(!r.zw){r.zw=true;log(r.name,'WARN',`E4 공용 통로를 ${R(ZONE.owner).name}가 쓰는 중 → 통로 앞에서 기다림`)}return'busy'}
-function zoneRelease(r){if(ZONE.owner===r.id){ZONE.owner=null;msg('up',{type:'event',kind:'zone',robot_id:r.id,release:true});log('관제','INFO',`공용 통로 열쇠 돌려받음 (${r.name})`)}}
+function zoneRelease(r){if(ZONE.owner===r.id){ZONE.owner=null;msg('up',{type:'zone.release',robot_id:r.id,zone:'A'});log('관제','INFO',`공용 통로 열쇠 돌려받음 (${r.name})`)}}
 
 /* 로봇끼리 거리 지키기 (12/17 팀장 요청): 두 로봇이 1초마다 위치를 관제와 서로에게 보냄. 다음 걸음이 상대에게 SAFE cm 안으로 다가가면 멈춤.
    서로 막히면 2호기가 비켜 줌(양보 순서는 임시). 실제로는 라이다도 상대 로봇을 장애물로 봄. */
@@ -318,7 +318,7 @@ function endStep(t,r,st){
       log(r.name,'WARN',`E2 ${t.id} 집기 실패 (${t.attempts}/${t.rcp.retry}) → 다시`);t.el=0;return}
     S.blocks=S.blocks.filter(x=>x!==b);countStock();r.carry=t.color;if(S.sys==='real')r.picks++;log(r.name,'INFO',`${t.id} 집기 성공`)}
   if(st.kind==='judge'){const sc=t.truth==='normal'?rnd(.76,.97):t.truth==='defect'?rnd(.04,.28):rnd(.42,.6);t.score=sc;
-    msg('up',{type:'event',kind:'judge',task_id:t.id,robot_id:r.id,score:+sc.toFixed(2)});
+    msg('up',{type:'event',kind:'judge',task_id:t.id,robot_id:r.id,score:+sc.toFixed(2),decided:sc>=t.rcp.hi?'normal':sc<=t.rcp.lo?'defect':null});
     if(sc>=t.rcp.hi)decide(t,r,'정상','로봇',sc);else if(sc<=t.rcp.lo)decide(t,r,'불량','로봇',sc);
     else{t.phase='ai';t.aiLat=rnd(.6,1.2);t.aiUntil=S.t+t.aiLat;log(r.name,'WARN',`E10 ${t.id} X 표시 점수 ${sc.toFixed(2)} (애매) → 관제 AI에 사진 판정 요청`);return}}
   if(st.kind==='place'){const k=t.judge&&t.judge.result==='불량'?'reject':binOf(t);S.recv[k]++;r.carry=null;log(r.name,'INFO',`${t.id} ${STATIONS[k].ko}에 넣음`)}
@@ -340,10 +340,12 @@ function obstacleFound(t,r){const o={id:'o'+(S.blkSeq++),x:Math.round(rnd(ZONE.x
 function finishTask(t,r){t.status='완료';t.ended=S.t;r.task=null;r.state='idle';r.carry=null;zoneRelease(r);const s=ST();
   if(t.type==='sort'){s.done++;s.per[r.id].done++;s.times.push(Math.round(t.ended-t.started));
     if(t.judge.result==='불량'){t.result='완료(불량)';if(t.rcp.onDefect==='reissue')newTask('sort',{color:t.color,retryOf:t.id,by:'관제'})}rcpCount(t,true)}
-  log('관제','INFO',`${t.id} ${t.result||'완료'} · ${r.name} · ${Math.round(t.ended-t.started)}초`);msg('up',{type:'result',task_id:t.id,robot_id:r.id,ok:true})}
+  log('관제','INFO',`${t.id} ${t.result||'완료'} · ${r.name} · ${Math.round(t.ended-t.started)}초`);msg('up',{type:'result',task_id:t.id,robot_id:r.id,result:'done',took_ms:Math.round((t.ended-t.started)*1000)})}
+/* 약속 v1 11장: 로봇은 낱말을 보내고 관제가 E 번호로 바꿈 */
+const WORD={E1:'blocked',E2:'grasp_fail',E3:'not_found',E4:'zone_wait',E5:'hand_in',E6:'low_battery',E8:'link_lost',E11:'zone_obstacle',E12:'servo_hot',E15:'no_pose'};
 function failTask(t,r,code,text){t.status='실패';t.ended=S.t;t.reason=`${code} ${ECODE[code]}`;r.task=null;r.state='idle';zoneRelease(r);const s=ST();
   if(t.type==='sort'){s.failed++;s.per[r.id].fail++;s.reasons[code]=(s.reasons[code]||0)+1;rcpCount(t,false)}alarm(code,r.id,`${t.id} ${text}`,'err');
-  msg('up',{type:'result',task_id:t.id,robot_id:r.id,ok:false,reason:code});r.returning=true}
+  msg('up',{type:'result',task_id:t.id,robot_id:r.id,result:'failed',reason:WORD[code]||code});r.returning=true}
 
 /* ============ 사람의 결정 ============ */
 function resolveReq(id,ch){
@@ -363,7 +365,7 @@ function resolveReq(id,ch){
   if(q.kind==='E11done'){S.obstacles=S.obstacles.filter(o=>o.id!==q.obs);S.zoneBlocked=false;ackCode('E11');log('관제','DECIDE','사람이 장애물 치움 → 공용 통로 다시 열림')}
   if(q.kind==='CTRL'){if(ch==='grant'){agentStop(r,'CTRL','제어권이 정비 화면으로 바뀜');r.ctrl='정비 화면';msg('down',{type:'ctrl.grant',robot_id:r.id});log('관제','DECIDE',`${r.name} 제어권을 정비 화면에 넘김 · 관제는 이 로봇에 작업을 주지 않음`)}
     else{msg('down',{type:'ctrl.deny',robot_id:r.id});log('관제','DECIDE',`${r.name} 정비 화면의 제어권 요청 거절`)}}
-  if(q.kind==='LOC'){r.loc=true;msg('down',{type:'cmd.localize',robot_id:r.id,x:+(r.pose.x/100).toFixed(2),y:+(r.pose.y/100).toFixed(2)});ackCode('E15',r.id);log('관제','DECIDE',`${r.name} 지도에서 위치 지정${r.stop.on?' · 정지는 남아 있음':''}`)}
+  if(q.kind==='LOC'){r.loc=true;msg('down',{type:'cmd.localize',robot_id:r.id,x:+(r.pose.x/100).toFixed(2),y:+(r.pose.y/100).toFixed(2),yaw:+(r.yaw||0).toFixed(2)});ackCode('E15',r.id);log('관제','DECIDE',`${r.name} 지도에서 위치 지정${r.stop.on?' · 정지는 남아 있음':''}`)}
   closeModal();render(true)}
 function ctrlWhy(r){if(!r.conn)return'로봇과 연결이 끊겨 있습니다';if(r.task)return`${r.task} 진행 중 · 작업이 끝나거나 취소된 뒤 승인할 수 있습니다`;if(r.returning)return'대기 자리로 돌아가는 중입니다';return''}
 
@@ -371,7 +373,7 @@ function ctrlWhy(r){if(!r.conn)return'로봇과 연결이 끊겨 있습니다';i
 function inject(code){if(S.sys!=='sim'){log('관제','WARN','실제 모드에서는 돌발상황 만들기를 받지 않습니다');return}const r=R(S.injRobot);
   if(code==='E8'){if(r.conn)linkLost(r,5,'연결 끊김 (살아 있음 신호 없음)')}
   if(code==='CTRL'){if(r.ctrl==='정비 화면'){r.ctrl='관제';agentStop(r,'CTRL','정비 화면이 제어권을 관제로 돌려줌');alarm('CTRL',r.id,'제어권이 관제로 돌아옴 → 정지 잠김 · 현장 확인 뒤 정지 풀기')}
-    else if(!S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)){S.requests.push({id:S.reqSeq++,kind:'CTRL',robot:r.id,t:S.t});msg('up',{type:'ctrl.request',robot_id:r.id,from:'정비 화면'});log(r.name,'WARN','정비 화면이 제어권을 요청함 · 승인 전까지 새 작업은 주지 않음')}}
+    else if(!S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)){S.requests.push({id:S.reqSeq++,kind:'CTRL',robot:r.id,t:S.t});msg('up',{type:'ctrl.request',robot_id:r.id,from:'panel'});log(r.name,'WARN','정비 화면이 제어권을 요청함 · 승인 전까지 새 작업은 주지 않음')}}
   if(code==='LOC'&&r.loc){r.loc=false;if(r.task){agentStop(r,'E15','위치를 잃음');alarm('E15',r.id,'가는 중 위치를 잃음 → 정지 잠김 · 지도에서 위치 지정 필요','err')}else alarm('E15',r.id,'위치를 잃음 → 지도에서 위치 지정 필요');
     if(!S.requests.some(q=>q.kind==='LOC'&&q.robot===r.id))S.requests.push({id:S.reqSeq++,kind:'LOC',robot:r.id,t:S.t})}
   if(code==='HOT'){r.stemp=Math.max(r.stemp,58);r.hot=true;log('관제','INFO',`[시연] ${r.name} 서보 온도 올림`)}
@@ -381,7 +383,7 @@ function inject(code){if(S.sys!=='sim'){log('관제','WARN','실제 모드에서
   if(code==='E4'){newTask('sort',{color:'blue',robot:'robot1',by:'시연'});newTask('sort',{color:'green',robot:'robot2',by:'시연'})}
   if(code==='E5'){r.paused=true;alarm('E5',r.id,'카메라에 사람 → 멈추고 기다림');setTimeout(()=>{r.paused=false;ackCode('E5',r.id);log(r.name,'INFO','E5 사람이 지나감 → 이어감')},4000/Math.max(1,S.speed))}
   if(code==='E6'){r.battery=6.92;alarm('E6',r.id,'배터리 7.0 V 아래 → 지금 작업 뒤 배정에서 뺌')}
-  if(code==='CFG'){const d=devOf(r.id);if(d){d.cfg.hb_timeout=d.cfg.hb_timeout===2.5?CFG_STD.hb_timeout:2.5;d.calAt=S.t;log('관제','INFO',`[시연] ${d.name} 에이전트 끊김 기준 ${d.cfg.hb_timeout}초로 바뀜`);sendConfig(r)}}
+  if(code==='CFG'){const d=devOf(r.id);if(d){d.cfg.hb_timeout_s=d.cfg.hb_timeout_s===2.5?CFG_STD.hb_timeout_s:2.5;d.calAt=S.t;log('관제','INFO',`[시연] ${d.name} 에이전트 끊김 기준 ${d.cfg.hb_timeout_s}초로 바뀜`);sendConfig(r)}}
   if(code==='MAP'){const o=S.map.hist[0]?S.map.hist[0].hash:'3a07f2';r.mapHash=r.mapHash===S.map.base.hash?o:S.map.base.hash;log('관제','INFO',`[시연] ${r.name}가 지도 #${r.mapHash}로 다시 켜짐`);sendHello(r,true)}
   if(code==='CALOLD'){r.calib.days=45;log('관제','INFO',`[시연] ${r.name} 카메라-집게 보정이 45일 지남`);sendConfig(r)}
   if(code==='VFAIL'){S.forceVerifyFail=true;log('관제','INFO','[시연] 다음 전체 검증의 세 번째 장소에서 오차가 큼')}
@@ -413,7 +415,7 @@ function modeOpen(){if(modeWhy())return;const toReal=S.sys==='sim',box=$('mbox')
   $('modal').classList.add('show')}
 function modeSet(m){if(modeWhy()||(m==='real'&&readyBad().length))return;let n=0;S.tasks.forEach(t=>{if(t.status==='대기'){t.status='취소';t.ended=S.t;n++}});S.sys=m;S.modeChk=[false,false,false];
   if(m==='real'){S.speed=1;S.paused=false;S.virtOp=false;S.robots.forEach(r=>r.manual=false);if(S.view==='sim')S.view='main';S.prodView='real'}else S.prodView='sim';
-  log('관제','DECIDE',`운전 모드 → ${m==='sim'?'시뮬레이션 (가상 로봇)':'실제 (실물 로봇)'}${n?` · 기다리던 작업 ${n}건 취소`:''}`);msg('down',{type:'cmd.mode',mode:m,robot_id:'all'});closeModal();built='';render(true)}
+  log('관제','DECIDE',`운전 모드 → ${m==='sim'?'시뮬레이션 (가상 로봇)':'실제 (실물 로봇)'}${n?` · 기다리던 작업 ${n}건 취소`:''}`);/* 약속 v1에는 모드를 바꾸는 메시지가 없음: 로봇은 welcome의 mode로 앎. 운전 중에 바꾸는 방법은 v1.1에서 정함 (재확인 필요) */closeModal();built='';render(true)}
 
 /* ============ 아래 조작 줄 ============ */
 function cmd(c){
@@ -421,7 +423,7 @@ function cmd(c){
     alarm('ESTOP',null,'비상정지 · 두 로봇 이동·팔 즉시 정지','err');msg('down',{type:'cmd.estop',robot_id:'all'})}
   if(c==='start'){if(S.estop||S.mode!=='AUTO')return;const rb=readyBad();if(rb.length){if(S.sys==='real'){alarm('CHK',null,`실제 운전 시작 안 됨 · 운전 전 확인 ${rb.length}건 남음 (운영 탭)`,'err');render(true);return}
       log('관제','WARN',`운전 전 확인 ${rb.length}건 남음 · 시뮬레이션이라 경고만 (운영 탭)`)}else ackCode('CHK');S.run='운전 중';S.cycleStop=false;S.tasks.forEach(t=>{const r=t.robot&&R(t.robot);if(t.status==='멈춤'&&r&&r.conn&&!r.stop.on&&r.ctrl==='관제')t.status='진행 중'});
-    log('관제','INFO','운전 시작');msg('down',{type:'cmd.start',robot_id:'all'})}
+    log('관제','INFO','운전 시작');msg('down',{type:'cmd.resume',robot_id:'all'})}
   if(c==='cycle'&&S.run==='운전 중'){S.cycleStop=true;S.run='사이클 정지 중';log('관제','INFO','새 배정 멈춤 · 지금 작업까지만 하고 멈춤')}
   if(c==='stop'&&!S.estop){verifyAbort('운영자가 전체 멈춤');S.robots.forEach(r=>mapLoadCancel(r,'전체 멈춤'));S.run='정지';S.cycleStop=false;S.robots.forEach(r=>r.returning=false);S.tasks.forEach(t=>{if(t.status==='진행 중')t.status='멈춤'});log('관제','WARN','전체 멈춤 · 진행 중 작업 멈춤 (운전 시작으로 이어감)');msg('down',{type:'cmd.stop',robot_id:'all'})}
   if(c==='reset'){if(S.estop){S.estop=false;S.run='정지';log('관제','INFO','비상정지 해제 (운전 시작으로 다시 시작)')}S.alarms.forEach(a=>{if(!S.requests.some(q=>q.kind===a.code))a.ack=true})}
@@ -452,7 +454,7 @@ function step(){const now=performance.now(),rd=Math.min(.25,(now-lastReal)/1000)
       if(!r.conn||S.run==='비상정지'||S.run==='정지'||r.paused||r.stop.on||r.ctrl!=='관제'||t.status!=='진행 중'){if(r.state==='moving')r.state='waiting';continue}
       stepTick(t,r,dt)}
     driveTick(dt);devSync();
-    if(S.t>=(S.nextPose||0)){S.nextPose=S.t+5;const[a,b]=S.robots;if(a.conn&&b.conn){msg('peer',{type:'pose',from:a.id,to:b.id,x:+(a.pose.x/100).toFixed(2),y:+(a.pose.y/100).toFixed(2),dist_cm:Math.round(dist(a.pose,b.pose))})}}
+    if(S.t>=(S.nextPose||0)){S.nextPose=S.t+5;const[a,b]=S.robots;if(a.conn&&b.conn){/* 약속 v1은 1초마다. 목업 기록은 5초마다만 남김 */msg('peer',{type:'pose',robot_id:b.id,from:a.id,x:+(a.pose.x/100).toFixed(2),y:+(a.pose.y/100).toFixed(2),yaw:+(a.yaw||0).toFixed(2)})}}
     if(S.cycleStop&&!S.robots.some(r=>r.task)){S.cycleStop=false;S.run='정지';log('관제','INFO','새 배정 멈춤 끝 · 모든 로봇 쉬는 중')}
     if(S.virtOp&&S.sys==='sim'){for(const q of [...S.requests]){if(S.t-q.t<6)continue;if(q.kind==='E10')resolveReq(q.id,Math.random()<.6?'정상':'불량');else if(q.kind==='E11')resolveReq(q.id,'robot');else if(q.kind==='E11done')resolveReq(q.id,'done');else if(q.kind==='LOC')resolveReq(q.id,'set');else if(q.kind==='E3')resolveReq(q.id,'fill')}
       for(const q of stopItems()){const r=R(q.robot);if(S.t-q.t>=6&&!stopLeft(r))stopClear(r.id,'가상 운영자')}}}
@@ -503,7 +505,7 @@ function recipeLoad(id,v,who=uName()){const r=libR(id),x=libV(id,v);if(!x||x.st!
   if(S.sys==='real'&&modeReady('robot',x.vals).some(q=>q.iss.length)){log('관제','WARN',`레시피 ${id} v${v} 불러오기 막힘 · 실물 로봇과 맞지 않음`);return false}
   S.lib.active={id,v};recipeActivate();const label=`${id} ${r.name} v${v}`;S.lib.loads.unshift({t:S.t,who,label});
   log('관제','DECIDE',`레시피 ${label} 불러옴 (${who}) · 다음에 만드는 작업부터 씀`);
-  msg('down',{type:'recipe',recipe:rLabel(),obj:x.vals.obj,robot_id:'all'});S.robots.forEach(devCheck);render(true);return true}
+  msg('down',{type:'recipe',robot_id:'all',recipe:{id,ver:v}});S.robots.forEach(devCheck);render(true);return true}
 const ST_CHIP={'초안':'<span class="chip drf">초안</span>','사용 가능':'<span class="chip rel">사용 가능</span>','보관':'<span class="chip">보관</span>'};
 function libDeny(act){S.lib.note=`${uName()}은(는) 이 일을 할 수 없습니다 · ${act==='restore'?'보관 풀기는 관리자':'레시피 만들기·고치기·올리기·보관은 엔지니어 또는 관리자'}만 합니다.`;render(true);return true}
 function libIsActive(id,v){return S.lib.active.id===id&&S.lib.active.v===v}
@@ -679,12 +681,12 @@ function devChip(r){const n=devIssues(r);if(!n.length)return'';const real=S.sys=
   return`<span class="chip ${real?'r':'a'}" style="cursor:pointer" title="${esc(n.map(x=>x[0]+' '+x[1]).join(' / '))}" onclick="S.cfgSel='${d?d.id:''}';go('device','cfg')">${[...new Set(n.map(x=>x[0]))].join('·')} ${real?'· 배정 안 함':'· 확인 필요'}</span>`}
 function devCheck(r){const n=devIssues(r);['E13','E14','E16','E17'].forEach(c=>{if(!n.some(x=>x[0]===c))ackCode(c,r.id)});
   n.forEach(([c,tx])=>{if(!S.alarms.some(a=>a.code===c&&a.robot===r.id&&!a.ack))alarm(c,r.id,`${tx}${S.sys==='real'?' → 배정 안 함':' (시뮬레이션: 경고만)'}`)})}
-function sendHello(r,again){const d=devOf(r.id);msg('up',{type:'hello',robot_id:r.id,device_id:d&&d.id,device_type:d&&d.type,version:r.agent,ctrl:r.ctrl,stop:[...r.stop.causes],map_hash:r.mapHash});
-  msg('down',{type:'welcome',robot_id:r.id,heartbeat_ms:500,status_ms:1000});dlog(r,`hello · 토큰 확인됨 · 지도 #${r.mapHash||'없음'}${again?' (다시 연결)':''}`,'연결');sendConfig(r)}
-function sendConfig(r){const d=devOf(r.id);msg('up',{type:'config',robot_id:r.id,device_id:d&&d.id,safety:d?{...d.cfg}:null,grip:d?d.grip:null,calib_days:r.calib.days});const n=devIssues(r);
+function sendHello(r,again){const d=devOf(r.id);msg('up',{type:'hello',robot_id:r.id,token:'(설정 파일의 토큰)',agent_version:r.agent,ctrl:r.ctrl==='관제'?'control':'local',stop:[...r.stop.causes],map_hash:r.mapHash,localized:!!r.loc});
+  msg('down',{type:'welcome',robot_id:r.id,heartbeat_ms:500,timeout_ms:1000,state_ms:1000,mode:S.sys});dlog(r,`hello · 토큰 확인됨 · 지도 #${r.mapHash||'없음'}${again?' (다시 연결)':''}`,'연결');sendConfig(r)}
+function sendConfig(r){const d=devOf(r.id);msg('up',{type:'config',robot_id:r.id,safety:d?{...d.cfg}:null,grip:d?d.grip:null,calib:{hand2cam:r.calib.days==null?null:new Date(Date.now()-r.calib.days*864e5).toISOString().slice(0,10)},map_hash:r.mapHash,agent_version:r.agent});const n=devIssues(r);
   dlog(r,`config · ${n.length?'기준과 다름: '+n.map(x=>x[0]+' '+x[1]).join(', '):'기준과 같음'}`);devCheck(r)}
 function calibRec(id){const r=R(id);r.calib={days:0,by:r.id==='robot1'?'로봇 A':'정비 화면 (예시)',side:+((r.calib.side||6.6)+rnd(-.3,.3)).toFixed(1),k:+(r.calib.k||0.93).toFixed(2)};
-  msg('up',{type:'file.calib',robot_id:r.id,hand2cam_side_mm:r.calib.side});log(r.name,'INFO',`카메라-집게 보정 새로 받음 · 옆 ${r.calib.side} mm (시연)`);sendConfig(r);render(true)}
+  msg('up',{type:'file.calib',robot_id:r.id,kind:'hand2cam',value:{side_mm:r.calib.side},method:'AprilTag'});log(r.name,'INFO',`카메라-집게 보정 새로 받음 · 옆 ${r.calib.side} mm (시연)`);sendConfig(r);render(true)}
 function devSync(){for(const d of S.devices){const b=devBind(d);
   if(b){const r=R(b);d.status=!d.on?'사용 안 함':r.conn?'연결됨':'끊김';d.hb=r.conn?r.hb:null}
   else if(d.status==='연결됨')d.hb=Math.max(10,Math.min(90,(d.hb||30)+rnd(-3,3)))}}
@@ -723,10 +725,10 @@ function devAddOpen(){if(!can('device')){log('관제','WARN',`${uName()}은(는)
 function devCreate(){if(!can('device'))return;const f=S.devForm,name=(f.name||'').trim()||DTYPE[f.type].ko+' '+devSeq;
   const d=mkDev({id:'d'+devSeq++,name,type:f.type,addr:'—',ver:'—',token:tok(),status:'접속 전'});
   S.devices.push(d);S.devSel=d.id;S.devForm={type:f.type,name:''};dlog(d,`${DTYPE[f.type].ko} 등록 · 토큰 발급`,'등록');devShowToken(d,'등록했습니다');render(true)}
-function devFix(d){const b=devBind(d);if(b)sendConfig(R(b));else dlog(d,'config_report · 기준과 같음')}
-function cfgFixSafe(id){const d=S.devices.find(x=>x.id===id);d.cfg={...CFG_STD};d.calAt=S.t;msg('up',{type:'config_report',device_id:d.id,safety:'기준과 같음'});devFix(d);render(true)}
+function devFix(d){const b=devBind(d);if(b)sendConfig(R(b));else dlog(d,'config · 기준과 같음')}
+function cfgFixSafe(id){const d=S.devices.find(x=>x.id===id);d.cfg={...CFG_STD};d.calAt=S.t;devFix(d);render(true)}
 function cfgAddGrip(id,o){const d=S.devices.find(x=>x.id===id);d.grip[o]={open:200,close:o==='큐브 4 cm'?470:500};d.calAt=S.t;
-  msg('up',{type:'config_report',device_id:d.id,grip:{[o]:d.grip[o]}});dlog(d,`config_report · ${o} 그리퍼 값 추가 (CLOSE ${d.grip[o].close})`);devFix(d);render(true)}
+  dlog(d,`config · ${o} 그리퍼 값 추가 (CLOSE ${d.grip[o].close})`);devFix(d);render(true)}
 function cfgSetCtl(id,k,v){const d=S.devices.find(x=>x.id===id);if(d[k]===v)return;d[k]=v;log('관제','DECIDE',`${d.name} ${{zone:'맡을 구역',timeout:'응답 제한',scope:'멈추게 할 범위'}[k]} → ${v} · 다음 작업부터`);dlog(d,`관제가 바꿈 · ${v}`);render(true)}
 
 /* ============ 운영: 기준 지도 · 장소 좌표 · 전체 검증 (지도 만들기와 좌표 기록은 로봇 정비 화면에서, 관제는 등록·보내기·검증 보관) ============ */
@@ -744,7 +746,7 @@ function verifyWhy(r){const v=S.verify[r.id];if(!v)return'검증한 적 없음';
 function layoutWhy(){if(!can('layout'))return'엔지니어·관리자만 할 수 있습니다 (오른쪽 위 이름을 눌러 역할 바꾸기)';if(S.estop)return'비상정지 상태입니다';if(S.run!=='정지')return"운전이 '정지'일 때만 · [전체 멈춤] 먼저";
   if(S.verify.run)return'검증이 도는 중입니다';const b=S.robots.find(r=>r.task||r.returning||r.mapLoad);if(b)return`${b.name}가 ${b.task?'작업 중':b.mapLoad?'지도를 읽는 중':'이동 중'}입니다`;return''}
 function mapCandDemo(){const n='arena_'+String(S.map.seq++).padStart(2,'0'),h=(Math.random()*0xffffff|0).toString(16).padStart(6,'0'),r=R('robot2');
-  S.map.cands.unshift({id:'M'+S.map.seq,name:n,hash:h,from:r.name,who:'로봇 B',t:S.t,cov:Math.round(rnd(85,97))});msg('up',{type:'file.map',robot_id:r.id,name:n,hash:h});
+  S.map.cands.unshift({id:'M'+S.map.seq,name:n,hash:h,from:r.name,who:'로봇 B',t:S.t,cov:Math.round(rnd(85,97))});msg('up',{type:'file.map',robot_id:r.id,name:n,map_hash:h});
   log(r.name,'INFO',`정비 화면이 새 지도 후보 ${n} #${h}를 보냄 (시연) · 운영 › 현장 배치에서 등록`);render(true)}
 function mapRegOpen(id){const c=S.map.cands.find(x=>x.id===id);if(!c)return;const w=layoutWhy();modalReq='MAP';const box=$('mbox');box.className='mbox info';
   box.innerHTML=`<h2>${esc(c.name)}을 기준 지도로 등록합니다</h2>
@@ -769,15 +771,15 @@ function mapLoadCancel(r,why){if(!r.mapLoad)return;r.mapLoad=0;log(r.name,'WARN'
 function coordCandDemo(){const r=R('robot2'),rows=cellRows(),used=S.coords.cands.map(c=>c.place);let list=rows.filter(([k])=>S.coords.places[k].hash!==S.map.base.hash&&!used.includes(k));
   if(!list.length)list=[pick(rows.filter(([k])=>!used.includes(k))||rows)].filter(Boolean);
   list.forEach(([k,l,o])=>{const c={id:'C'+(S.coords.seq++),place:k,x:Math.round(o.x+rnd(-3,3)),y:Math.round(o.y+rnd(-3,3)),yaw:+rnd(-2,2).toFixed(1),hash:r.mapHash,from:r.name,t:S.t};S.coords.cands.unshift(c);
-    msg('up',{type:'coords.record',robot_id:r.id,place:k,x:+(c.x/100).toFixed(3),y:+(c.y/100).toFixed(3),yaw:c.yaw,map_hash:c.hash})});
+    msg('up',{type:'coords.record',robot_id:r.id,place:k,x:+(c.x/100).toFixed(3),y:+(c.y/100).toFixed(3),yaw:+(c.yaw*Math.PI/180).toFixed(3),map_hash:c.hash})});
   log(r.name,'INFO',`정비 화면이 좌표 후보 ${list.length}곳을 보냄 (시연) · 지도 #${r.mapHash}`);render(true)}
 function coordRegWhy(c){const w=layoutWhy();if(w)return w;if(c.hash!==S.map.base.hash)return`옛 지도(#${c.hash})에서 기록한 값 · 기준 지도 #${S.map.base.hash}에서 다시 기록해야 합니다`;return''}
 function coordRegister(id,quiet){const c=S.coords.cands.find(x=>x.id===id);if(!c)return false;const w=coordRegWhy(c);if(w){if(!quiet){log('관제','WARN','좌표 등록 안 됨 · '+w);render(true)}return false}
   const row=cellRows().find(x=>x[0]===c.place);row[2].x=c.x;row[2].y=c.y;
   S.coords.places[c.place]={x:c.x,y:c.y,yaw:c.yaw,hash:c.hash,by:c.from+' 정비 화면',when:clock()};S.coords.cands=S.coords.cands.filter(x=>x!==c);
-  if(!quiet){S.coords.ver++;msg('down',{type:'layout',version:'v'+S.coords.ver,robot_id:'all'});log('관제','DECIDE',`좌표 등록: ${row[1]} → x ${c.x} · y ${c.y} cm · ${c.yaw}° (배치 v${S.coords.ver}) · 두 로봇 모두 다시 검증해야 함`);built='';render(true)}return true}
+  if(!quiet){S.coords.ver++;msg('down',{type:'layout',robot_id:'all',layout_ver:S.coords.ver});log('관제','DECIDE',`좌표 등록: ${row[1]} → x ${c.x} · y ${c.y} cm · ${c.yaw}° (배치 v${S.coords.ver}) · 두 로봇 모두 다시 검증해야 함`);built='';render(true)}return true}
 function coordRegAll(){let n=0;[...S.coords.cands].forEach(c=>{if(coordRegister(c.id,true))n++});if(!n){log('관제','WARN','등록할 수 있는 좌표 후보가 없음 · '+(layoutWhy()||'옛 지도 값'));render(true);return}
-  S.coords.ver++;msg('down',{type:'layout',version:'v'+S.coords.ver,robot_id:'all'});log('관제','DECIDE',`좌표 ${n}곳 등록 (배치 v${S.coords.ver}) · 두 로봇 모두 다시 검증해야 함`);built='';render(true)}
+  S.coords.ver++;msg('down',{type:'layout',robot_id:'all',layout_ver:S.coords.ver});log('관제','DECIDE',`좌표 ${n}곳 등록 (배치 v${S.coords.ver}) · 두 로봇 모두 다시 검증해야 함`);built='';render(true)}
 function verifyStartWhy(r){if(!can('layout'))return'엔지니어·관리자만 할 수 있습니다';if(S.estop)return'비상정지 상태입니다';if(S.run!=='정지')return"운전이 '정지'일 때만";
   if(S.verify.run)return`${R(S.verify.run.rid).name} 검증이 도는 중`;if(!r.conn)return'연결 끊김';if(r.ctrl!=='관제')return'정비 화면이 제어 중';if(r.stop.on)return'정지 잠김';
   if(r.paused)return'멈춤 중';if(r.task||r.returning||r.mapLoad)return'작업·이동·지도 읽는 중';if(r.mapHash!==S.map.base.hash)return'로봇 지도가 기준과 다름 (E16) · 먼저 보내기';
@@ -795,7 +797,7 @@ function verifyTick(dt){const v=S.verify.run;if(!v)return;const r=R(v.rid),ab=ve
   r.pose.x=v.from.x+(to.x-v.from.x)*f;r.pose.y=v.from.y+(to.y-v.from.y)*f;r.yaw=Math.atan2(-(to.y-v.from.y),to.x-v.from.x)||r.yaw;r.state='moving';if(f<1)return;
   const bad=S.forceVerifyFail&&v.i===2;if(bad)S.forceVerifyFail=false;
   const cm=bad?rnd(6,9):rnd(.3,3.2),dg=bad?rnd(1,3):rnd(.1,2.4);v.rows.push({k,l:row[1],cm,dg,ok:cm<=5&&dg<=5});
-  msg('down',{type:'cmd.verify',robot_id:r.id,place:k});msg('up',{type:'result',robot_id:r.id,place:k,err_cm:+cm.toFixed(1),err_deg:+dg.toFixed(1)});
+  msg('down',{type:'cmd.verify',robot_id:r.id,place:k});msg('up',{type:'verify.result',robot_id:r.id,place:k,err_cm:+cm.toFixed(1),err_rad:+(dg*Math.PI/180).toFixed(3),ok:cm<=5&&dg<=5});
   v.i++;v.el=0;v.from={...r.pose};
   if(v.i>=v.keys.length){const ok=v.rows.every(x=>x.ok);S.verify[r.id]={ver:v.ver,hash:v.hash,ok,when:clock(),rows:v.rows,by:uName()};S.verify.last=r.id;S.verify.run=null;
     log(r.name,ok?'INFO':'WARN',`전체 검증 ${ok?'통과':'실패'} · ${v.rows.filter(x=>x.ok).length}/${v.rows.length}곳 ±5 cm·5° 안`);r.returning=true;r.state='idle'}}
@@ -968,15 +970,15 @@ SV.device.list={html:()=>`<div class="grid" style="grid-template-columns:minmax(
     <p class="note">기기가 관제에 <b>먼저 접속</b>합니다. 관제는 등록된 토큰만 받아 주므로 기기 주소를 미리 알 필요가 없고, 등록하지 않은 기기는 들어오지 못합니다. 줄을 누르면 오른쪽에 자세히 나옵니다. 로봇 주소는 이 공개 목업에 적지 않습니다.</p></section>
    <section class="card"><h3>기기 정보</h3><div id="dv-d"></div></section></div>
    <div class="grid g2" style="margin-top:12px"><section class="card"><h3>공통 접속 약속 <span class="r mute">모든 기기가 같은 첫 인사를 보냄</span></h3>
-     <pre class="mono" style="background:var(--well);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;color:#9fb0c4;margin:0;white-space:pre-wrap">// 기기 → 관제 (접속 직후 한 번)
-{"type":"hello","device_id":"d2","device_type":"robot","token":"dev_…",
- "version":"robot-agent 0.1","caps":["status","task","stop","camera","heartbeat"],
- "map_hash":"9c41e7","config":{"safety":{"hb_timeout":1.0,"servo_stop":65,…},"grip":{"큐브 3 cm":{"close":500}}}}
-// 기기 → 관제 (보정값이 바뀌면 그때마다)
-{"type":"config_report","device_id":"d2","grip":{…},"safety":{…}}
-// 관제 → 기기
-{"type":"welcome","heartbeat_ms":500,"status_ms":1000}</pre>
-     <p class="note">종류가 달라도 접속·인증·살아 있음 신호는 같고, '할 수 있는 것(caps)'만 다릅니다. 새 종류의 기기를 붙일 때 관제는 그 기기의 메시지만 더하면 됩니다. Bedrock·S3·DB는 관제가 접속하는 쪽이라 '운영 › 서버 상태'에 있습니다.</p></section>
+     <pre class="mono" style="background:var(--well);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:12px;color:#9fb0c4;margin:0;white-space:pre-wrap">// 로봇 → 관제 (접속하자마자)
+{"type":"hello","robot_id":"robot2","token":"(설정 파일의 토큰)","agent_version":"0.1.0",
+ "ctrl":"control","stop":[],"map_hash":"9c41e7","localized":false}
+// 관제 → 로봇
+{"type":"welcome","robot_id":"robot2","heartbeat_ms":500,"timeout_ms":1000,"state_ms":1000,"mode":"real"}
+// 로봇 → 관제 (hello 바로 뒤, 설정·그리퍼·보정이 바뀔 때)
+{"type":"config","robot_id":"robot2","safety":{"hb_timeout_s":1.0,"servo_stop_c":65,…},
+ "grip":{"큐브 3 cm":{"open":200,"close":500}},"calib":{"hand2cam":"2026-12-15T14:00:00+09:00"},"map_hash":"9c41e7"}</pre>
+     <p class="note">약속 v1(12/17)의 모양입니다. 토큰은 hello에만 넣고, 관제는 기록할 때 토큰을 지웁니다. 로봇이 아닌 기기의 메시지는 v1에 아직 없습니다(재확인 필요). Bedrock·S3·DB는 관제가 접속하는 쪽이라 '운영 › 서버 상태'에 있습니다.</p></section>
     <section class="card"><h3>접속 기록</h3><div class="log" id="dv-l" style="max-height:300px"></div></section></div>`,
   upd(){const E=can('device');
    set('dv',S.devices.map(d=>`<tr style="cursor:pointer;${S.devSel===d.id?'background:#1a2533':''}${d.status==='후보'?';opacity:.6':''}" onclick="S.devSel='${d.id}';render(true)">

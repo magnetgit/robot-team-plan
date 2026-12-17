@@ -534,40 +534,53 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
 
   <!-- 5 약속 -->
   <article class="lesson" id="l5">
-    <div class="head"><span class="no">05</span><h2>관제와 로봇이 주고받는 약속</h2><span class="pill warn">v0 초안, v1 제안</span></div>
-    <p class="muted">수업 예제(<code>vllm_navigation_transport</code>)의 <code>action</code> · <code>response</code> 형식을 그대로 쓰고, 관제에 필요한 작업 번호와 로봇 번호만 붙였습니다. 이 형식으로 실제로 주고받아 본 적은 아직 없습니다.</p>
+    <div class="head"><span class="no">05</span><h2>관제와 로봇이 주고받는 약속</h2><span class="pill">v1 · 12/17 정함</span></div>
+    <p class="muted">로봇 에이전트가 관제 서버에 WebSocket으로 먼저 접속하고 기기 토큰으로 확인받습니다. 모든 메시지에 <code>type</code>, <code>robot_id</code>, <code>seq</code>, <code>at</code>이 있고, 작업 지시의 몸통은 수업 예제(<code>vllm_navigation_transport</code>)의 <code>action</code> · <code>response</code> 그대로입니다. 단위는 m, 라디안, V, ℃, ms. v1도 아직 실제로 주고받아 본 적은 없습니다.</p>
     <div class="msgs">
       <div class="card msg"><div class="dir">관제 → 로봇 · 작업 지시</div>
-<pre class="json">{ "task_id": "T-0001", "robot_id": "robot1",
+<pre class="json">{ "type": "cmd.task", "task_id": "T-0001",
+  "robot_id": "robot1", "task_type": "sort",
   "action": ["move('red cube')", "pick('red cube')",
-             "move('red box')", "place('red box')"],
-  "response": "빨간 큐브 배달 출발!" }</pre></div>
+             "inspect('red cube')", "move('red box')",
+             "place('red box')"],
+  "response": "빨간 큐브 선별 출발!", "from_step": 0 }</pre></div>
       <div class="card msg"><div class="dir">로봇 → 관제 · 단계 결과</div>
-<pre class="json">{ "task_id": "T-0001", "robot_id": "robot1",
+<pre class="json">{ "type": "event", "kind": "step",
+  "task_id": "T-0001", "robot_id": "robot1",
   "step": 2, "action": "pick('red cube')",
   "result": "fail", "reason": "grasp_fail",
   "retry": 1, "took_ms": 8400 }</pre></div>
-      <div class="card msg"><div class="dir">로봇 → 관제 · 상태 (1초마다)</div>
-<pre class="json">{ "robot_id": "robot1", "state": "picking",
-  "task_id": "T-0001", "battery_v": 7.6,
+      <div class="card msg"><div class="dir">로봇 → 관제 · 상태 (1초마다, 바뀔 때 바로)</div>
+<pre class="json">{ "type": "state", "robot_id": "robot1",
+  "state": "picking", "ctrl": "control",
+  "stop": [], "localized": true,
+  "task_id": "T-0001", "step": 2, "battery_v": 7.6,
   "pose": {"x": 0.42, "y": 1.10, "yaw": 1.57} }</pre></div>
-      <div class="card msg"><div class="dir">관제 → 로봇 · 멈춤과 취소</div>
-<pre class="json">{ "robot_id": "robot1", "command": "stop" }
-// stop 지금 멈춤 · resume 이어서 · cancel 버림</pre>
+      <div class="card msg"><div class="dir">관제 → 로봇 · 살아 있음, 멈춤</div>
+<pre class="json">{ "type": "heartbeat", "robot_id": "robot1" }
+// 0.5초마다. 1초 동안 아무것도 못 받으면
+// 로봇이 스스로 정지 잠김(E8)
+{ "type": "cmd.stop", "robot_id": "robot1" }
+// cmd.resume 정지 풀기 · cmd.cancel 작업 버림</pre>
         <p class="small muted" style="margin-top:8px">물건과 자리 이름은 영어로 정한 것만: <code>red/blue/green cube</code>, <code>red/blue/green box</code>, 불량함 <code>reject box</code>(노란 상자). 큐브에는 노란색이 없습니다.</p></div>
     </div>
     <div class="tscroll" style="margin-top:12px"><table>
-      <thead><tr><th>reason</th><th>뜻</th><th>돌발상황</th></tr></thead>
+      <thead><tr><th>reason</th><th>뜻</th><th>관제 번호</th></tr></thead>
       <tbody>
-        <tr><td><code>not_found</code></td><td>지시한 물건이 없음</td><td>E3</td></tr>
-        <tr><td><code>grasp_fail</code></td><td>집었지만 놓쳤거나 기준 미달</td><td>E2</td></tr>
         <tr><td><code>blocked</code></td><td>길이 막혀 돌아가지 못함</td><td>E1</td></tr>
+        <tr><td><code>grasp_fail</code></td><td>집었지만 놓쳤거나 기준 미달</td><td>E2</td></tr>
+        <tr><td><code>not_found</code></td><td>지시한 물건이 없음</td><td>E3</td></tr>
+        <tr><td><code>zone_wait</code></td><td>공용 통로 열쇠를 기다리는 중</td><td>E4</td></tr>
         <tr><td><code>hand_in</code></td><td>사람 손이 들어와 멈춤</td><td>E5</td></tr>
-        <tr><td><code>waiting</code></td><td>다른 로봇에게 길을 양보 중</td><td>E4</td></tr>
         <tr><td><code>low_battery</code></td><td>전압이 기준보다 낮음</td><td>E6</td></tr>
-        <tr><td><code>stopped</code></td><td>관제에서 멈춤 지시</td><td>E7</td></tr>
+        <tr><td><code>link_lost</code></td><td>관제 신호가 1초 끊김</td><td>E8</td></tr>
+        <tr><td><code>zone_obstacle</code></td><td>공용 통로에 장애물</td><td>E11</td></tr>
+        <tr><td><code>servo_hot</code></td><td>서보 온도가 정지 기준을 넘음</td><td>E12</td></tr>
+        <tr><td><code>no_pose</code></td><td>지도 위 위치를 모름</td><td>E15</td></tr>
+        <tr><td><code>spacing</code></td><td>다른 로봇에게 길을 양보하는 중 (옛 <code>waiting</code>)</td><td>SP</td></tr>
+        <tr><td><code>stopped</code> · <code>estop</code></td><td>관제에서 멈춤 지시 · 비상정지</td><td>STOP · ESTOP</td></tr>
       </tbody></table></div>
-    <p class="note">v1 제안(12/14)에서 더해진 것: 로봇이 먼저 보내는 <code>hello</code>, 순찰의 <code>obstacle_found</code>, 살펴보기 결과 <code>verdict</code>·<code>score</code>, 통로 허락, 같은 작업 번호 두 번 받으면 무시. 출처: <code>docs/관제-로봇-약속.md</code>, <code>docs/기획/약속-v1-제안.md</code></p>
+    <p class="note">작업을 거절할 때 이유는 <code>busy</code>, <code>stopped</code>, <code>local</code>(정비 화면이 제어권을 가짐), <code>no_pose</code>, <code>bad_step</code> 다섯 가지입니다. 두 로봇 거리 40 cm, 검증 ±5 cm·5°, 관제 쪽 끊김 표시 3초 같은 값은 임시 값입니다. 출처: <code>docs/관제-로봇-약속.md</code>(v1, 12/17). 옛 v0·v1 제안은 <code>docs/기획/약속-v1-제안.md</code>에 남아 있습니다.</p>
   </article>
 
   <!-- 6 안전 -->
@@ -594,7 +607,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
     </div>
     <div class="grid g2">
       <div class="card"><h3>이미 있는 것 (1호기, 이전 코드)</h3>
-        <ul class="pts small"><li>비상 정지 (화면·키·패드), 보드에 바퀴 속도 0 직접 쓰기</li><li>속도 한도: 직진 0.5 m/s, 회전 2.0 rad/s (자율은 절반)</li><li>관절 한도, 팔 맞춤 전 차단</li><li>앞 장애물 0.3 m 정지, 패널 신호 2.5초 끊김 정지</li><li>배터리 7.0 V 미만이면 집기·놓기 시작 안 함</li><li>팔 온도 55°C 이상이면 팔을 올리지 않음</li></ul>
+        <ul class="pts small"><li>비상 정지 (화면·키·패드), 보드에 바퀴 속도 0 직접 쓰기</li><li>속도 한도: 직진 0.5 m/s, 회전 2.0 rad/s (자율은 절반)</li><li>관절 한도, 팔 맞춤 전 차단</li><li>앞 장애물 0.3 m 정지, 패널 신호 2.5초 끊김 정지 (12/17: 1초로 바꾸기로 함, 로봇에서 재확인 필요)</li><li>배터리 7.0 V 미만이면 집기·놓기 시작 안 함</li><li>팔 온도 55°C 이상이면 팔을 올리지 않음</li></ul>
         <p class="note">절반은 패널(브라우저)에 있어서, 로봇 코드를 새로 만들면 <b>옮겨야</b> 합니다.</p></div>
       <div class="card"><h3>새로 만들 것</h3>
         <ul class="pts small"><li>로봇 간 충돌 방지: 구역 나누기 → 거리 기준 → 길 예약 순으로</li><li>관제 끊김 정지 (이동과 팔 모두)</li><li>한 번에 한 사람만 조작</li><li>사람 손이 들어오면 팔 정지 (선택)</li><li>걸림 시 자동 정지</li></ul>
