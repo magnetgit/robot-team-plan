@@ -825,7 +825,7 @@ const SETTINGS=[
  ['서보 범위 · 배터리 눈금 · 라이다 잘림','cal','기기','엔지니어','정비 중','기기 재시작 후','device/cfg','config_report'],
  ['카메라 보정 · 해상도','cal','기기 (카메라)','엔지니어','정비 중','기기 재시작 후','device/cfg','config_report'],
  ['AI 모델 · 버전','cal','기기 (AI PC)','엔지니어','운전 안 할 때','다음 판정부터','device/cfg','config_report'],
- ['관제 신호 끊기면 1초 뒤 정지 (팀 문서 2.5초와 재확인)','safe','기기','바꾸지 않음 (에이전트 프로그램 수정)','—','기기 프로그램 다시 올린 뒤','device/cfg','기기 보고'],
+ ['관제 신호 끊기면 1초 뒤 정지 (12/17 정함, 약속 v1)','safe','기기','바꾸지 않음 (에이전트 프로그램 수정)','—','기기 프로그램 다시 올린 뒤','device/cfg','기기 보고'],
  ['서보 온도 55 / 65 / 50 °C','safe','기기','바꾸지 않음 (에이전트 프로그램 수정)','—','기기 프로그램 다시 올린 뒤','device/cfg','기기 보고'],
  ['배터리 알림 7.0 V · 최고 속도 0.3 m/s','safe','기기','바꾸지 않음 (에이전트 프로그램 수정)','—','기기 프로그램 다시 올린 뒤','device/cfg','기기 보고'],
  ['정지 버튼 동작','safe','기기','바꾸지 않음 (프로그램 수정)','—','기기 프로그램 다시 올린 뒤','device/cfg','기기 보고'],
@@ -1182,7 +1182,7 @@ const VIEWS={
  device:{html:()=>subnav('device')+SV.device[S.sub.device].html(),upd(){devSync();SV.device[S.sub.device].upd()}},
  ops:{html:()=>subnav('ops')+SV.ops[S.sub.ops].html(),upd(){SV.ops[S.sub.ops].upd()}},
  proto:{html:()=>`<div class="grid g2"><section class="card"><h3>관제 ↔ 로봇 메시지 (최근) <span class="r"><span class="chip b">↓ 관제 → 로봇</span> <span class="chip">↑ 로봇 → 관제</span></span></h3><div class="log tall" id="pm" style="max-height:620px"></div></section>
-   <section class="card"><h3>약속 v1 초안 <span class="r mute">v0 작업 형식 + 부팀장 에이전트 메시지</span></h3><table>
+   <section class="card"><h3>약속 v1 요약 <span class="r mute">12/17 관제 A가 정함 · 목업용 요약</span></h3><table>
    <tr><th>종류</th><th>방향</th><th>뜻</th></tr><tr><td class="mono">heartbeat</td><td>↓</td><td>0.5초마다. 끊기면 로봇이 스스로 정지 (E8)</td></tr><tr><td class="mono">hello · state</td><td>↑</td><td>접속할 때(에이전트 버전·지도 지문) / 1초마다: 제어권·위치·정지 원인·배터리·서보 온도·지금 단계</td></tr>
    <tr><td class="mono">cmd.task</td><td>↓</td><td>작업과 단계. action은 수업 예제 형식 그대로(move, pick, inspect, place). 선별은 레시피 이름·버전과 값(params)을 함께</td></tr><tr><td class="mono">accept · reject · result</td><td>↑</td><td>받음 / 거절(이유) / 끝난 결과</td></tr>
    <tr><td class="mono">event</td><td>↑</td><td>단계 결과, 판정 점수, 장애물, 통로 놓음, 정지(원인 목록)</td></tr><tr><td class="mono">cmd.zone · zone.release</td><td>↕</td><td>공용 통로 열쇠: 관제가 하나만 쥐고 들어가려는 한 대에만 줌, 나오면 돌려받음. 관제와 끊기면 통로 앞에서 멈춤</td></tr><tr><td class="mono">pose</td><td>↑ ↔</td><td>1초마다 위치를 관제와 다른 로봇에게. 서로 ${SAFE} cm 거리 지킴 (같은 지도·같은 기준점일 때만)</td></tr>
@@ -1192,7 +1192,7 @@ const VIEWS={
    <tr><td class="mono">coords.record · file.map · file.calib</td><td>↑</td><td>정비 화면에서 기록한 장소 좌표(지도 지문과 함께) / 만든 지도 후보 / 새로 잰 보정값 → 관제가 등록</td></tr>
    <tr><td class="mono">welcome · config_report</td><td>↕</td><td>접속 받음(신호 주기) / 보정값이 바뀌면 그때마다 보고</td></tr><tr><td class="mono">cmd.verify · result</td><td>↕</td><td>장소로 가서 오차 재기 / 오차 cm·° (±5 cm·5°, E18)</td></tr>
    <tr><td class="mono">recipe · layout</td><td>↓</td><td>레시피를 불러왔음 / 좌표 배치 버전이 바뀜</td></tr></table>
-   <p class="note">연결: 로봇 에이전트 → 관제 WebSocket + 로봇마다 토큰. rosbridge(9090)는 로봇 밖으로 열지 않고 같은 Wi-Fi 정비 때만. 확정은 관제 A(약속 v1).</p></section></div>`,
+   <p class="note">연결: 로봇 에이전트 → 관제 WebSocket + 로봇마다 토큰. rosbridge(9090)는 로봇 밖으로 열지 않고 같은 Wi-Fi 정비 때만. 12/17 관제 A가 약속 v1을 정했습니다(팀 저장소 docs/관제-로봇-약속.md). 이 표는 목업용 요약이라, 다르면 약속 문서가 맞습니다. 거리 40 cm·검증 ±5 cm·5° 같은 값은 아직 임시입니다.</p></section></div>`,
   upd(){set('pm',S.msgs.slice(0,60).map(m=>`<div style="grid-template-columns:64px 18px 1fr"><span class="dim">${clock(m.t)}</span><span class="${m.dir==='down'?'lv-DECIDE':'mute'}">${m.dir==='down'?'↓':m.dir==='peer'?'↔':'↑'}</span><span style="word-break:break-all" class="${m.dir==='down'?'lv-DECIDE':''}">${esc(JSON.stringify(m.o))}</span></div>`).join('')||'<span class="mute">아직 없음 · 운전을 시작해 보세요</span>')}},
  about:{html:()=>`<section class="card"><h3>이 판은 무엇을 합쳤나 <span class="r mute">2026-12-17 · 목업 v2.2</span></h3>
    <p class="simnote" style="color:var(--text);border-color:#a78bfa;background:rgba(167,139,250,.08)"><b>주제가 바뀐 내역</b> · 처음(12/08~12/09)은 플랜 A <b>공장 물류</b>(부품 → 공정함)였고, 12/11 재활용센터 제안을 거쳐 <b>12/14 재활용센터로 확정</b>했습니다. 불량품 가려내기·통로 치우기·AI 다음 사람 판정이 실제 일과 맞아서입니다. 12/15 기획 발표를 이 주제로 했고, 이 v2(12/17)에서 화면 용어까지 바꿨습니다: 부품 → 재활용품 큐브, 공정함 → 수거함, 새로 불량함·순찰·장애물 치우기.</p>
