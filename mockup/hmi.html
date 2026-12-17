@@ -122,9 +122,9 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;co
 const L=window.LAYOUT;
 const COLORS={red:{ko:'빨강',c:'#e0483e'},blue:{ko:'파랑',c:'#2f6fed'},green:{ko:'초록',c:'#1f9d55'}};
 const ITEMS={};for(const k of ['red','blue','green'])ITEMS[k]={ko:COLORS[k].ko+' 큐브',en:k+' cube',c:COLORS[k].c,at:L.pick[k]};
-Object.defineProperty(ITEMS,'reject',{value:{ko:'불량',c:'#94a3b8'},enumerable:false});
+Object.defineProperty(ITEMS,'reject',{value:{ko:'불량',c:'#e8c21a'},enumerable:false});
 const STATIONS={};for(const k of ['red','blue','green'])STATIONS[k]={ko:COLORS[k].ko+' 수거함',en:k+' box',at:L.drop[k]};
-STATIONS.reject={ko:'불량함',en:'reject box',at:L.reject||{x:280,y:80}};
+STATIONS.reject={ko:'불량함(노란 상자)',en:'reject box',at:L.reject||{x:280,y:80}};   // 12/17 결정: 12/04 처음 끝까지 성공 때 쓴 노란 상자
 const ZONE={x1:L.zone.x,y1:L.zone.y,x2:L.zone.x+L.zone.w,y2:L.zone.y+L.zone.h,owner:null};
 const ECODE={E1:'길 막힘',E2:'집기 실패',E3:'물건 없음',E4:'통로 기다림',E5:'사람이 들어옴',E6:'배터리 부족',E8:'연결 끊김',E10:'판정 애매',E11:'통로 장애물',E12:'서보 과열',E15:'위치 모름',CTRL:'제어권 바뀜',STOP:'관제에서 정지',ESTOP:'비상정지'};
 const STOP_WHY={E8:'관제 신호 끊김',E12:'서보 과열',E15:'위치 모름',CTRL:'제어권 바뀜',STOP:'관제에서 정지'};
@@ -450,7 +450,7 @@ function mapSvg(){const A=L.arena,D=L.drop.size;let s=`<svg viewBox="-8 -8 ${A.w
   <text x="${ZONE.x1+4}" y="${ZONE.y1+9}" fill="#cbd5e1" font-size="7">공용 통로 · 지도에서 그린 구역(바닥 표시 없음) · 점선 바깥 ${ZMARGIN} cm는 여유</text>
   <text x="${ZONE.x1+4}" y="${ZONE.y2-4}" fill="#e2e8f0" font-size="8">${S.zoneBlocked?'장애물로 막힘':ZONE.owner?'열쇠: '+R(ZONE.owner).name:'열쇠: 관제가 갖고 있음'}${S.robots.filter(x=>x.zw&&ZONE.owner!==x.id).map(x=>' · 기다림: '+x.name).join('')} · 한 번에 한 대</text>`;
   {const[a,b]=S.robots,dd=dist(a.pose,b.pose);if(dd<90)s+=`<line x1="${a.pose.x}" y1="${a.pose.y}" x2="${b.pose.x}" y2="${b.pose.y}" stroke="${dd<SAFE?'#ef4444':'#a78bfa'}" stroke-dasharray="2 2"/><text x="${(a.pose.x+b.pose.x)/2}" y="${(a.pose.y+b.pose.y)/2-3}" fill="${dd<SAFE?'#ff8a8a':'#c4b5fd'}" font-size="7" text-anchor="middle">${Math.round(dd)} cm</text>`}
-  for(const[k,st]of Object.entries(STATIONS)){const a=st.at,c=k==='reject'?'#94a3b8':ITEMS[k].c;s+=`<rect x="${a.x-D.w/2}" y="${a.y-D.d/2}" width="${D.w}" height="${D.d}" fill="rgba(11,16,22,.6)" stroke="${c}" stroke-width="2.5"/><text x="${a.x}" y="${a.y+3}" fill="#fff" font-size="8" text-anchor="middle">${S.recv[k]}</text><text x="${a.x}" y="${a.y-D.d/2-3}" fill="#cbd5e1" font-size="7" text-anchor="middle">${st.ko}</text>`}
+  for(const[k,st]of Object.entries(STATIONS)){const a=st.at,c=k==='reject'?'#e8c21a':ITEMS[k].c;s+=`<rect x="${a.x-D.w/2}" y="${a.y-D.d/2}" width="${D.w}" height="${D.d}" fill="rgba(11,16,22,.6)" stroke="${c}" stroke-width="2.5"/><text x="${a.x}" y="${a.y+3}" fill="#fff" font-size="8" text-anchor="middle">${S.recv[k]}</text><text x="${a.x}" y="${a.y-D.d/2-3}" fill="#cbd5e1" font-size="7" text-anchor="middle">${st.ko}</text>`}
   for(const[k,it]of Object.entries(ITEMS)){const a=it.at;s+=`<rect x="${a.x-16}" y="${a.y-11}" width="32" height="30" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 2"/><text x="${a.x}" y="${a.y+27}" fill="#cbd5e1" font-size="7" text-anchor="middle">${it.ko} ${S.stock[k]}</text>`}
   for(const b of S.blocks)s+=`<rect x="${b.x-2.5}" y="${b.y-2.5}" width="5" height="5" fill="${ITEMS[b.c].c}" stroke="#fff" stroke-width=".6"/>`;
   for(const o of S.obstacles)s+=`<rect x="${o.x-o.w/2}" y="${o.y-o.h/2}" width="${o.w}" height="${o.h}" fill="#ef4444" transform="rotate(18 ${o.x} ${o.y})"/>`;
@@ -541,6 +541,7 @@ const VIEWS={
    <tr><td>시뮬레이터 키보드 직접 조종</td><td><span class="from f-l">팀장</span></td><td>이전 3D 시뮬레이터와 같은 키, 발표 때 보여 주기 좋음</td></tr>
    <tr><td>정비 화면 = 팀 패널(카메라·라이다·SLAM·팔)</td><td><span class="from f-l">팀장</span> + <span class="from f-s">부팀장</span></td><td>실제 로봇에서 써 본 카드는 팀 패널, 규칙(제어권·누르는 동안만)은 부팀장 정비 화면</td></tr>
    <tr><td>공용 통로를 지도로 인식 (바닥 표시 없음)·통로 열쇠·두 로봇 거리 지키기</td><td><span class="from f-l">팀장</span> + <span class="from f-n">새로</span></td><td>예전 가상 벽처럼 라이다 지도 위에 구역을 그리고, 관제가 열쇠 하나로 한 대만 들여보냄. 두 로봇은 위치를 주고받아 ${SAFE} cm 거리를 지킴 (12/17 팀장 요청)</td></tr>
+   <tr><td>불량함 = 노란 상자</td><td><span class="from f-l">팀장</span></td><td>12/04 처음 끝까지 성공(파란 블록을 노란 상자에) 때 쓴 상자를 다시 씀. 명령 이름은 reject box 그대로 (12/17 팀장 결정)</td></tr>
    <tr><td>판정 기준·재시도 숫자</td><td><span class="from f-n">임시</span></td><td>X 표시 실측 전. 2차에 레시피 버전으로</td></tr></table>
    <h3 style="margin-top:14px">1차에 만들 것과 2차로 미룬 것</h3><table><tr><th>1차 (1/8까지, 기본 시나리오)</th><th>2차 (여유가 되면)</th></tr>
    <tr><td>작업 흐름(선별·순찰·치우기), 배정, 공용 통로 한 대씩, 정지 잠김·제어권, 판정 3단, 알람·확인 필요, 실적, 시뮬/실제 모드, 지도(평면·3D)</td><td>레시피 버전·권한(운영자/엔지니어/관리자), 디바이스 토큰 등록 화면, 지도·좌표 전체 검증(±5 cm·5°), 설정 목록 분류, 엔지니어 돌발상황 23가지</td></tr></table>

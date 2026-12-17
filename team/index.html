@@ -274,7 +274,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
         <div class="obj"><span class="ic" style="background:#c0392b">■</span><div><b>색 큐브</b>재질별 재활용품</div></div>
         <div class="obj"><span class="ic" style="background:#2e7d32">▢</span><div><b>색 상자</b>재질별 수거함</div></div>
         <div class="obj"><span class="ic" style="background:#555">✕</span><div><b>X 표시 큐브</b>오염된 불량품</div></div>
-        <div class="obj"><span class="ic" style="background:#8d6e63">▣</span><div><b>회색 상자</b>불량함</div></div>
+        <div class="obj"><span class="ic" style="background:#e8c21a">▣</span><div><b>노란 상자</b>불량함 (12/17 바꿈, 처음엔 회색 상자)</div></div>
         <div class="obj"><span class="ic" style="background:#e2570f">!</span><div><b>피규어</b>통로에 떨어진 장애물</div></div>
         <div class="obj"><span class="ic" style="background:#5b4bb5">?</span><div><b>애매한 것</b>AI, 그다음 사람이 판정</div></div>
       </div>
@@ -554,7 +554,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
       <div class="card msg"><div class="dir">관제 → 로봇 · 멈춤과 취소</div>
 <pre class="json">{ "robot_id": "robot1", "command": "stop" }
 // stop 지금 멈춤 · resume 이어서 · cancel 버림</pre>
-        <p class="small muted" style="margin-top:8px">물건과 자리 이름은 영어로 정한 것만: <code>red/blue/green cube</code>, <code>red/blue/green box</code>. 노란색은 없습니다.</p></div>
+        <p class="small muted" style="margin-top:8px">물건과 자리 이름은 영어로 정한 것만: <code>red/blue/green cube</code>, <code>red/blue/green box</code>, 불량함 <code>reject box</code>(노란 상자). 큐브에는 노란색이 없습니다.</p></div>
     </div>
     <div class="tscroll" style="margin-top:12px"><table>
       <thead><tr><th>reason</th><th>뜻</th><th>돌발상황</th></tr></thead>
@@ -819,6 +819,7 @@ const DATA = {
       {c:"robot", t:"팀 패널은 로봇 옆 정비 화면이 된다. 모의 모드에서 제어권을 요청해 받아야 화면 주행이 되게 했다.", r:"panel/robot_plus.js"},
       {c:"team", t:"v2 기준으로 맡는 일을 다시 나눴다: 로봇 B가 에이전트 뼈대·안전, 로봇 A가 동작 실행, 팀장이 정비 화면, 관제 A가 서버·약속 v1, 관제 B가 React 관제 화면. 관제 B 팀원이 바뀌었다.", r:"docs/역할분담.md, data/plan.json"},
       {c:"robot", t:"공용 통로는 바닥에 색 종이를 깔지 않고, 예전 가상 벽처럼 라이다 지도 위에 구역으로 그린다. 관제가 통로 열쇠 하나를 한 대에만 주고, 두 로봇은 1초마다 위치를 주고받아 40 cm 거리를 지킨다(막히면 2호기가 비켜 줌, 숫자는 임시). 로봇 B 지도·구역, 로봇 A 같은 규칙, 관제 A 열쇠 배정, 관제 B 지도 표시로 나눴다.", r:"mockup/hmi.html, docs/역할분담.md"},
+      {c:"robot", t:"불량함은 12/04 처음 끝까지 성공했을 때(파란 블록을 노란 상자에) 쓴 노란 상자로 정했다. 처음 요구사항의 회색 상자를 바꾼 것이고, 명령 이름은 reject box 그대로다.", r:"docs/기획/요구사항.md, mockup/hmi.html"},
       {c:"ctrl", t:"관제 신호 끊김 기준이 문서마다 다르다(1초 / 2.0·2.5초). 약속 v1에서 정한다.", re:1}
     ]},
     {date:"2026-12-15", wd:"화", stage:"기획 마지막 날", title:"기획 발표 날: 요구사항, 두 대 점검표, 검토 담당, 관제 목업 손보기", items:[
