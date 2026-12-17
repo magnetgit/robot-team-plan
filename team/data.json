@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-17 12:00",
+ "generated": "2026-12-17 12:30",
  "source": {
   "main": "6a5a2b4",
   "branches": 28,
@@ -762,6 +762,13 @@
  },
  "commits": [
   {
+   "t": "2026-12-17 11:59",
+   "b": "mockup-v2-fix",
+   "w": "mockup-v2-fix",
+   "s": "관제 목업 v2.2: 부팀장 관제 HMI의 레시피(목록·버전·권한·불러오기)·디바이스(기기 추가·토큰·상태·설정·로봇 상세)·운영(지도·좌표 등록·전체 검증·설정 목록) 화면을 옮김, 로봇 주소는 뺌",
+   "h": "f550e42"
+  },
+  {
    "t": "2026-12-17 11:31",
    "b": "mockup-v2-fix",
    "w": "mockup-v2-fix",
@@ -1497,7 +1504,7 @@
   },
   {
    "d": "2026-12-17",
-   "n": 14,
+   "n": 15,
    "by": {
     "main": 5,
     "claude/control-v2": 2,
@@ -1505,7 +1512,7 @@
     "claude/site-ops-page-1217": 1,
     "claude/topic-history": 1,
     "claude/zone-map": 2,
-    "mockup-v2-fix": 2
+    "mockup-v2-fix": 3
    }
   }
  ],
