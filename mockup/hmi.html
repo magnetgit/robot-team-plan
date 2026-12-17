@@ -130,6 +130,8 @@ const ECODE={E1:'길 막힘',E2:'집기 실패',E3:'물건 없음',E4:'통로 �
 const STOP_WHY={E8:'관제 신호 끊김',E12:'서보 과열',E15:'위치 모름',CTRL:'제어권 바뀜',STOP:'관제에서 정지'};
 const RCP={hi:0.75,lo:0.30,retry:3};          // 판정 기준·재시도: 실측 전 임시 값 (2차: 레시피 버전으로)
 const SPD=30;                                  // 가상 로봇 속도 cm/s
+const SAFE=40;                                 // 두 로봇이 지킬 거리 cm (임시 값, 재확인 필요)
+const ZMARGIN=10;                              // 공용 통로 둘레 여유 cm (지도에서 그린 구역 바깥으로)
 const BASE=new Date('2026-12-17T10:00:00');
 
 /* ============ 상태 ============ */
@@ -220,7 +222,19 @@ function failNoRobot(t,code,text){t.status='실패';t.ended=S.t;t.reason=`${code
 /* 공용 통로: 한 번에 한 대 */
 function zoneTry(r,st,det){if(S.zoneBlocked&&!st.clear&&!det)return'blocked';if(!ZONE.owner||ZONE.owner===r.id){if(ZONE.owner!==r.id){ZONE.owner=r.id;msg('down',{type:'cmd.zone',zone:'A',robot_id:r.id,grant:true});log('관제','INFO',`공용 통로 → ${r.name} 허락`)}return'ok'}
   if(!r.zw){r.zw=true;log(r.name,'WARN',`E4 공용 통로를 ${R(ZONE.owner).name}가 쓰는 중 → 통로 앞에서 기다림`)}return'busy'}
-function zoneRelease(r){if(ZONE.owner===r.id){ZONE.owner=null;msg('up',{type:'event',kind:'zone',robot_id:r.id,release:true})}}
+function zoneRelease(r){if(ZONE.owner===r.id){ZONE.owner=null;msg('up',{type:'event',kind:'zone',robot_id:r.id,release:true});log('관제','INFO',`공용 통로 열쇠 돌려받음 (${r.name})`)}}
+
+/* 로봇끼리 거리 지키기: 두 로봇이 1초마다 위치를 관제와 서로에게 보냄. 다음 걸음이 상대에게 SAFE cm 안으로 다가가면 멈춤.
+   서로 막히면 2호기가 비켜 줌(양보 순서는 임시). 실제로는 라이다도 상대 로봇을 장애물로 봄. */
+function clampA(r){r.pose.x=Math.min(L.arena.w-12,Math.max(12,r.pose.x));r.pose.y=Math.min(L.arena.h-12,Math.max(12,r.pose.y))}
+function spaceOk(r,nx,ny,dt){const o=S.robots.find(x=>x!==r);if(!o||r.passUntil>S.t)return true;
+  if(r.backoff>S.t){const d=dist(r.pose,o.pose)||1;r.pose.x+=(r.pose.x-o.pose.x)/d*SPD*.5*dt;r.pose.y+=(r.pose.y-o.pose.y)/d*SPD*.5*dt;clampA(r);r.spaceWait=true;return false}
+  const d0=dist(r.pose,o.pose),d1=Math.hypot(nx-o.pose.x,ny-o.pose.y);
+  if(d1<SAFE&&d1<d0){if(!r.spaceWait){r.spaceWait=true;r.sw0=S.t;log(r.name,'WARN',`${o.name}와 ${Math.round(d1)} cm · 서로 거리(${SAFE} cm)를 지키려고 멈춤`)}
+    if(S.t-r.sw0>3&&r.id==='robot2'&&!(o.backoff>S.t)){r.backoff=S.t+1.5;r.sw0=S.t+1.5;log(r.name,'INFO',`${o.name}에게 길을 비켜 줌 (양보 순서: 2호기)`)}
+    else if(S.t-r.sw0>6){r.passUntil=S.t+3;log(r.name,'WARN',`${o.name}가 비키지 않아 천천히 지나감 (목업 · 실제 규칙은 재확인 필요)`)}
+    return false}
+  if(r.spaceWait){r.spaceWait=false;log(r.name,'INFO',`${o.name}와 거리 확보 · 다시 감`)}return true}
 
 function stepTick(t,r,dt){const st=t.steps[t.cur];
   if(st.zone){let z=zoneTry(r,st,t.detour);if(z==='blocked'){if(t.bs==null)t.bs=S.t;if(!t.bw){t.bw=true;log(r.name,'WARN',`${t.id} 통로에 장애물 · 5초 기다린 뒤 옆으로 돌아감`)}
@@ -229,7 +243,7 @@ function stepTick(t,r,dt){const st=t.steps[t.cur];
   if(t.phase==='ai'){r.state='waiting';if(S.t>=t.aiUntil)aiDone(t,r);return}
   if(t.phase==='human'){r.state='waiting';return}
   if(st.kind==='move'){if(!st.from){st.from={...r.pose};st.tg=targetOf(t,r,st)}const tg=st.tg,d=dist(r.pose,tg);r.state='moving';
-    if(d>0.5){const k=Math.min(1,SPD*(t.detour&&S.zoneBlocked?.6:1)*dt/d);const dx=tg.x-r.pose.x,dy=tg.y-r.pose.y;r.pose.x+=dx*k;r.pose.y+=dy*k;r.yaw=Math.atan2(-dy,dx);r.battery=Math.max(6.6,r.battery-dt*0.0004);
+    if(d>0.5){const k=Math.min(1,SPD*(t.detour&&S.zoneBlocked?.6:1)*dt/d);const dx=tg.x-r.pose.x,dy=tg.y-r.pose.y;if(!spaceOk(r,r.pose.x+dx*k,r.pose.y+dy*k,dt)){r.state='waiting';return}r.pose.x+=dx*k;r.pose.y+=dy*k;r.yaw=Math.atan2(-dy,dx);r.battery=Math.max(6.6,r.battery-dt*0.0004);
       if(st.photo&&!t.snapped&&r.pose.x>(ZONE.x1+ZONE.x2)/2){t.snapped=true;if(S.forceObs||Math.random()<.18){S.forceObs=false;obstacleFound(t,r)}else log(r.name,'INFO',`${t.id} 통로 사진 · 이상 없음`)}return}
     r.pose={...tg};endStep(t,r,st);return}
   t.el+=dt;r.state=st.kind==='place'||st.kind==='placeObs'?'placing':st.kind==='pick'||st.kind==='pickObs'?'picking':'waiting';
@@ -314,7 +328,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(e.target.closest('
 addEventListener('keyup',e=>{delete S.drive.keys[e.key.toLowerCase()]});addEventListener('blur',()=>{S.drive.keys={}});
 function driveTick(dt){const r=R(S.drive.id),k=S.drive.keys,on=Object.keys(k).length;if(!on||driveWhy(r)){if(r.manual&&!on)r.state='idle';return}
   const v=25,w=1.6,f=(k.w?1:0)-(k.s?1:0),sd=(k.a?1:0)-(k.d?1:0),rot=(k.q?1:0)-(k.e?1:0);r.yaw+=rot*w*dt;const c=Math.cos(r.yaw),s=Math.sin(r.yaw);
-  const nx=r.pose.x+(f*c-sd*s)*v*dt,ny=r.pose.y-(f*s+sd*c)*v*dt;r.pose.x=Math.min(L.arena.w-12,Math.max(12,nx));r.pose.y=Math.min(L.arena.h-12,Math.max(12,ny));r.state=f||sd?'moving':'idle'}
+  const nx=r.pose.x+(f*c-sd*s)*v*dt,ny=r.pose.y-(f*s+sd*c)*v*dt;const o=S.robots.find(x=>x!==r);if(o&&Math.hypot(nx-o.pose.x,ny-o.pose.y)<SAFE&&Math.hypot(nx-o.pose.x,ny-o.pose.y)<dist(r.pose,o.pose)){S.drvHit=`${o.name}와 ${SAFE} cm 안`;return}S.drvHit='';r.pose.x=Math.min(L.arena.w-12,Math.max(12,nx));r.pose.y=Math.min(L.arena.h-12,Math.max(12,ny));r.state=f||sd?'moving':'idle'}
 
 /* ============ 운전 모드 (시뮬레이션 / 실제) ============ */
 function modeWhy(){if(S.estop)return'비상정지 상태입니다';if(S.run!=='정지')return"운전이 '정지'일 때만 바꿀 수 있습니다 · [새 배정 멈춤]으로 하던 일을 끝내세요";
@@ -355,18 +369,19 @@ function step(){const now=performance.now(),rd=Math.min(.25,(now-lastReal)/1000)
         if(cs.length)newTask('sort',{color:pick(cs),by:'자동'});else{fillBlocks();log('관제','INFO','바닥 블록이 다 떨어져 다시 채움 (목업: 사람이 채운 것으로 가정)')}S.nextGen=S.t+rnd(6,11)}
       if(S.t>=S.nextPatrol){if(!S.tasks.some(t=>t.type==='patrol'&&['대기','진행 중','멈춤'].includes(t.status)))newTask('patrol',{by:'자동'});S.nextPatrol=S.t+rnd(50,70)}}
     assign();
-    for(const r of S.robots){r.hb=r.conn?Math.max(12,Math.min(120,r.hb+rnd(-4,4))):999;
+    for(const r of S.robots){if(!r.task&&!r.returning)r.spaceWait=false;r.hb=r.conn?Math.max(12,Math.min(120,r.hb+rnd(-4,4))):999;
       const work=r.task&&r.state!=='waiting'&&!r.stop.on&&r.conn&&S.run==='운전 중';r.stemp=Math.max(32,Math.min(70,r.stemp+(work?.01*(r.hot?30:1):-.02*(r.hot?3:1))*dt));
       if(r.stemp>=55&&!r.tWarn){r.tWarn=true;alarm('E12',r.id,`서보 온도 ${r.stemp.toFixed(0)}°C · 55°C 넘음 (경고)`)}
       if(r.stemp>=65&&!r.tStop){r.tStop=true;r.hot=false;agentStop(r,'E12',`서보 온도 ${r.stemp.toFixed(0)}°C`);alarm('E12',r.id,`서보 온도 ${r.stemp.toFixed(0)}°C · 65°C 넘음 → 정지 잠김 · 팔을 쉬는 자세로`,'err')}
       if(r.stemp<50&&(r.tWarn||r.tStop)){r.tWarn=r.tStop=false;log(r.name,'INFO','서보가 50°C 아래로 식음')}
       if(!r.conn&&S.t>=r.offUntil){r.conn=true;r.hb=40;msg('up',{type:'hello',robot_id:r.id,agent:'0.1.0',ctrl:r.ctrl,stop:r.stop.causes});log(r.name,'INFO',`다시 연결됨 · hello 받음${r.stop.on?` · 정지 잠김 그대로 (${r.stop.causes.join(', ')}) → 운영자 확인 필요`:''}`)}
       r.lowbatt=r.battery<7;r.stopped=r.stop.on||S.estop;
-      if(r.returning&&r.conn&&!r.stop.on&&!S.estop&&r.ctrl==='관제'&&!r.paused){const d=dist(r.pose,r.home);if(d>0.5){const k=Math.min(1,SPD*dt/d),dx=r.home.x-r.pose.x,dy=r.home.y-r.pose.y;r.pose.x+=dx*k;r.pose.y+=dy*k;r.yaw=Math.atan2(-dy,dx);r.state='moving'}else{r.returning=false;r.state='idle';zoneRelease(r)}}
+      if(r.returning&&r.conn&&!r.stop.on&&!S.estop&&r.ctrl==='관제'&&!r.paused){const d=dist(r.pose,r.home);if(d>0.5){const k=Math.min(1,SPD*dt/d),dx=r.home.x-r.pose.x,dy=r.home.y-r.pose.y;if(!spaceOk(r,r.pose.x+dx*k,r.pose.y+dy*k,dt)){r.state='waiting'}else{r.pose.x+=dx*k;r.pose.y+=dy*k;r.yaw=Math.atan2(-dy,dx);r.state='moving'}}else{r.returning=false;r.state='idle';zoneRelease(r)}}
       if(!r.task)continue;const t=T(r.task);
       if(!r.conn||S.run==='비상정지'||S.run==='정지'||r.paused||r.stop.on||r.ctrl!=='관제'||t.status!=='진행 중'){if(r.state==='moving')r.state='waiting';continue}
       stepTick(t,r,dt)}
     driveTick(dt);
+    if(S.t>=(S.nextPose||0)){S.nextPose=S.t+5;const[a,b]=S.robots;if(a.conn&&b.conn){msg('peer',{type:'pose',from:a.id,to:b.id,x:+(a.pose.x/100).toFixed(2),y:+(a.pose.y/100).toFixed(2),dist_cm:Math.round(dist(a.pose,b.pose))})}}
     if(S.cycleStop&&!S.robots.some(r=>r.task)){S.cycleStop=false;S.run='정지';log('관제','INFO','새 배정 멈춤 끝 · 모든 로봇 쉬는 중')}
     if(S.virtOp&&S.sys==='sim'){for(const q of [...S.requests]){if(S.t-q.t<6)continue;if(q.kind==='E10')resolveReq(q.id,Math.random()<.6?'정상':'불량');else if(q.kind==='E11')resolveReq(q.id,'robot');else if(q.kind==='E11done')resolveReq(q.id,'done');else if(q.kind==='LOC')resolveReq(q.id,'set')}
       for(const q of stopItems()){const r=R(q.robot);if(S.t-q.t>=6&&!stopLeft(r))stopClear(r.id,'가상 운영자')}}}
@@ -407,13 +422,13 @@ function banner(){const b=$('banner'),q=pending()[0],al=S.alarms.find(a=>!a.ack&
 function openTop(){const q=pending()[0];if(q)openReq(q.id);else go('alarm')}
 function stateOf(r){const t=r.task&&T(r.task);if(!r.conn)return['끊김','err','st-err'];if(S.estop)return['비상정지','err','st-err'];if(r.ctrl!=='관제')return['현장 정비 중','judge','st-judge'];
   if(r.stop.on)return['정지 잠김','err','st-err'];if(r.manual)return['직접 조종','man','st-man'];if(t&&t.phase==='human')return['사람 판정 대기','judge','st-judge'];if(t&&t.phase==='ai')return['AI 판정 중','ai','st-work'];
-  if(r.paused)return['멈춤 (사람)','idle','']; if(t&&t.status==='멈춤')return['멈춤','idle',''];if(t&&r.state==='waiting'&&t.steps[t.cur]&&t.steps[t.cur].zone&&ZONE.owner!==r.id)return['통로 기다림','idle',''];
+  if(r.paused)return['멈춤 (사람)','idle','']; if(t&&t.status==='멈춤')return['멈춤','idle',''];if(r.spaceWait)return['거리 지킴 · 대기','judge',''];if(t&&r.state==='waiting'&&t.steps[t.cur]&&t.steps[t.cur].zone&&ZONE.owner!==r.id)return['통로 열쇠 기다림','idle',''];
   if(t)return['작업 중','','st-work'];if(r.returning)return['돌아가는 중','idle',''];if(r.battery<7)return['충전 필요','err','st-err'];return['쉬는 중','idle','']}
 function robotCard(r){const t=r.task&&T(r.task),[lbl,bc,sc]=stateOf(r);let steps='<span style="background:none;padding:0">배정된 작업 없음</span>',prog=0;
   if(t){steps=t.steps.map((s,i)=>`<span class="${i<t.cur?'done':i===t.cur?'cur'+(t.phase==='human'?' hold':''):''}">${i===t.cur&&t.phase==='ai'?'AI 판정':i===t.cur&&t.phase==='human'?'사람 판정':s.n}</span>`).join('');prog=t.cur/t.steps.length*100}
   const why=r.stop.on?stopLeft(r):'',rq=S.requests.find(q=>q.robot===r.id);
   return`<div class="rcard ${sc}"><div class="rc-h"><b>${r.name}</b><span class="tag">${S.sys==='sim'?'가상 로봇':r.real?'실물 · 주소는 설정 파일':'실물 · 주소 미정'}</span><span class="badge ${bc}">${lbl}</span></div>
-   <div class="rc-ag"><span>제어권 <b>${r.ctrl}</b></span><span>위치 <b class="${r.loc?'':'bad'}">${r.loc?'확인됨':'모름'}</b></span>${ZONE.owner===r.id?'<span class="chip">통로 사용 중</span>':''}${S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)?'<span class="chip a">제어권 요청 · 새 작업 안 줌</span>':''}</div>
+   <div class="rc-ag"><span>제어권 <b>${r.ctrl}</b></span><span>위치 <b class="${r.loc?'':'bad'}">${r.loc?'확인됨':'모름'}</b></span>${ZONE.owner===r.id?'<span class="chip b">통로 열쇠 쥠</span>':r.zw?'<span class="chip a">통로 열쇠 기다림</span>':''}${(()=>{const o=S.robots.find(x=>x!==r);const d=Math.round(dist(r.pose,o.pose));return`<span>${o.name}와 <b class="${d<SAFE?'bad':''}">${d} cm</b></span>`})()}${S.requests.some(q=>q.kind==='CTRL'&&q.robot===r.id)?'<span class="chip a">제어권 요청 · 새 작업 안 줌</span>':''}</div>
    ${r.stop.on&&r.ctrl==='관제'?`<div class="rc-stop">정지 잠김 · ${stopText(r)}${why?`<div class="offwhy" style="margin:2px 0 0">잠긴 버튼 · ${esc(why)}</div>`:''}</div>`:''}
    <div style="margin-top:6px;font-size:13px">${t?`<span class="mono dim">${t.id}</span> ${taskText(t)}`:'<span class="dim">—</span>'}</div><div class="steps">${steps}</div><div class="bar"><i style="width:${prog}%"></i></div>
    <div class="rc-f"><span>배터리 <b class="${r.battery<7?'bad':''}">${r.battery.toFixed(2)} V</b></span><span>통신 <b>${r.conn?Math.round(r.hb)+' ms':'—'}</b></span><span>서보 <b class="${r.stemp>=55?'bad':''}">${r.stemp.toFixed(0)}°C</b></span><span>잡은 것 <b>${r.carry?ITEMS[r.carry].ko:'없음'}</b></span></div>
@@ -431,7 +446,10 @@ const TH='<tr><th>작업</th><th>종류</th><th>내용</th><th>로봇</th><th>�
 function mapSvg(){const A=L.arena,D=L.drop.size;let s=`<svg viewBox="-8 -8 ${A.w+16} ${A.h+16}" xmlns="http://www.w3.org/2000/svg"><image href="${A.floor}" x="0" y="0" width="${A.w}" height="${A.h}" opacity=".5" preserveAspectRatio="none"/>
   <rect x="0" y="0" width="${A.w}" height="${A.h}" fill="none" stroke="#5b6b80" stroke-width="2"/>
   <rect x="${ZONE.x1}" y="${ZONE.y1}" width="${ZONE.x2-ZONE.x1}" height="${ZONE.y2-ZONE.y1}" fill="${S.zoneBlocked?'rgba(239,68,68,.25)':ZONE.owner?'rgba(148,163,184,.35)':'rgba(148,163,184,.12)'}" stroke="#94a3b8" stroke-dasharray="4 3"/>
-  <text x="${ZONE.x1+4}" y="${ZONE.y2-4}" fill="#cbd5e1" font-size="8">공용 통로 · ${S.zoneBlocked?'막힘':ZONE.owner?R(ZONE.owner).name+' 사용 중':'비어 있음'} · 한 번에 한 대</text>`;
+  <rect x="${ZONE.x1-ZMARGIN}" y="${ZONE.y1-ZMARGIN}" width="${ZONE.x2-ZONE.x1+2*ZMARGIN}" height="${ZONE.y2-ZONE.y1+2*ZMARGIN}" fill="none" stroke="#94a3b8" stroke-opacity=".45" stroke-dasharray="1 3"/>
+  <text x="${ZONE.x1+4}" y="${ZONE.y1+9}" fill="#cbd5e1" font-size="7">공용 통로 · 지도에서 그린 구역(바닥 표시 없음) · 점선 바깥 ${ZMARGIN} cm는 여유</text>
+  <text x="${ZONE.x1+4}" y="${ZONE.y2-4}" fill="#e2e8f0" font-size="8">${S.zoneBlocked?'장애물로 막힘':ZONE.owner?'열쇠: '+R(ZONE.owner).name:'열쇠: 관제가 갖고 있음'}${S.robots.filter(x=>x.zw&&ZONE.owner!==x.id).map(x=>' · 기다림: '+x.name).join('')} · 한 번에 한 대</text>`;
+  {const[a,b]=S.robots,dd=dist(a.pose,b.pose);if(dd<90)s+=`<line x1="${a.pose.x}" y1="${a.pose.y}" x2="${b.pose.x}" y2="${b.pose.y}" stroke="${dd<SAFE?'#ef4444':'#a78bfa'}" stroke-dasharray="2 2"/><text x="${(a.pose.x+b.pose.x)/2}" y="${(a.pose.y+b.pose.y)/2-3}" fill="${dd<SAFE?'#ff8a8a':'#c4b5fd'}" font-size="7" text-anchor="middle">${Math.round(dd)} cm</text>`}
   for(const[k,st]of Object.entries(STATIONS)){const a=st.at,c=k==='reject'?'#94a3b8':ITEMS[k].c;s+=`<rect x="${a.x-D.w/2}" y="${a.y-D.d/2}" width="${D.w}" height="${D.d}" fill="rgba(11,16,22,.6)" stroke="${c}" stroke-width="2.5"/><text x="${a.x}" y="${a.y+3}" fill="#fff" font-size="8" text-anchor="middle">${S.recv[k]}</text><text x="${a.x}" y="${a.y-D.d/2-3}" fill="#cbd5e1" font-size="7" text-anchor="middle">${st.ko}</text>`}
   for(const[k,it]of Object.entries(ITEMS)){const a=it.at;s+=`<rect x="${a.x-16}" y="${a.y-11}" width="32" height="30" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="2 2"/><text x="${a.x}" y="${a.y+27}" fill="#cbd5e1" font-size="7" text-anchor="middle">${it.ko} ${S.stock[k]}</text>`}
   for(const b of S.blocks)s+=`<rect x="${b.x-2.5}" y="${b.y-2.5}" width="5" height="5" fill="${ITEMS[b.c].c}" stroke="#fff" stroke-width=".6"/>`;
@@ -439,19 +457,20 @@ function mapSvg(){const A=L.arena,D=L.drop.size;let s=`<svg viewBox="-8 -8 ${A.w
   for(const r of S.robots){const t=r.task&&T(r.task),st=t&&t.steps[t.cur],[lbl,bc]=stateOf(r),col={'':'#e2e8f0',ai:'#22d3ee',judge:'#f59e0b',err:'#ef4444',idle:'#94a3b8',man:'#3b82f6'}[bc];
     s+=`<rect x="${r.home.x-15}" y="${r.home.y-11}" width="30" height="22" fill="none" stroke="#5b6b80" stroke-dasharray="2 2"/>`;
     if(st&&st.tg&&st.kind==='move'&&t.status==='진행 중')s+=`<line x1="${r.pose.x}" y1="${r.pose.y}" x2="${st.tg.x}" y2="${st.tg.y}" stroke="${col}" stroke-dasharray="3 3" opacity=".7"/>`;
+    s+=`<circle cx="${r.pose.x}" cy="${r.pose.y}" r="${SAFE/2}" fill="none" stroke="${col}" stroke-opacity=".25" stroke-dasharray="2 3"/>`;
     s+=`<circle cx="${r.pose.x}" cy="${r.pose.y}" r="11" fill="#0e151d" stroke="${col}" stroke-width="3"/><line x1="${r.pose.x}" y1="${r.pose.y}" x2="${(r.pose.x+Math.cos(r.yaw)*15).toFixed(1)}" y2="${(r.pose.y-Math.sin(r.yaw)*15).toFixed(1)}" stroke="${col}" stroke-width="2"/>
      <text x="${r.pose.x}" y="${r.pose.y+3}" fill="#fff" font-size="8" font-weight="700" text-anchor="middle">${r.id==='robot1'?1:2}</text>${r.carry?`<rect x="${r.pose.x+7}" y="${r.pose.y-14}" width="7" height="7" fill="${ITEMS[r.carry].c}"/>`:''}<text x="${r.pose.x}" y="${r.pose.y-15}" fill="${col}" font-size="7" text-anchor="middle">${lbl}</text>`}
   return s+'</svg>'}
-window.MAP3D_STATE=()=>({S,ITEMS,STATIONS,ZONE,R,T:id=>{const t=T(id);return t&&{status:t.status,cur:t.cur,steps:t.steps.map(x=>({kind:x.kind,action:x.n,target:x.tg||(x.kind==='move'?targetOf(t,R(t.robot)||S.robots[0],x):null)}))}},L,EDIT:null,DRV:{hit:''}});
+window.MAP3D_STATE=()=>({S,ITEMS,STATIONS,ZONE,R,T:id=>{const t=T(id);return t&&{status:t.status,cur:t.cur,steps:t.steps.map(x=>({kind:x.kind,action:x.n,target:x.tg||(x.kind==='move'?targetOf(t,R(t.robot)||S.robots[0],x):null)}))}},L,EDIT:null,DRV:{hit:S.drvHit||''}});
 function mapCard(){return`<section class="card"><h3>작업장 <span class="mute" style="font-weight:400">울타리 안쪽 3.10 × 2.70 m · 배치는 임의(layout.js)</span><span class="r"><span class="seg">${[['flat','평면'],['chase','3D 따라가기'],['top','3D 위에서'],['free','3D 자유']].map(([k,l])=>`<button class="${S.mapv===k?'on':''}" onclick="mapView('${k}')">${l}</button>`).join('')}</span>
-  <span class="seg">${S.robots.map(r=>`<button class="${S.follow===r.id?'on':''}" onclick="S.follow='${r.id}';if(window.MAP3D)MAP3D.setFollow('${r.id}');built='';render(true)">${r.name}</button>`).join('')}</span></span></h3><div class="strip" id="m-strip"></div><div id="mapbox"></div></section>`}
+  <span class="seg">${S.robots.map(r=>`<button class="${S.follow===r.id?'on':''}" onclick="S.follow='${r.id}';if(window.MAP3D)MAP3D.setFollow('${r.id}');built='';render(true)">${r.name}</button>`).join('')}</span></span></h3><div class="strip" id="m-strip"></div><div id="mapbox"></div><p class="note">공용 통로는 바닥에 색 종이를 깔지 않고, 로봇이 만든 지도 위에 구역으로 그립니다(예전 가상 벽처럼). 관제가 통로 열쇠를 하나만 쥐고 한 대에만 주고, 두 로봇은 1초마다 위치를 주고받으며 ${SAFE} cm 거리를 지킵니다. 흐린 점선 원이 각 로봇이 지키는 거리입니다.</p></section>`}
 function mapView(v){S.mapv=v;built='';render(true)}
 function mountMap(){const box=$('mapbox');if(!box)return;if(S.mapv==='flat'){box.innerHTML=mapSvg();return}
   box.innerHTML='<div class="map3d-hud"></div>';const t0=performance.now(),no=w=>{box.innerHTML=`<p class="note" style="padding:14px">${w} 평면으로 보세요.</p>`};
   const go3=()=>{if(window.MAP3D_OFF)no(window.MAP3D_OFF);else if(window.MAP3D&&MAP3D.supported){MAP3D.mount(box);MAP3D.setMode(S.mapv);MAP3D.setFollow(S.follow)}else if(window.MAP3D)no('이 브라우저에서는 3D를 그릴 수 없습니다(WebGL2 없음).');else if(performance.now()-t0>4000)no('3D 파일(map3d.js)을 불러오지 못했습니다.');else setTimeout(go3,150)};go3()}
 addEventListener('map3d-change',e=>{S.mapv=e.detail.mode;S.follow=e.detail.follow;cache.side=null;const seg=document.querySelectorAll('#content .seg')[0];if(seg)seg.querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',['flat','chase','top','free'][i]===S.mapv))});
 function updMap(){if(S.mapv==='flat'){set('mapbox',mapSvg())}else if(window.MAP3D)MAP3D.wake();
-  const s=ST(),tot=s.done+s.failed;set('m-strip',`<span>대기 작업<b>${S.tasks.filter(t=>t.status==='대기').length}</b></span><span>${S.sys==='sim'?'시뮬 선별 (실적 아님)':'오늘 선별'}<b>${s.done}</b></span><span>성공률<b>${(tot?s.done/tot*100:0).toFixed(0)}%</b></span><span>사람 판정<b>${s.byHuman}</b></span><span>바닥 블록<b>${['red','blue','green'].map(k=>S.stock[k]).join('·')}</b></span><span>불량함<b>${S.recv.reject}</b></span>`)}
+  const s=ST(),tot=s.done+s.failed;set('m-strip',`<span>대기 작업<b>${S.tasks.filter(t=>t.status==='대기').length}</b></span><span>${S.sys==='sim'?'시뮬 선별 (실적 아님)':'오늘 선별'}<b>${s.done}</b></span><span>성공률<b>${(tot?s.done/tot*100:0).toFixed(0)}%</b></span><span>사람 판정<b>${s.byHuman}</b></span><span>통로 열쇠<b>${ZONE.owner?R(ZONE.owner).name:'관제'}</b></span><span>두 로봇 거리<b>${Math.round(dist(S.robots[0].pose,S.robots[1].pose))} cm</b></span><span>바닥 블록<b>${['red','blue','green'].map(k=>S.stock[k]).join('·')}</b></span><span>불량함<b>${S.recv.reject}</b></span>`)}
 
 const VIEWS={
  main:{html:()=>`<div class="grid gmain">${mapCard()}<div class="rcol"><section class="card"><h3>확인 필요 <span class="r" id="m-qn"></span></h3><div id="m-q"></div></section><div id="m-r1"></div><div id="m-r2"></div></div></div>
@@ -499,16 +518,17 @@ const VIEWS={
    <div style="margin-top:12px">${mapCard()}</div>`,
   mount:mountMap,upd(){updMap();set('e-r',`대상 <span class="seg">${S.robots.map(r=>`<button class="${S.injRobot===r.id?'on':''}" onclick="S.injRobot='${r.id}';render(true)">${r.name}</button>`).join('')}</span>`);if($('vop'))$('vop').checked=S.virtOp;
    set('d-r',`<span class="seg">${S.robots.map(r=>`<button class="${S.drive.id===r.id?'on':''}" onclick="R(S.drive.id).manual=false;S.drive.id='${r.id}';S.drive.keys={};render(true)">${r.name}</button>`).join('')}</span>`);
-   const k=S.drive.keys;set('d-keys',[['q','Q'],['w','W'],['e','E'],['a','A'],['s','S'],['d','D']].map(([x,l])=>`<span class="${k[x]?'on':''}">${l}</span>`).join(''));const w=driveWhy(R(S.drive.id));set('d-why',w?'지금은 안 됨 · '+esc(w):'조종할 수 있습니다')}},
+   const k=S.drive.keys;set('d-keys',[['q','Q'],['w','W'],['e','E'],['a','A'],['s','S'],['d','D']].map(([x,l])=>`<span class="${k[x]?'on':''}">${l}</span>`).join(''));const w=driveWhy(R(S.drive.id));set('d-why',w?'지금은 안 됨 · '+esc(w):S.drvHit?'더 못 감 · '+esc(S.drvHit)+' (거리 지키기)':'조종할 수 있습니다')}},
  proto:{html:()=>`<div class="grid g2"><section class="card"><h3>관제 ↔ 로봇 메시지 (최근) <span class="r"><span class="chip b">↓ 관제 → 로봇</span> <span class="chip">↑ 로봇 → 관제</span></span></h3><div class="log tall" id="pm" style="max-height:620px"></div></section>
    <section class="card"><h3>약속 v1 초안 <span class="r mute">v0 작업 형식 + 부팀장 에이전트 메시지</span></h3><table>
    <tr><th>종류</th><th>방향</th><th>뜻</th></tr><tr><td class="mono">heartbeat</td><td>↓</td><td>0.5초마다. 끊기면 로봇이 스스로 정지 (E8)</td></tr><tr><td class="mono">hello · state</td><td>↑</td><td>접속할 때 / 1초마다: 제어권·위치·정지 원인·배터리·서보 온도·지금 단계</td></tr>
    <tr><td class="mono">cmd.task</td><td>↓</td><td>작업과 단계. action은 수업 예제 형식 그대로(move, pick, inspect, place)</td></tr><tr><td class="mono">accept · reject · result</td><td>↑</td><td>받음 / 거절(이유) / 끝난 결과</td></tr>
-   <tr><td class="mono">event</td><td>↑</td><td>단계 결과, 판정 점수, 장애물, 통로 놓음, 정지(원인 목록)</td></tr><tr><td class="mono">cmd.zone</td><td>↓</td><td>공용 통로 사용 허락 (한 번에 한 대)</td></tr>
+   <tr><td class="mono">event</td><td>↑</td><td>단계 결과, 판정 점수, 장애물, 통로 놓음, 정지(원인 목록)</td></tr><tr><td class="mono">cmd.zone · zone.release</td><td>↕</td><td>공용 통로 열쇠: 관제가 하나만 쥐고 들어가려는 한 대에만 줌, 나오면 돌려받음. 관제와 끊기면 통로 앞에서 멈춤</td></tr>
+   <tr><td class="mono">pose</td><td>↑ ↔</td><td>1초마다 위치를 관제와 다른 로봇에게. 서로 ${SAFE} cm 거리 지킴 (같은 지도·같은 기준점일 때만)</td></tr>
    <tr><td class="mono">cmd.judge</td><td>↓</td><td>AI·사람이 정한 판정 결과</td></tr><tr><td class="mono">cmd.stop · cmd.resume · cmd.cancel</td><td>↓</td><td>이 로봇 정지 / 정지 풀기(원인이 남으면 로봇이 거절) / 작업 취소</td></tr>
    <tr><td class="mono">ctrl.request · grant · deny · changed</td><td>↕</td><td>정비 화면의 제어권 요청과 답</td></tr><tr><td class="mono">cmd.localize</td><td>↓</td><td>지도에서 지정한 위치로 다시 위치 잡기</td></tr></table>
    <p class="note">연결: 로봇 에이전트 → 관제 WebSocket + 로봇마다 토큰. rosbridge(9090)는 로봇 밖으로 열지 않고 같은 Wi-Fi 정비 때만. 확정은 관제 A(약속 v1).</p></section></div>`,
-  upd(){set('pm',S.msgs.slice(0,60).map(m=>`<div style="grid-template-columns:64px 18px 1fr"><span class="dim">${clock(m.t)}</span><span class="${m.dir==='down'?'lv-DECIDE':'mute'}">${m.dir==='down'?'↓':'↑'}</span><span style="word-break:break-all" class="${m.dir==='down'?'lv-DECIDE':''}">${esc(JSON.stringify(m.o))}</span></div>`).join('')||'<span class="mute">아직 없음 · 운전을 시작해 보세요</span>')}},
+  upd(){set('pm',S.msgs.slice(0,60).map(m=>`<div style="grid-template-columns:64px 18px 1fr"><span class="dim">${clock(m.t)}</span><span class="${m.dir==='down'?'lv-DECIDE':'mute'}">${m.dir==='down'?'↓':m.dir==='peer'?'↔':'↑'}</span><span style="word-break:break-all" class="${m.dir==='down'?'lv-DECIDE':''}">${esc(JSON.stringify(m.o))}</span></div>`).join('')||'<span class="mute">아직 없음 · 운전을 시작해 보세요</span>')}},
  about:{html:()=>`<section class="card"><h3>이 판은 무엇을 합쳤나 <span class="r mute">2026-12-17 · 목업 v2</span></h3>
    <p class="simnote" style="color:var(--text);border-color:#a78bfa;background:rgba(167,139,250,.08)"><b>주제가 바뀐 내역</b> · 처음(12/08~12/09)은 플랜 A <b>공장 물류</b>(부품 → 공정함)였고, 12/11 재활용센터 제안을 거쳐 <b>12/14 재활용센터로 확정</b>했습니다. 불량품 가려내기·통로 치우기·AI 다음 사람 판정이 실제 일과 맞아서입니다. 12/15 기획 발표를 이 주제로 했고, 이 v2(12/17)에서 화면 용어까지 바꿨습니다: 부품 → 재활용품 큐브, 공정함 → 수거함, 새로 불량함·순찰·장애물 치우기.</p>
    <p style="margin:0 0 10px">부팀장 관제 HMI와 로봇 정비 화면, 팀장 관제 목업·시뮬레이터·팀 패널을 비교해 장점만 모은 판입니다. 서버 없이 열리고 모든 값은 가짜입니다.</p>
@@ -520,6 +540,7 @@ const VIEWS={
    <tr><td>경기장·바닥 그림·배치 한 곳(layout.js), 3D 보기</td><td><span class="from f-l">팀장</span></td><td>실제 3.10 × 2.70 m. 자리를 재면 숫자 한 곳만 바꿈</td></tr>
    <tr><td>시뮬레이터 키보드 직접 조종</td><td><span class="from f-l">팀장</span></td><td>이전 3D 시뮬레이터와 같은 키, 발표 때 보여 주기 좋음</td></tr>
    <tr><td>정비 화면 = 팀 패널(카메라·라이다·SLAM·팔)</td><td><span class="from f-l">팀장</span> + <span class="from f-s">부팀장</span></td><td>실제 로봇에서 써 본 카드는 팀 패널, 규칙(제어권·누르는 동안만)은 부팀장 정비 화면</td></tr>
+   <tr><td>공용 통로를 지도로 인식 (바닥 표시 없음)·통로 열쇠·두 로봇 거리 지키기</td><td><span class="from f-l">팀장</span> + <span class="from f-n">새로</span></td><td>예전 가상 벽처럼 라이다 지도 위에 구역을 그리고, 관제가 열쇠 하나로 한 대만 들여보냄. 두 로봇은 위치를 주고받아 ${SAFE} cm 거리를 지킴 (12/17 팀장 요청)</td></tr>
    <tr><td>판정 기준·재시도 숫자</td><td><span class="from f-n">임시</span></td><td>X 표시 실측 전. 2차에 레시피 버전으로</td></tr></table>
    <h3 style="margin-top:14px">1차에 만들 것과 2차로 미룬 것</h3><table><tr><th>1차 (1/8까지, 기본 시나리오)</th><th>2차 (여유가 되면)</th></tr>
    <tr><td>작업 흐름(선별·순찰·치우기), 배정, 공용 통로 한 대씩, 정지 잠김·제어권, 판정 3단, 알람·확인 필요, 실적, 시뮬/실제 모드, 지도(평면·3D)</td><td>레시피 버전·권한(운영자/엔지니어/관리자), 디바이스 토큰 등록 화면, 지도·좌표 전체 검증(±5 cm·5°), 설정 목록 분류, 엔지니어 돌발상황 23가지</td></tr></table>
