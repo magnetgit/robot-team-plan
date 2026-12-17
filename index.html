@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>로봇 두 대, 관제 하나: 공장 물류 로봇 팀 프로젝트 운영안</title>
-<meta name="description" content="관제 한 곳에서 로봇 두 대를 관리하는 공장 물류 로봇 팀 프로젝트. 주제 플랜 A·B·C, 운영 방향, 로드맵, 실현 가능성과 조언.">
+<title>로봇 두 대, 관제 하나: 재활용센터 로봇 팀 프로젝트 운영안</title>
+<meta name="description" content="관제 한 곳에서 로봇 두 대가 함께 순찰하고 선별하는 재활용센터 로봇 팀 프로젝트. 요구사항 초안, 운영 방향, 로드맵, 실현 가능성과 조언.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="로봇 두 대, 관제 하나: 공장 물류 로봇 팀 프로젝트 운영안">
+<meta property="og:title" content="로봇 두 대, 관제 하나: 재활용센터 로봇 팀 프로젝트 운영안">
 <meta property="og:description" content="주제 플랜 A·B·C, 운영 방향 8가지, 로드맵(12/08~01/25), 실현 가능성과 조언">
 <meta property="og:image" content="https://magnetgit.github.io/robot-team-plan/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -135,10 +135,10 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <span class="tag">PHYSICAL AI · 3차 팀 프로젝트 · 운영 제안</span>
   <h1>로봇 두 대, 관제 하나.<br>이렇게 운영하려고 합니다</h1>
   <p class="lead">공지된 일정(기획 12/08~12/15, 구현 12/16~01/22, 결과 발표 01/25)에 맞춰 두 팀(10명)을 하나로 합쳐 진행하려는 방향입니다. 이전 팀 프로젝트와 지금 로봇 작업에서 실제로 써 온 방식을 그대로 가져옵니다.</p>
-  <p class="note">제안 단계입니다. 팀장 1명과 부팀장 1명이 머지와 일정을 맡고, 역할 배정과 주제 확정은 팀 회의에서 정합니다. <span class="fixed">주황색</span>은 공지로 이미 정해진 것입니다.</p>
+  <p class="note">12/17 기준: 주제는 재활용센터(12/14), 자리는 다섯(12/15)으로 정했고 지금은 구현 1(12/16~12/24) 중입니다. 팀장 1명과 부팀장 1명이 머지와 일정을 맡습니다. 그날그날 기록과 진행도는 <a href="team/">기록·학습 페이지</a>에 있습니다. <span class="fixed">주황색</span>은 공지로 이미 정해진 것입니다.</p>
   <div class="hub" aria-label="초안 바로 가기">
-    <p class="note" style="margin:0 0 6px"><b>12/09까지 만든 초안</b> · 누르면 바로 그 칸으로 갑니다. 모두 확정안이 아닙니다.</p>
-    <a class="btn" href="#scenario">시나리오 초안</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="mockup/panel-draft/">새 패널 초안 (모의로 열기)</a><a class="btn" href="#two-robots">두 대 연결 주의</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#roles-draw">인수인계·그림 규칙</a><a class="btn" href="#roles-agent">에이전트 사용 방침</a><a class="btn" href="#panels">두 패널 비교</a>
+    <p class="note" style="margin:0 0 6px"><b>12/09까지 만든 초안</b> · 누르면 바로 그 칸으로 갑니다. 주제를 정하기 전(플랜 A 기준)에 쓴 것이 섞여 있어, 지금 기준은 <a href="#req">요구사항 초안</a>과 <a href="#open">정할 것과 정한 것</a>을 봅니다.</p>
+    <a class="btn" href="#scenario">지난 시나리오 초안 (플랜 A)</a><a class="btn" href="#mockup">관제 목업</a><a class="btn" href="#mockup">로봇 패널 목업</a><a class="btn" href="mockup/panel-draft/">새 패널 초안 (모의로 열기)</a><a class="btn" href="#two-robots">두 대 연결 주의</a><a class="btn" href="#learn">로봇 학습 방법</a><a class="btn" href="#roles">역할 분담 예시</a><a class="btn" href="#roles-draw">인수인계·그림 규칙</a><a class="btn" href="#roles-agent">에이전트 사용 방침</a><a class="btn" href="#panels">두 패널 비교</a>
   </div>
   <nav class="toc" aria-label="목차">
     <a href="#build">만들 것</a><a href="#req">요구사항 초안</a><a href="#topic">주제 제안</a><a href="#rules">운영 방향</a><a href="#day">하루 흐름</a>
@@ -152,7 +152,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <div class="sys">
     <div class="box"><b>작업자</b><span>말이나 화면으로 작업 지시</span></div>
     <div class="arrow"><i>→</i>지시</div>
-    <div class="box main"><b>관제 시스템</b><span>React + FastAPI 또는 Django · AX · DB<br>작업 지시 · 로봇 상태 · 이력 · 돌발상황</span></div>
+    <div class="box main"><b>관제 시스템</b><span>React + FastAPI · AX · PostgreSQL<br>작업 지시 · 로봇 상태 · 이력 · 돌발상황</span></div>
     <div class="arrow"><i>⇄</i>작업 / 보고</div>
     <div class="stack">
       <div class="box"><b>로봇 1</b><span>ROS 2 + AI</span></div>
@@ -204,6 +204,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
 
 <section id="topic">
   <h2>주제 제안: 플랜 A, B, C</h2>
+  <p class="formula"><b>12/14에 정했습니다:</b> 플랜 A에 B(검사·선별)와 C(순찰·점검)를 섞고 무대를 재활용센터로 바꾼 "로봇 두 대가 함께 순찰하고 선별하는 재활용센터 관제 시스템". 지금 기준은 위 <a href="#req">요구사항 초안</a>입니다. 아래는 정하기 전에 견준 세 가지입니다.</p>
   <p>플랜 A를 먼저 제안합니다. 팀 회의에서 A가 어렵다고 판단되거나 구현 중에 막히면 B나 C로 옮길 수 있게, 세 가지 모두 지금 로봇으로 되는 범위에서 골랐습니다. 관제, DB, 로봇 두 대 구조는 세 플랜이 같아서 옮겨도 관제 쪽 작업은 대부분 남습니다.</p>
   <div class="tabs">
   <input type="radio" name="plan" id="tA" checked><label for="tA">플랜 A · 공장 물류 (추천)</label>
@@ -346,8 +347,8 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
 </section>
 
 <section id="scenario">
-  <h2>시나리오 초안: 플랜 A 공장 물류 <span class="pill warn">초안</span></h2>
-  <p><b>확정안이 아닙니다.</b> 팀 투표가 플랜 A로 모이고 있어 그 기준으로 미리 써 본 방향입니다. 숫자, 이름, 순서는 모두 예시이고 팀 회의에서 바뀔 수 있습니다. 로봇에서 직접 돌려 보며 쓴 것이 아니라, 그동안의 작업과 수업 예제를 보고 짐작한 값입니다.</p>
+  <h2>시나리오 초안: 플랜 A 공장 물류 <span class="pill warn">지난 초안</span></h2>
+  <p><b>12/14에 주제를 재활용센터로 정하기 전에 쓴 지난 초안입니다.</b> 지금 시나리오(순찰, 장애물 치우기, 불량 선별)는 위 <a href="#req">요구사항 초안</a>과 팀 저장소의 <code>docs/기획/시나리오.md</code>에 있습니다. 아래는 그때 플랜 A 기준으로 미리 써 본 방향입니다. 숫자, 이름, 순서는 모두 예시이고 팀 회의에서 바뀔 수 있습니다. 로봇에서 직접 돌려 보며 쓴 것이 아니라, 그동안의 작업과 수업 예제를 보고 짐작한 값입니다.</p>
   <div class="formula">관제 화면에서 "빨강 부품 1개를 1번 공정함으로" 같은 작업을 내리면, 관제가 로봇 두 대 중 하나를 골라 보내고, 로봇은 부품을 찾아 집어 옮긴 뒤 사진과 함께 결과를 보고합니다. 막히면 스스로 대처하거나 기다리고, 그 과정이 화면과 기록에 남습니다.</div>
   <div class="grid g3" style="margin-top:14px">
     <div class="card"><h3>무대 (약 2 m × 3 m, 예시)</h3><p>위에 공정함 셋(빨강·파랑·초록 상자), 아래에 자재 보관대(색 블록), 그 사이에 <b>공용 구역</b>(통로, 한 번에 한 대만). 로봇마다 대기 자리가 있습니다. 노란색은 쓰지 않습니다.</p></div>
@@ -545,7 +546,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
 
 <section id="roles">
   <h2>역할 분담 예시안 <span class="pill warn">초안</span></h2>
-  <p><b>확정안이 아닙니다.</b> <a href="#scenario">시나리오 초안</a>(플랜 A)을 그대로 만든다고 하면 "이렇게 나눌 수 있다"를 보여 주는 예시입니다. 자리 이름, 폴더, 날짜는 팀 회의에서 바뀔 수 있습니다.</p>
+  <p><b>지난 예시입니다.</b> 12/15에 다섯 자리(로봇 A 1호기·팔, 로봇 B 2호기·이동, 로봇 C 인식, 관제 A 서버·DB, 관제 B 화면·패널)로 정했고, 지금 자리와 할 일은 <a href="team/#progress">기록·학습 페이지 진행도 탭</a>에 있습니다. 아래는 그 전에 <a href="#scenario">시나리오 초안</a>(플랜 A)을 그대로 만든다고 하면 "이렇게 나눌 수 있다"를 보여 주는 예시입니다. 자리 이름, 폴더, 날짜는 팀 회의에서 바뀔 수 있습니다.</p>
   <p class="note">사람 이름 대신 자리 번호(A1~B4)와 역할 번호(M1~M8)를 씁니다. 배치는 최소 조건을 갖춘 사람부터 하고, 나머지는 따라잡기 과제 후 합류합니다.</p>
   <nav class="toc" aria-label="역할 분담 안의 목차">
     <a href="#scenario">시나리오 초안</a><a href="#roles-parts">두 파트</a><a href="#roles-seats">자리·폴더 표</a><a href="#roles-rot">순환 표</a><a href="#roles-join">합류 순서</a><a href="#roles-hand">자리 넘기는 날</a><a href="#roles-draw">그림 규칙</a><a href="#roles-agent">에이전트 사용</a><a href="#roles-gap">부족한 점</a>
@@ -683,7 +684,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <tr><td>관제 웹 + DB</td><td><span class="pill ok">높음</span></td><td>이전 팀 프로젝트에서 웹, DB, 배포까지 해 봤습니다.</td><td>첫 주에 화면보다 "로봇 1대 상태가 관제에 보인다"를 먼저 끝냅니다.</td></tr>
     <tr><td>로봇 한 대의 기본 동작</td><td><span class="pill ok">높음</span></td><td>찾기, 집기, 놓기, 장애물 돌아가기를 실물로 확인했습니다.</td><td>성공률을 숫자로 재고(예: 10번 중 몇 번) 목표를 정합니다.</td></tr>
     <tr><td>로봇 코드를 처음부터 다시</td><td><span class="pill warn">위험</span></td><td>지금 수준까지 한 사람이 약 2주 걸렸습니다. 처음 해 보는 사람이 하면 더 걸립니다.</td><td>"다시 만드는 범위"를 정합니다. 제조사 기본 구동부는 그대로 쓰고, 인식·집기·관제 연결만 다시 만듭니다. 12/24에 점검합니다.</td></tr>
-    <tr><td>로봇 두 대 동시 운영</td><td><span class="pill">보통</span></td><td>두 대를 함께 돌려 본 적이 없습니다. 1호기는 손목을 바꿨고(12/14) 실제 블록 시험 전, 2호기는 첫 점검 중입니다(12/15 기준).</td><td>한 대로 끝까지 완성한 뒤 같은 코드를 둘째에 올립니다. 충돌 방지는 "한 대가 기다림"처럼 단순하게 합니다.</td></tr>
+    <tr><td>로봇 두 대 동시 운영</td><td><span class="pill">보통</span></td><td>두 대를 함께 돌려 본 적이 없습니다. 1호기는 손목을 바꿨고(12/14) 실제 블록 시험은 12/17 예정, 2호기는 12/16에 정지 시험을 했습니다(버튼·앞 장애물·명령 끊기 5번 중 5번, 와이파이 끊기는 1번만 확인. 12/17 기준).</td><td>한 대로 끝까지 완성한 뒤 같은 코드를 둘째에 올립니다. 충돌 방지는 "한 대가 기다림"처럼 단순하게 합니다.</td></tr>
     <tr><td>돌발상황 6가지</td><td><span class="pill">보통</span></td><td>2가지는 됐고 3가지는 새로 만들어야 합니다.</td><td>필수 3가지(장애물, 집기 실패, 재고 없음)와 선택 3가지로 나눕니다.</td></tr>
     <tr><td>10명 가지 분리와 자동 push</td><td><span class="pill">보통</span></td><td>방식은 이전 프로젝트에서 써 봤지만 그때는 인원이 적었습니다. PC마다 설정이 필요합니다.</td><td>첫날 30분을 잡아 다 같이 설정합니다. PR은 작게, 머지는 하루 두 번 정해진 시간에 합니다.</td></tr>
     <tr><td>처음 하는 팀원의 실습</td><td><span class="pill">보통</span></td><td>자료는 있지만 로봇은 한 번에 한 사람만 쓸 수 있습니다.</td><td>실습은 기획 주에 시작하고, 시뮬레이터와 짝 작업으로 로봇 대기 시간을 줄입니다.</td></tr>
@@ -843,15 +844,18 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
 </section>
 
 <section id="open">
-  <h2>아직 정해지지 않은 것</h2>
+  <h2>정할 것과 정한 것 (12/17)</h2>
   <div class="tw"><table>
     <tr><th>항목</th><th>지금 상태</th><th>정하는 때</th></tr>
-    <tr><td>역할 배정</td><td>10명 중 최소 조건을 갖춘 사람부터 배정. 나머지는 따라잡기 과제 후 합류. <a href="#roles">예시안 보기</a></td><td>기획 초반</td></tr>
-    <tr><td>주제 확정</td><td>팀 투표가 플랜 A(공장 물류)로 모이는 중. <a href="#scenario">시나리오 초안</a>은 A 기준으로 미리 씀</td><td>팀 회의</td></tr>
-    <tr><td>관제 기술</td><td>React + FastAPI 또는 Django 중 선택</td><td>구조 설계 때</td></tr>
+    <tr><td>주제</td><td><b>정함.</b> 재활용센터: 로봇 두 대가 함께 순찰하고 선별하는 관제 시스템(플랜 A에 B·C를 섞음). <a href="#req">요구사항 초안</a></td><td>12/14 정함</td></tr>
+    <tr><td>역할 배정</td><td><b>정함.</b> 다섯 자리: 로봇 A(1호기·팔), 로봇 B(2호기·이동·지도), 로봇 C(팀장, 인식·YOLO), 관제 A(부팀장, 서버·DB·로봇 연결), 관제 B(화면·패널). <a href="team/#progress">진행도 탭</a></td><td>12/15 정함</td></tr>
+    <tr><td>관제 기술</td><td><b>정함.</b> 화면 React, 서버 FastAPI, DB PostgreSQL. 배포는 AWS Lightsail(부팀장 프로젝트에 초대받아 씀)</td><td>기획 기간에 정함</td></tr>
     <tr><td>저장소</td><td>작업 저장소를 만듦(비공개). "의견 남기기"에 글을 남기면 초대</td><td>공개 전환은 결과 발표 전</td></tr>
-    <tr><td>타임라인·시험 사이트</td><td>설계만 있음. 이전에 만든 페이지를 바탕으로 제작</td><td>구현 1 기간</td></tr>
-    <tr><td>로봇 두 대의 상태</td><td>1호기 손목 교체(12/14), 블록 시험 전. 2호기 첫 점검 중. 함께 켜기 전 점검표는 저장소 <code>docs/두-대-점검표.md</code></td><td>구현 1(12/16~) 첫 주</td></tr>
+    <tr><td>기록·진행도 사이트</td><td><b>만듦.</b> <a href="team/">기록·학습 페이지</a>. 진행도와 push 기록은 팀 저장소를 30분마다 읽어 다시 만듦. 진행도 %는 팀장이 확인(merged)한 할 일만 셈</td><td>12/15 만듦</td></tr>
+    <tr><td>관제-로봇 약속</td><td>아직 초안 v0. 부팀장이 빠진 칸을 표시한 뒤 v1으로 올림</td><td>구현 1(12/16~12/24)</td></tr>
+    <tr><td>로봇 두 대의 상태</td><td>1호기: 손목 교체·명령 금지 해제(12/14), 실제 블록 집기 시험은 12/17 예정. 2호기: 12/16 정지 시험(버튼·앞 장애물·명령 끊기 5번 중 5번, 와이파이 끊기는 1번만 확인), 명령이 끊기면 세우는 프로그램 초안. 조종기 노드는 기본으로 꺼 두고 필요할 때만 켜기로 함(로봇에서 확인 전). 함께 켜기 전 점검표는 저장소 <code>docs/두-대-점검표.md</code></td><td>구현 1(12/16~12/24)</td></tr>
+    <tr><td>2호기 연결 끊기 시험 기준</td><td>명령 끊기 5번(통과)으로 끝낼지, 와이파이를 실제로 끊는 시험도 5번 채울지</td><td>팀장</td></tr>
+    <tr><td>맵 태그</td><td>사람이 보는 이름표인지, 카메라가 읽는 AprilTag인지. 붙이는 것은 쌤과 다른 팀의 허락 뒤</td><td>팀장</td></tr>
   </table></div>
 </section>
 
