@@ -19,6 +19,10 @@ header h1{font-size:16px;margin:0 8px 0 0}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
 .pill.estop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:700}
+.pill.ps{background:rgba(96,165,250,.18);border-color:#60a5fa;color:#bfdbfe;font-weight:700}
+#psBtn.on{background:#1e3a8a;border-color:#60a5fa;color:#fff}
+.psbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 14px;font-size:13px;background:rgba(96,165,250,.12);border-bottom:1px solid #60a5fa}
+.psbar>b{color:#93c5fd}.psbar .muted{color:var(--muted)}.psbar label{display:inline-flex;align-items:center;gap:4px}
 .pill.arm{background:#5b3fd1;border-color:#5b3fd1;color:#fff}
 .pill.calib{background:var(--warn);border-color:var(--warn);color:#111;font-weight:700}
 .spacer{flex:1}
@@ -178,6 +182,8 @@ details.sub.fold[open]>summary::before{content:"▾"}
   <span class="pill" id="latPill" title="로봇 응답 시간 (5초마다 잼). 늦으면 노랑·빨강">응답 -</span>
   <button id="refreshBtn" class="small" title="로봇 상태·맵·블록·맵 목록을 다시 받아오고, 끊겼으면 다시 연결합니다">새로고침</button>
   <span class="pill" title="로봇 배터리 전압">배터리 <b id="batt">-</b></span>
+  <button id="psBtn" class="small" title="절전 모드: 움직이는 명령을 막고 카메라·라이다·맵 화면을 끕니다. 로봇 쪽에도 센서를 꺼 달라고 요청합니다 (충전을 빠르게)">절전</button>
+  <span class="pill ps" id="psPill" hidden title="절전 중. 전압이 오르는 것으로 충전을 짐작할 뿐, 정확한 충전량은 아닙니다">절전 중</span>
   <span class="hsep"></span>
   <span class="pill"><span class="dot" id="padDot"></span><span id="padText">게임패드 없음</span></span>
   <button id="inputBtn" title="주행을 게임패드로 할지 키보드로 할지 바꿉니다 (단축키: 키보드 ` )">조작: 패드</button>
@@ -191,6 +197,7 @@ details.sub.fold[open]>summary::before{content:"▾"}
   <button id="settingsBtn">설정</button>
 </header>
 <div id="ctlBar" class="ctlbar viewer" aria-live="polite"><b>보기 전용</b><span>불러오는 중…</span></div>
+<div id="psBar" class="psbar" hidden aria-live="polite"></div>
 <div id="connDiag" class="conndiag" hidden aria-live="polite"></div>
 
 <main>
@@ -888,6 +895,7 @@ class Bridge {
   publish(topic, type, msg){
     if (!this.open || !topic) return false;
     if (!ctlAllows(topic, msg)) return false;   // 2026-12-01: 보기 전용이면 조작 명령을 보내지 않음
+    if (!psAllows(topic, msg)) return false;    // 2026-12-17: 절전 중이면 움직이는 명령을 보내지 않음
     msg = wristGuard(topic, msg);               // 2026-12-09: 손목(4번) 명령은 여기서 모두 막음
     if (msg === null) { log('손목(4번) 명령이라 보내지 않았습니다.', 'warn'); return false; }
     if (panelIn.onPublish) { try { panelIn.onPublish(topic, msg); } catch (e) { console.error(e); } }
@@ -951,10 +959,11 @@ function ctlAllows(topic, msg){
 }
 function ctlLabel(name, id){ return (name && String(name).trim()) || ('이름 없는 패널 ' + String(id || '').slice(-4)); }
 function ctlBeacon(extra = {}){
-  ros.publish(CTL_OWNER_T, 'std_msgs/msg/String', { data: JSON.stringify(Object.assign({ id: ctl.id, name: ctl.name, since: ctl.since }, extra)) });
+  ros.publish(CTL_OWNER_T, 'std_msgs/msg/String', { data: JSON.stringify(Object.assign({ id: ctl.id, name: ctl.name, since: ctl.since, ps: !!(PS && PS.on) }, extra)) });   // ps: 절전 중인지 (2026-12-17)
 }
 function ctlBecomeOwner(why){
   ctl.role = 'owner'; ctl.since = Date.now(); ctl.owner = ctl.id; ctl.ownerName = ctl.name; ctl.requested = false; ctl.denied = false;
+  if (PS && PS.remote && !PS.on) psSet(true, { inherit: true });   // 2026-12-17: 절전 중이던 로봇을 이어받으면 절전 그대로
   ctlBeacon(why === 'take' ? { takeover: true } : {});
   log(why === 'granted' ? '조작 권한을 받았습니다. 이제 로봇을 조작할 수 있습니다.' : why === 'take' ? '조작 권한을 되찾았습니다.' : '이 패널이 조작 권한을 가졌습니다.', 'warn');
   ctlRender();
@@ -1001,6 +1010,7 @@ ros.subscribe(CTL_OWNER_T, 'std_msgs/msg/String', m => {
     if (o.takeover || o.from === ctl.id || (o.since && o.since < ctl.since)) ctlBecomeViewer(o.id, o.name, ctlLabel(o.name, o.id) + ' 이(가) 조작 권한을 가져갔습니다. 이 패널은 이제 보기 전용입니다.');
     else return;
   }
+  if (PS && PS.remote !== !!o.ps) { PS.remote = !!o.ps; psRender(); }   // 2026-12-17: 조작 패널이 절전 중인지
   const changed = ctl.owner !== o.id || ctl.ownerName !== (o.name || '');
   ctl.owner = o.id; ctl.ownerName = o.name || ''; ctl.ownerSeen = Date.now();
   if (changed) ctlRender();
@@ -1664,6 +1674,13 @@ function applySubs(){
   unsubs.forEach(u => u()); unsubs = [];
   const img = $('camImg'), msg = $('camMsg');
   img.removeAttribute('src'); camShown = false;
+  if (PS && PS.on) {   // 2026-12-17 절전: 카메라·맵 그림·라이다는 받지 않고 배터리만 천천히 받음
+    img.onload = null; img.onerror = null;
+    msg.hidden = false; msg.textContent = '절전 중: 카메라·라이다·맵 화면을 받지 않습니다. 위쪽 "절전 끄기"로 다시 켭니다.';
+    if (cfg.batteryTopic) unsubs.push(ros.subscribe(cfg.batteryTopic, TYPES.battery, psOnBatt, { throttle: 2000 }));
+    $('camSelect').value = cfg.cameraTopic;
+    return;
+  }
   const live = snapLive();   // 2026-12-01: 다른 PC의 보기 전용 패널은 무거운 영상(카메라·맵 그림·라이다)을 로봇에서 직접 받지 않고 10초 캡처를 봄
   if (!live) {
     img.onload = null; img.onerror = null;
@@ -2015,7 +2032,7 @@ setInterval(() => {   // 현재 위치 (맵 정보에 같이 들어옴)
 
 // 영상이 5초 넘게 안 들어오면 안내
 setInterval(() => {
-  if (!ros.open || cfg.cameraMode !== 'rosbridge' || !cfg.cameraTopic) return;
+  if (!ros.open || cfg.cameraMode !== 'rosbridge' || !cfg.cameraTopic || (PS && PS.on)) return;
   const stale = performance.now() - lastFrameAt > 5000;
   $('camStartBtn').classList.toggle('primary', stale);
   if (stale && camShown) { camShown = false; $('camMsg').hidden = false; }
@@ -3360,12 +3377,111 @@ $('originHereBtn').onclick = async () => { if (!confirm('지금 로봇 자리·�
 // 응답 시간 · 새로고침
 async function measureLatency(){
   const el = $('latPill'); if (!ros.open) { el.textContent = '응답 -'; el.style.color = ''; return; }
+  if (PS && PS.on) { el.textContent = '응답 (절전)'; el.style.color = ''; return; }   // 2026-12-17: 절전 중에는 5초마다 묻지 않음
   const t0 = performance.now();
   try { await robotCmd('ping', {}, 8000); const ms = Math.round(performance.now() - t0 - 300);   // robotCmd 의 0.3초 대기 뺌
     el.textContent = `응답 ${ms < 1000 ? ms + 'ms' : (ms / 1000).toFixed(1) + '초'}`; el.style.color = ms < 500 ? '' : ms < 2000 ? '#f59e0b' : '#ef4444'; }
   catch { el.textContent = '응답 없음'; el.style.color = '#ef4444'; }
 }
 setInterval(measureLatency, 5000);
+
+/* ================= 절전 모드 (2026-12-17) =================
+   왜: 센서·노드가 켜진 채로는 충전이 느리다고 함 (팀 이야기, 얼마나 빨라지는지는 재확인 필요).
+   패널 쪽에서 하는 것
+     - 바퀴 0, 자동 탐색·집기 정지를 먼저 보냄
+     - 절전 중에는 움직이는 명령(바퀴·팔·탐색·집기·이동·AI·소리)을 보내지 않음. 바퀴 0·비상 정지·정지 명령·조회는 보냄
+     - 카메라·라이다·맵 그림 구독과 5초 응답 재기를 끔. 배터리만 2초에 한 번, 관제 신호(heartbeat)는 그대로
+     - 조작 권한 신호에 ps 를 실어서 다른 패널도 절전 중인 줄 알고, 권한을 넘겨받으면 절전이 이어짐
+   로봇 쪽에 부탁하는 것: /panel/robot_cmd 의 'power_save' {on:true}
+     → 로봇 패널 노드가 카메라·깊이 카메라·라이다·SLAM·인식 노드를 끄고 ros_robot_controller·rosbridge·패널 노드만 남기길 기대
+       (부팀장 에이전트 목업 site/mockup/agent.html 의 '절전' 모드와 같은 뜻). 로봇 쪽 처리 코드는 저장소에 없음 → 로봇에서 재확인 필요.
+   팔 힘 빼기(서보 토크 끔)는 고르면 기존 "팔 힘 빼기" 확인을 거침. 팔이 내려앉으므로 기본은 끔.
+   약속 v1과의 관계: 관제 서버 쪽 모드 관리는 로봇 B(에이전트 agent_mode 'power_save'). 이 패널 절전은 정비 화면 쪽 동작이며
+   절전 중 관제 작업을 거절할 이유(reason)는 v1에 없음 → v1.1에 'power_save' 같은 거절 이유를 더할지 관제 A가 정할 일. */
+var PS;   // 맨 위 publish 에서도 보므로 var (선언 전에는 undefined → 절전 아님으로 봄)
+const PS_KEY = 'panelPowerSave:' + ROBOT_ID;
+const PS_CMDS = new Set(['ping', 'blocks_list', 'map_list', 'pos_list', 'power_save', 'estop', 'explore_stop', 'pick_stop', 'motor_relax']);
+PS = (() => { let v = {}; try { v = JSON.parse(localStorage.getItem(PS_KEY) || '{}'); } catch {}
+  return { on: !!v.on, since: v.since || 0, mv0: v.mv0 || 0, mv: 0, remote: false, robot: '', askedWs: null, lastWarn: 0, relax: false }; })();
+function psSave(){ try { localStorage.setItem(PS_KEY, JSON.stringify({ on: PS.on, since: PS.since, mv0: PS.mv0 })); } catch {} }
+function psAllows(topic, msg){
+  if (!PS || !PS.on) return true;
+  if (CTL_TOPICS.has(topic) || topic === '/panel/heartbeat' || topic === '/panel/servo_query') return true;   // 팔 위치 읽기는 움직이지 않음
+  if (topic === CMD_T) { try { if (PS_CMDS.has(JSON.parse(msg.data).action)) return true; } catch {} }
+  if (topic === cfg.cmdVelTopic && msg) {   // 바퀴 0 은 보냄 (세우기)
+    const l = msg.linear || {}, a = msg.angular || {};
+    if (!Number(l.x) && !Number(l.y) && !Number(a.z)) return true;
+  }
+  const ua = navigator.userActivation;
+  if (ua && ua.isActive && Date.now() - PS.lastWarn > 4000) { PS.lastWarn = Date.now(); log('절전 중이라 움직이는 명령을 보내지 않았습니다. 위쪽 "절전 끄기"를 누른 뒤 하세요.', 'warn'); }
+  return false;
+}
+function psOnBatt(m){
+  const mv = Number(m.data); if (mv > 0) { panelIn.mv = mv; PS.mv = mv; if (PS.on && !PS.mv0) { PS.mv0 = mv; psSave(); } }
+  $('batt').textContent = Number.isFinite(mv) && mv > 0 ? (mv / 1000).toFixed(2) + ' V' : '-';
+  psRender();
+}
+function psAskRobot(on){
+  if (!ros.open || ctl.role !== 'owner') return;
+  PS.askedWs = on ? ros.ws : null; PS.robot = on ? '요청 중' : '';
+  robotCmd('power_save', { on, stop: ['camera', 'depth_camera', 'lidar', 'slam', 'vision'], keep: ['ros_robot_controller', 'rosbridge', 'panel'] }, 8000)
+    .then(m => { PS.robot = on ? '로봇도 절전' : ''; log('로봇 절전 ' + (on ? '켬' : '끔') + ': ' + m); },
+          e => { PS.robot = on ? '로봇 쪽은 아직' : ''; log('로봇 쪽 절전 명령은 응답이 없거나 아직 없습니다 (로봇에서 재확인 필요). 패널 쪽 절전만 켜져 있습니다. ' + e.message, 'warn'); })
+    .finally(psRender);
+}
+function psSet(on, o = {}){
+  if (on === PS.on) return;
+  if (on) {
+    if (!o.inherit && ctl.role !== 'owner') { log('절전은 조작 중인 패널에서만 켤 수 있습니다.', 'warn'); return; }
+    try { aiRun.token++; } catch {}
+    try { stopAuto('절전'); } catch {}
+    forceStop();
+    if (ros.open && ctl.role === 'owner') {
+      exploreStopSent = 0; exploreStop('절전');
+      robotCmd('pick_stop', {}, 15000).catch(() => {});
+    }
+    PS.on = true; PS.since = Date.now(); PS.mv0 = PS.mv || panelIn.mv || 0; psSave();
+    log('절전 모드를 켰습니다. 움직이는 명령은 보내지 않고, 카메라·라이다·맵 화면을 끕니다.' + (o.inherit ? ' (절전 중이던 로봇을 이어받음)' : ''));
+    psAskRobot(true);
+    if (PS.relax) setTimeout(() => { try { motorRelax(); } catch (e) { console.error(e); } }, 800);
+  } else {
+    if (!o.quiet && !confirm('절전을 끌까요?\n\n로봇 쪽 카메라·라이다가 다시 켜지는 데 시간이 걸릴 수 있습니다.\n팔 힘을 뺐다면 팔 위치 맞추기를 다시 한 뒤 움직이세요.')) return;
+    PS.on = false; PS.since = 0; PS.mv0 = 0; psSave();
+    psAskRobot(false);
+    log('절전 모드를 껐습니다.');
+  }
+  try { ctlBeacon(); } catch {}
+  applySubs(); psRender();
+}
+function psRender(){
+  const btn = $('psBtn'), pill = $('psPill'), bar = $('psBar'); if (!btn) return;
+  btn.classList.toggle('on', PS.on); btn.textContent = PS.on ? '절전 끄기' : '절전';
+  const show = PS.on || (ctl.role !== 'owner' && PS.remote);
+  pill.hidden = !show; bar.hidden = !show;
+  if (!show) return;
+  if (!PS.on) { pill.textContent = '절전 중 (조작 패널)'; bar.replaceChildren(); const b = document.createElement('b'); b.textContent = '절전 중'; const t = document.createElement('span'); t.textContent = '조작 중인 패널이 절전을 켰습니다. 권한을 넘겨받으면 절전이 이어집니다.'; bar.append(b, t); return; }
+  const min = PS.since ? Math.round((Date.now() - PS.since) / 60000) : 0;
+  const v = PS.mv ? (PS.mv / 1000).toFixed(2) + ' V' : '';
+  const dv = PS.mv && PS.mv0 ? (PS.mv - PS.mv0) / 1000 : null;
+  pill.textContent = '절전 중' + (v ? ' · ' + v : '') + (dv !== null ? ` (${dv >= 0 ? '+' : ''}${dv.toFixed(2)} V, ${min}분)` : '');
+  bar.replaceChildren();
+  const b = document.createElement('b'); b.textContent = '절전 중';
+  const t = document.createElement('span');
+  t.textContent = '바퀴·팔·탐색·집기 명령을 막았고, 카메라·라이다·맵 화면을 껐습니다. 비상 정지와 관제 신호는 그대로입니다.' + (PS.robot ? ' 로봇: ' + PS.robot + '.' : '');
+  const off = document.createElement('button'); off.type = 'button'; off.className = 'small primary'; off.textContent = '절전 끄기'; off.onclick = () => psSet(false);
+  bar.append(b, t, off);
+}
+$('psBtn').onclick = () => {
+  if (PS.on) return psSet(false);
+  if (ctl.role !== 'owner') { log('절전은 조작 중인 패널에서만 켤 수 있습니다.', 'warn'); return; }
+  const relax = confirm('절전 모드를 켤까요?\n\n· 바퀴를 세우고 자동 탐색·집기를 멈춥니다\n· 절전 중에는 움직이는 명령을 보내지 않습니다 (비상 정지는 됨)\n· 카메라·라이다·맵 화면을 끄고, 로봇에도 센서를 꺼 달라고 요청합니다\n\n팔 힘도 뺄까요? 팔이 아래로 내려앉으니 팔을 쉬는 자세로 둔 뒤에만 "확인"을 누르세요. "취소"를 누르면 팔 힘은 그대로 두고 절전만 켭니다.');
+  PS.relax = relax; psSet(true); PS.relax = false;
+};
+setInterval(() => {   // 다시 연결되면 로봇 쪽 절전을 한 번 더 부탁
+  if (PS.on && ros.open && ctl.role === 'owner' && PS.askedWs !== ros.ws) psAskRobot(true);
+  if (PS.on) psRender();
+}, 3000);
+psRender();
 $('refreshBtn').onclick = async () => {
   if (!ros.open) { log('연결이 끊겨 있어 다시 연결합니다'); $('connectBtn').click(); return; }
   log('새로고침: 상태를 다시 받아옵니다');
