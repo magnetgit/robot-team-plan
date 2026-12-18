@@ -176,6 +176,8 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 .gantt .seg{position:absolute;top:3px;bottom:3px;border-radius:5px;background:var(--steel);opacity:.85}
 .gantt .seg.fixed{background:var(--signal);opacity:1}
 .gantt .seg.past{opacity:.35}
+.gantt .off{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(120,120,120,.28) 0 2px,transparent 2px 5px);border-radius:2px;pointer-events:auto}
+.gantt .off.hol{background:repeating-linear-gradient(135deg,rgba(200,70,50,.55) 0 2px,transparent 2px 4px)}
 .gantt .today{position:absolute;top:0;bottom:-4px;width:2px;background:var(--signal);z-index:2}
 .gantt .today span{position:absolute;top:-22px;left:-26px;font-size:11.5px;font-weight:700;color:var(--signal);white-space:nowrap}
 .gantt .label{position:absolute;left:0;right:0;top:0;height:20px;font-family:var(--mono);font-size:11px;color:var(--muted)}
@@ -956,15 +958,20 @@ const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">"
 const day = s => new Date(s + "T00:00:00+09:00");
 DATA.today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const today = day(DATA.today);
+/* 작업일: 주말과 plan.json 의 holidays 를 뺀 날. data.json 을 받으면 holidays 를 그 값으로 바꾼다 */
+let HOL = new Set(["2026-12-25", "2027-01-01"]);
+function isWork(d){ const w = new Date(d + "T00:00:00Z").getUTCDay(); return w > 0 && w < 6 && !HOL.has(d); }
+function workDays(a, b){ let n = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (isWork(d)) n++; return n; }
+const PROJECT_END = "2027-01-25";
 
 $("#updated").textContent = DATA.updated;
 const cur = DATA.phases.find(p => today >= day(p.start) && today <= day(p.end)) || DATA.phases.find(p => day(p.start) > today);
 $("#stageNow").textContent = cur ? cur.name : "-";
 if (cur){
-  const total = (day(cur.end) - day(cur.start)) / 864e5 + 1, done = Math.min(total, (today - day(cur.start)) / 864e5 + 1);
+  const total = workDays(cur.start, cur.end), done = DATA.today < cur.start ? 0 : workDays(cur.start, DATA.today < cur.end ? DATA.today : cur.end);
   $("#nowTitle").textContent = `${cur.name} (${cur.start.slice(5).replace("-","/")}~${cur.end.slice(5).replace("-","/")})`;
   $("#nowBar").style.width = Math.round(done / total * 100) + "%";
-  $("#nowSub").textContent = `${Math.round(done)}일째 / ${Math.round(total)}일 · 목표: ${cur.mile}`;
+  $("#nowSub").textContent = `${isWork(DATA.today) ? `작업일 ${done}일째` : `오늘은 쉬는 날 (지난 작업일 ${done}일)`} / ${total}일 · 결과 발표까지 남은 작업일 ${workDays(DATA.today, PROJECT_END)}일 (오늘 포함, 주말·공휴일 뺌) · 목표: ${cur.mile}`;
 }
 $("#nowList").innerHTML = DATA.now.map(t => `<li>${esc(t)}</li>`).join("");
 DATA.stats.forEach(s => { if (s.id === "reStat") s.n = String(DATA.open.length); });
@@ -999,15 +1006,19 @@ $("#eRows").innerHTML = DATA.events.map(e => `<tr><td><b>${e[0]}</b></td><td>${e
   const pct = d => ((day(d) - s) / span * 100).toFixed(2) + "%";
   const ticks = ["2026-12-08","2026-12-16","2026-12-28","2027-01-11","2027-01-22"];
   const tp = ((today - s) / span * 100).toFixed(2) + "%";
+  const dw = (1 / (span / 864e5 + 1) * 100).toFixed(2) + "%";
+  let offs = "";
+  for (let d = "2026-12-08"; d <= "2027-01-27"; d = addDays(d, 1)) if (!isWork(d)) offs += `<div class="off${HOL.has(d) ? " hol" : ""}" style="left:${pct(d)};width:${dw}" title="${fmtMD(d)} ${HOL.has(d) ? "공휴일" : "주말"}"></div>`;
   $("#gantt").innerHTML = `<div class="row"><div></div><div class="track" style="background:none;height:0"><div class="label">${ticks.map(t=>`<span style="left:${pct(t)}">${t.slice(5).replace("-","/")}</span>`).join("")}</div></div></div>` +
     DATA.phases.map(p => {
       const w = ((day(p.end) - day(p.start)) / 864e5 + 1) / (span / 864e5) * 100;
       const past = day(p.end) < today;
-      return `<div class="row"><div><b>${esc(p.name)}</b></div><div class="track" title="${esc(p.mile)}">
+      return `<div class="row"><div><b>${esc(p.name)}</b><br><span class="small muted">작업일 ${workDays(p.start, p.end)}일</span></div><div class="track" title="${esc(p.mile)}">${offs}
         <div class="seg${p.fixed?" fixed":""}${past?" past":""}" style="left:${pct(p.start)};width:${Math.max(w,1.2).toFixed(2)}%"></div>
         ${today>=s&&today<=e?`<div class="today" style="left:${tp}"></div>`:""}</div></div>`;
     }).join("") +
-    `<p class="small muted" style="margin:12px 0 0">목표: ${DATA.phases.map(p=>`<b>${esc(p.name)}</b> ${esc(p.mile)}`).join(" · ")}. 12/25, 1/1은 공휴일.</p>`;
+    `<p class="small muted" style="margin:12px 0 0">목표: ${DATA.phases.map(p=>`<b>${esc(p.name)}</b> ${esc(p.mile)}`).join(" · ")}.</p>
+    <p class="small muted" style="margin:6px 0 0">빗금은 일할 수 없는 날입니다: 주말, 공휴일(${[...HOL].sort().map(fmtMD).join(", ")}, 진한 빗금). 단계 옆 날 수는 작업일만 센 것입니다. 오늘부터 결과 발표(1/25)까지 남은 작업일은 <b>${workDays(DATA.today, PROJECT_END)}일</b>(오늘 포함)입니다.</p>`;
 })();
 $("#todo").innerHTML = DATA.todo.map(t => `<div class="it"><span class="pill ${t.s}">${esc(t.st)}</span><div><p><b>${esc(t.t)}</b></p><p class="muted">${esc(t.m)}</p></div></div>`).join("");
 $("#decisions").innerHTML = DATA.log.filter(d => d.decide).flatMap(d => d.decide.split(" · ").map(x => `<tr><td class="mono">${d.date.slice(5).replace("-","/")}</td><td>${esc(x)}</td><td class="muted">${d.date.slice(5)} 기록</td></tr>`)).join("");
@@ -1099,6 +1110,13 @@ function score(ts, A){
   ts.forEach(t => { const k = +t.weight || 1, s = taskState(t, A); w += k; if (s === "ok") ok += k; if (s === "ok" || s === "done") self += k; });
   return {w, ok: w ? Math.round(ok / w * 100) : 0, self: w ? Math.round(self / w * 100) : 0, n: ts.length};
 }
+function perRange(A){
+  if (per === "day") return [baseDay, baseDay];
+  if (per === "week") return weekRange(baseDay);
+  if (per === "month"){ const m = baseDay.slice(0, 7); return [m + "-01", addDays(addDays(m + "-28", 4).slice(0, 7) + "-01", -1)]; }
+  if (per === "phase"){ const p = (A.phases || []).find(x => x.id === phaseId); if (p) return [p.start, p.end]; }
+  return [(A.project && A.project.start) || "2026-12-08", (A.project && A.project.end) || PROJECT_END];
+}
 function perLabel(){
   if (per === "day") return `${fmtMD(baseDay)} 하루`;
   if (per === "week"){ const [a, b] = weekRange(baseDay); return `${fmtMD(a)}~${fmtMD(b)} 주`; }
@@ -1136,7 +1154,10 @@ function drawProgress(){
   const sc = score(ts, A);
   const late = ts.filter(t => t.due && t.due < DATA.today && taskState(t, A) !== "ok").length;
   const wait = ts.filter(t => taskState(t, A) === "done").length;
-  $("#pTitle").textContent = `팀 전체 · ${perLabel()}`;
+  const [ra, rb] = perRange(A), from = DATA.today > ra ? DATA.today : ra;
+  const left = from > rb ? 0 : workDays(from, rb), inAll = workDays(ra, rb);
+  const offNote = per === "day" && !isWork(baseDay) ? " · 쉬는 날(주말·공휴일)" : ` · 작업일 ${inAll}일 중 남은 ${left}일`;
+  $("#pTitle").textContent = `팀 전체 · ${perLabel()}${offNote}`;
   $("#pBig").innerHTML = sc.n ? `<div><b>${sc.ok}%</b><span>확인됨</span></div><div class="s2"><b>${sc.self}%</b><span>본인 체크까지</span></div>
     <div class="s2"><b>${sc.n}</b><span>할 일</span></div><div class="s2"><b>${wait}</b><span>확인 대기</span></div><div class="s2"><b style="${late ? "color:var(--bad)" : ""}">${late}</b><span>기한 지남</span></div>`
     : `<div class="empty" style="width:100%">이 기간에 기한이 있는 할 일이 아직 없습니다. 다음 단계 할 일은 팀장·부팀장이 <code>data/plan.json</code>의 <code>tasks</code>에 넣으면 여기에 나옵니다.</div>`;
@@ -1185,6 +1206,7 @@ function applyAuto(A, from){
   if (!A || !Array.isArray(A.tasks)) return;
   const qBefore = AUTO ? allQuiz().length : -1;
   AUTO = A;
+  if (A.project && Array.isArray(A.project.holidays)) HOL = new Set(A.project.holidays);
   $("#autoAt").textContent = A.generated + (from === "snapshot" ? " (저장본)" : "");
   $("#autoSrc").textContent = `자동 갱신 ${A.generated}, 팀 저장소 main ${A.source && A.source.main}, 가지 ${A.source && A.source.branches}개 기준.`;
   const pr = DATA.stats.find(s => s.id === "prStat"), cm = DATA.stats.find(s => s.id === "commitStat");
