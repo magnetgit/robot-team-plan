@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-18 17:00",
+ "generated": "2026-12-18 17:30",
  "source": {
   "main": "c1635d9",
-  "branches": 50,
+  "branches": 51,
   "plan": "main"
  },
  "project": {
@@ -1004,6 +1004,13 @@
  },
  "commits": [
   {
+   "t": "2026-12-18 17:02",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "진행도 갱신(12/18 오후): 1호기 사진 모으기·점검을 doing으로, 실제 한 일 D1814~D1817을 더함(안전 장치 카드 #56 merged, 관제 연결 doing, 1호기 기록·stop_guard done, 2호기 남은 일 todo)",
+   "h": "b2b5086"
+  },
+  {
    "t": "2026-12-18 16:55",
    "b": "main",
    "w": "main",
@@ -1835,13 +1842,6 @@
    "w": "에이전트 가지",
    "s": "요구사항 초안(claude/requirements-draft)을 main에 합침: 구현 시작 전에 번호 붙은 기준을 팀이 보도록",
    "h": "e3b9bca"
-  },
-  {
-   "t": "2026-12-15 20:18",
-   "b": "claude/…",
-   "w": "에이전트 가지",
-   "s": "1·2호기 함께 쓰기 전 점검표(claude/two-robot-check)를 main에 합침: 12/16 구현 첫날 로봇 점검에 쓰기 위해",
-   "h": "e287059"
   }
  ],
  "pushDays": [
@@ -1944,7 +1944,7 @@
   },
   {
    "d": "2026-12-18",
-   "n": 59,
+   "n": 60,
    "by": {
     "main": 25,
     "claude/agent-mockup-public": 1,
@@ -1956,6 +1956,7 @@
     "claude/panel-auto-update-1797579124": 1,
     "claude/panel-guard-status": 3,
     "claude/pr-check-warn": 2,
+    "claude/progress-1218": 1,
     "claude/project-thread-3xq9r0": 2,
     "claude/project-thread-66xjno": 1,
     "claude/project-thread-9eenle": 3,
@@ -2244,6 +2245,13 @@
     "s": "팀 페이지 일정·진행도를 작업일(주말·공휴일 뺀 날) 기준으로: 단계 몇 일째와 남은 날이 달력 날로 세져 실제 일할 수 있는 날과 달라서"
    }
   ],
-  "open": []
+  "open": [
+   {
+    "n": 59,
+    "s": "진행도 갱신(12/18 오후): 오늘 한 일 D1814~D1817, 1호기 사진·점검 doing",
+    "b": "claude/…",
+    "t": "2026-12-18 17:02"
+   }
+  ]
  }
 }
