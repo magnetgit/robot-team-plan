@@ -288,6 +288,12 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
     </div>
   </div>
 
+  <div class="card" id="mornCard" hidden>
+    <h3><span class="pill sig">아침 요약</span> <span id="mornTitle"></span></h3>
+    <p class="muted small" id="mornSub" style="margin:0 0 8px"></p>
+    <ul class="pts small" id="mornList"></ul>
+  </div>
+
   <div class="card recard">
     <h3>재확인 필요: 12/15에 출처를 다시 찾아봤지만 아직 확인되지 않은 것</h3>
     <p class="small muted" style="margin:0 0 8px">노션 일일 기록, 팀 저장소 모든 가지, 이전 진행판, 슬랙 공개 채널, GitHub PR 상태를 다시 봤습니다. 아래는 그래도 답이 없어서 로봇이나 사람에게 직접 확인해야 하는 것입니다. 전체 목록은 <a href="#recheck">일정·결정 탭</a>에 있습니다.</p>
@@ -1203,6 +1209,28 @@ $("#pushFilters").addEventListener("click", e => { const b = e.target.closest("b
 applyAuto(AUTO_SNAPSHOT, "snapshot");
 loadAuto();
 setInterval(loadAuto, 5 * 60 * 1000);
+/* 아침 요약: 평일 07:50쯤 GitHub 예약 작업(morning-summary.yml)이 team/morning.json 을 올린다. 없으면 카드를 숨긴다. */
+const MORNING_URLS = ["morning.json", "https://magnetgit.github.io/robot-team-plan/team/morning.json"];
+async function loadMorning(){
+  for (const u of MORNING_URLS){
+    if (u === "morning.json" && location.protocol === "file:") continue;
+    try {
+      const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"});
+      if (!r.ok) continue;
+      const m = await r.json();
+      if (!m || !Array.isArray(m.lines)) continue;
+      $("#mornTitle").textContent = `${m.label || m.date} 아침`;
+      $("#mornSub").textContent = `${m.sinceLabel || m.since}부터 오늘 아침까지 팀 저장소 기록으로 자동으로 만든 요약입니다 (만든 때 ${m.generated}). 사람 이름 없이 자리로만 씁니다.`;
+      const due = (m.dueToday || []).slice(0, 6).map(t => `<li><b>${esc(t.who)}</b> ${esc(t.id)} ${esc(t.title)}</li>`).join("");
+      const blk = (m.blocked || []).slice(0, 4).map(b => `<li><b>막힘 · ${esc(b.who)}</b> ${esc(b.task)}: ${esc(b.why)}</li>`).join("");
+      $("#mornList").innerHTML = m.lines.map(x => `<li>${esc(x)}</li>`).join("") + due + blk;
+      $("#mornCard").hidden = false;
+      return;
+    } catch (e) {}
+  }
+}
+loadMorning();
+setInterval(loadMorning, 30 * 60 * 1000);
 
 /* 탭 (주소 끝 #home #progress #log #learn #plan #quiz, 학습 노트 안 #l1~#l11) */
 const TABS = ["home","progress","log","learn","plan","quiz"];
