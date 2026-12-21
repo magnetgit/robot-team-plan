@@ -92,7 +92,7 @@ footer{padding:26px 0 56px;font-size:14px;color:var(--mut)}
 <body>
 <header class="w">
 <h1>이전 방식에서 바뀌는 것 17가지</h1>
-<p class="lead">TRIPA와 수업에서 하던 방식에 견줘, 이번 프로젝트에서 무엇이 바뀌는지 그림으로 정리했다. 자세한 근거는 맨 아래 항목에서 펼쳐 볼 수 있다.</p>
+<p class="lead">TRIPA와 수업에서 하던 방식에 견줘, 이번 프로젝트에서 무엇이 바뀌는지 그림으로 정리했다. 자세한 근거는 맨 아래 항목에서 펼쳐 볼 수 있다. 12/14에 만들었고, 정해진 것은 12/21 기준으로 고쳤다.</p>
 </header>
 <div class="band"><div class="w">
 <div><b id="nOk">0</b><span>정해짐</span></div>
@@ -260,15 +260,15 @@ footer{padding:26px 0 56px;font-size:14px;color:var(--mut)}
 <text x="535" y="130" font-size="12" text-anchor="middle" fill="#00a862" font-weight="700">로봇이 먼저 연결</text>
 <path d="M650 60H690V150" fill="none" stroke="#d9434c" stroke-width="1.6" stroke-dasharray="4 4"/><text x="690" y="104" font-size="18" text-anchor="middle" fill="#d9434c" font-weight="700">✕</text>
 <text x="640" y="34" font-size="11.5" text-anchor="end" fill="#d9434c">밖→교실 길은 안 엶</text>
-</svg></div><figcaption>교실 공유기 설정을 바꾸지 않고, 로봇을 인터넷에 열지 않는다. <span class="pill p-dr">제안</span></figcaption></figure>
+</svg></div><figcaption>교실 공유기 설정을 바꾸지 않고, 로봇을 인터넷에 열지 않는다. <span class="pill p-ok">정해짐 12/17</span></figcaption></figure>
 
 <figure><div class="scroll">
 <svg viewBox="0 0 700 330" role="img" aria-label="관제와 로봇이 주고받는 메시지. 회색은 약속 v0에 이미 있는 것: 작업 지시, 단계 결과, 작업 끝, 상태, 멈춤. 초록은 v1에서 더하자는 것: 인사, 살아 있음 신호, 통로 요청과 허락, 판정 결과.">
 <defs><marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker><marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#00a862"/></marker></defs>
 <g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="20" y="10" width="110" height="34" rx="8"/><rect x="570" y="10" width="110" height="34" rx="8"/><path d="M75 44V320M625 44V320" stroke-dasharray="3 4" opacity=".5"/></g>
-<text x="75" y="32" font-size="13.5" text-anchor="middle" font-weight="700">관제</text><text x="625" y="32" font-size="13.5" text-anchor="middle" font-weight="700">로봇</text>
+<text x="75" y="32" font-size="13.5" text-anchor="middle" font-weight="700">로봇</text><text x="625" y="32" font-size="13.5" text-anchor="middle" font-weight="700">관제</text>
 <g id="msgs"></g>
-</svg></div><figcaption>회색은 이미 있는 약속(v0), <b style="color:var(--gi)">초록</b>은 더하자는 것(v1 제안). 작업 지시는 수업의 동작 목록 <code>move · pick · place</code>에 작업 번호·로봇 번호만 붙인다.</figcaption></figure>
+</svg></div><figcaption>회색은 처음 약속(v0)부터 있던 것, <b style="color:var(--gi)">초록</b>은 v1(12/17)에서 더한 것이다. 이름은 v1을 따른다. 작업 지시는 수업의 동작 목록 <code>move · pick · place</code>에 작업 번호·로봇 번호만 붙인다.</figcaption></figure>
 </div>
 
 <figure><div class="scroll">
@@ -276,13 +276,13 @@ footer{padding:26px 0 56px;font-size:14px;color:var(--mut)}
 <g stroke="currentColor" stroke-width="1.4" fill="none"><path d="M40 100H836"/></g>
 <rect x="300" y="70" width="250" height="60" fill="#d9434c" opacity=".12"/>
 <g fill="#00a862"><circle cx="100" cy="100" r="7"/><circle cx="200" cy="100" r="7"/><circle cx="300" cy="100" r="7"/><circle cx="700" cy="100" r="7"/><circle cx="800" cy="100" r="7"/></g>
-<text x="200" y="84" font-size="12.5" text-anchor="middle">1초마다 신호</text>
+<text x="200" y="84" font-size="12.5" text-anchor="middle">0.5초마다 신호</text>
 <text x="425" y="62" font-size="12.5" text-anchor="middle" fill="#d9434c">신호 없음</text>
 <path d="M550 60V140" stroke="#d9434c" stroke-width="3"/><text x="550" y="158" font-size="13.5" text-anchor="middle" fill="#d9434c" font-weight="700">이동·팔 모두 정지</text>
 <text x="700" y="84" font-size="12.5" text-anchor="middle">다시 연결</text><text x="700" y="128" font-size="12" text-anchor="middle" opacity=".75">그대로 멈춤</text>
 <rect x="840" y="80" width="120" height="40" rx="8" fill="none" stroke="#00a862" stroke-width="2"/><text x="900" y="105" font-size="13" text-anchor="middle" font-weight="700">resume → 출발</text>
-<path d="M300 140H550" stroke="currentColor" stroke-width="1"/><text x="425" y="158" font-size="12" text-anchor="middle" opacity=".8">2.5초? 1초? (미정)</text>
-</svg></div><figcaption>이전 패널은 2.5초 끊기면 탐색만 멈췄다. 이번에는 이동과 팔을 모두 멈춘다. 시간은 시험하고 정한다. <span class="pill p-x">정해야 함</span></figcaption></figure>
+<path d="M300 140H550" stroke="currentColor" stroke-width="1"/><text x="425" y="158" font-size="12" text-anchor="middle" opacity=".8">1초 (12/17 정함)</text>
+</svg></div><figcaption>이전 패널은 2.5초 끊기면 탐색만 멈췄다. 이번에는 이동과 팔을 모두 멈춘다. 시간은 1초로 정했고, 교실 와이파이에서 너무 짧지 않은지 재 본다. <span class="pill p-ok">정해짐 12/17</span></figcaption></figure>
 </section>
 
 <section id="robot">
@@ -370,7 +370,7 @@ footer{padding:26px 0 56px;font-size:14px;color:var(--mut)}
 <text x="556" y="96" font-size="12.5">공용 통로 한 대씩(구역 잠금) · 한 번에 한 사람 조작</text>
 <text x="556" y="116" font-size="12.5">멈춤·취소 버튼 · 판정 요청</text>
 <text x="556" y="168" font-size="13.5" font-weight="700">로봇 안 (연결 프로그램 + ROS 2)</text>
-<text x="556" y="192" font-size="12.5">관제 신호가 끊기면 이동과 팔 모두 정지 (숫자 미정)</text>
+<text x="556" y="192" font-size="12.5">관제 신호가 1초 끊기면 이동과 팔 모두 정지</text>
 <text x="556" y="214" font-size="12.5">앞 장애물 정지 항상 켬 · 배터리 · 손목 차단 · 속도 한도</text>
 <text x="556" y="236" font-size="12.5">다시 연결돼도 resume을 받아야 움직임</text>
 </svg>
@@ -394,11 +394,11 @@ footer{padding:26px 0 56px;font-size:14px;color:var(--mut)}
 <rect x="470" y="128" width="510" height="30" rx="6" fill="#00a862" opacity=".14"/>
 <text x="380" y="140" font-size="12" font-weight="700" fill="#00a862">경계:</text><text x="380" y="156" font-size="12" font-weight="700" fill="#00a862">약속 문서</text>
 <text x="380" y="282" font-size="12.5">초록 화살표: 짝 리뷰 → 12/28에 짝과 자리 맞바꿈</text>
-</svg></div><figcaption>한 폴더에 주인 한 명이라 충돌이 적고, 맞바꾸면서 두 분야를 다 해 본다. <span class="pill p-dr">초안</span></figcaption></figure>
+</svg></div><figcaption>한 폴더에 주인 한 명이라 충돌이 적고, 맞바꾸면서 두 분야를 다 해 본다. 이 그림은 처음 예시(여덟 자리)이고, 12/15에 다섯 자리로 정했다. <span class="pill p-dr">지난 예시</span></figcaption></figure>
 </section>
 
 <section id="todo">
-<h2>발표 전에 정할 것</h2>
+<h2>아직 정하거나 확인할 것 (12/21)</h2>
 <div class="todo" id="todos"></div>
 <details><summary><b>문서끼리 다른 곳</b> <span class="mut">(정리 중)</span></summary><div class="dbody"><div class="scroll"><table class="stack"><thead><tr><th>무엇</th><th>한쪽</th><th>다른 쪽</th><th>맞추는 방법</th></tr></thead><tbody id="gaps"></tbody></table></div></div></details>
 </section>
@@ -409,7 +409,7 @@ footer{padding:26px 0 56px;font-size:14px;color:var(--mut)}
 <div id="grid"></div>
 <details><summary><b>근거와 확인하지 못한 것</b></summary><div class="dbody">
 <ul>
-<li>이번 방식: 팀 저장소 문서(12/14, PR 9까지).</li>
+<li>이번 방식: 팀 저장소 문서(12/14, PR 9까지). 정해진 것은 12/21에 다시 맞췄다.</li>
 <li>TRIPA: 팀 저장소(tripa-repo)와 개선판 저장소를 읽어서 확인. 배포는 EC2 한 대에 서버와 MariaDB가 함께 있었다(설정 파일과 백업 문서). 실제 서버의 설정 값은 보지 못했다.</li>
 <li>수업: 슬랙 수업 내용 백업 노트(08/03~12/11). 끊김 정지, AWS 실습, Gazebo, 로봇을 밖의 서버와 잇는 방법은 기록에서 찾지 못했다(안 다뤘다고 확인한 것은 아님).</li>
 <li>아직 모르는 것: 교실에서 시드니까지 지연, Lightsail 2GB로 충분한지, 2호기 상태, 두 로봇이 같은 지도를 쓸 수 있는지.</li>
@@ -419,47 +419,42 @@ footer{padding:26px 0 56px;font-size:14px;color:var(--mut)}
 <footer>팀 공유용. 이름, 주소, 키는 넣지 않았다. 12/14 기준.</footer>
 </div>
 <script>
-const K=["여행 웹·운반 예제 → 재활용센터", "로봇 1대 → 2대, 관제가 배정", "Django → FastAPI", "Django 템플릿 → React", "MariaDB → PostgreSQL", "화면→로봇 → 로봇→관제", "형식 없음 → 수업 형식 + 번호", "탐색만 멈춤 → 이동·팔 모두", "패널에 → 로봇 안 + 관제", "자체 코드 → 수업 예제", "YOLO 중심 → 색 → YOLO → VLLM", "애매하면 AI 먼저, 그다음 사람", "EC2 한 대 → Lightsail + Docker", "3D 시뮬레이터 → 2D 가짜 로봇", "손목 4번만 → 쓸 범위 미정", "기능 통째로 → 폴더 주인 + 짝", "표식·NCNN·자동 시험 등 조사"];
+const K=["여행 웹·운반 예제 → 재활용센터", "로봇 1대 → 2대, 관제가 배정", "Django → FastAPI", "Django 템플릿 → React", "MariaDB → PostgreSQL", "화면→로봇 → 로봇→관제", "형식 없음 → 수업 형식 + 번호", "탐색만 멈춤 → 이동·팔 모두", "패널에 → 로봇 안 + 관제", "자체 코드 → 수업 예제", "YOLO 중심 → 색 → YOLO → VLLM", "애매하면 AI 먼저, 그다음 사람", "EC2 한 대 → Lightsail + Docker", "3D 시뮬레이터 → 2D 가짜 로봇", "손목 고장 → 손목까지 사용", "기능 통째로 → 폴더 주인 + 짝", "AprilTag 사용, 나머지는 조사"];
 const items=[
 {a:'주제',b:'TRIPA: 여행 일정을 짜 주는 웹(로봇 없음). 혼자 작업: 1호기로 집기·놓기',c:'말로 지시하면 로봇이 색 큐브를 상자로 옮기는 운반 예제(12/03)',n:'재활용센터: 플랜 A(물류) + B(불량 선별) + C(순찰)',s:'ok',st:'12/14 팀장 결정',why:'불량을 가려내고 통로의 떨어진 것을 치우는 일이 재활용센터의 일과 자연스럽게 맞는다',good:'집기·옮기기와 관제 구조는 플랜 A 그대로라 새로 배울 것이 적다',bad:'불량 판정(X 스티커), 순찰 보고, 피규어 치우기는 새로 만들어야 한다. 피규어가 집히는지 확인 못 함'},
 {a:'로봇 역할',b:'TRIPA: 해당 없음. 혼자 작업: 로봇 한 대가 모든 일',c:'로봇 한 대로 예제 실습. 두 대를 함께 쓰는 수업 기록은 찾지 못했다',n:'두 대 모두 순찰과 선별을 하고, 관제가 작업마다 배정',s:'ok',st:'12/11 팀장 의견, 시나리오 초안에 반영',why:'역할을 고정하면 한 대가 멈출 때 시연이 끊긴다. 충돌 피하기를 보여 주려면 두 대가 함께 돌아야 한다',good:'한 대가 멈추면 다른 대가 이어받는다. 발표에서 "역할에 묶이지 않는다"가 차별점이 된다',bad:'1호기 팔을 어디까지 쓸지가 안전 규칙과 맞물린다(어긋난 점 4). 2호기 상태 미확인'},
 {a:'관제 서버',b:'Django가 화면·DB를 다 하고, AI만 FastAPI로 따로(11/12)',c:'Django(08/27~09/03, 09/21~22)와 FastAPI(10/08 구조, 10/20 SQLAlchemy 실습)를 둘 다 배움. 12/08 강사 안내: 관제는 React+FastAPI+AX 또는 Django+AX',n:'FastAPI 하나가 관제 서버. WebSocket으로 화면·로봇과 계속 주고받음',s:'dr',st:'부팀장 결정, 팀 확인 전',why:'1초마다 바뀌는 로봇 상태를 주고받는 일에 WebSocket이 기본으로 들어 있다',good:'팀장이 TRIPA에서 FastAPI를 이미 써 봤다. 부팀장 패널도 FastAPI라 로봇 쪽 서버 뼈대로 참고할 수 있다. /docs 자동 문서는 발표에 좋다',bad:'Django의 관리자 화면, 로그인, ORM을 직접 골라 붙여야 한다. 여러 프로세스로 켜면 연결 목록이 나뉘어 처음에는 하나로만 켠다'},
-{a:'관제 화면',b:'Django 템플릿 중심, 일부 화면은 React 빌드(11/20 기록)',c:'React 컴포넌트·props(10/19), 우분투에서 React(10/20). 12/08 안내에 React+FastAPI가 선택지로 나옴',n:'React(+Vite). JavaScript냐 TypeScript냐는 투표',s:'dr',st:'부팀장 결정, 언어는 투표',why:'지도와 로봇 상태가 1초마다 바뀌어 화면 일부만 다시 그리는 쪽이 낫다',good:'포트폴리오에 쓰기 좋고 에이전트가 잘 만든다',bad:'팀원 React 경험이 확인되지 않았다. 지금은 HTML 목업만 있어 화면 조각으로 옮기는 일이 생긴다'},
-{a:'DB',b:'MariaDB',c:'MariaDB로 SQL과 모델링(08/03~08/18, ERD·DDL·DML·DQL은 08/12). PostgreSQL+pgvector는 10/08 AI 구조 그림에 이름만 나옴',n:'PostgreSQL. 표 13개 초안이 이미 PostgreSQL로 있음',s:'ok',st:'12/14 팀장 결정',why:'"로봇 한 대에 진행 중 작업 하나"를 DB가 직접 막을 수 있고, 시간대 있는 시각을 쓴다. AWS 계획 문서도 PostgreSQL',good:'잘못된 자료를 DB가 한 가지 더 막는다. 나중에 pgvector를 붙일 수 있다',bad:'수업과 문법이 조금 다르다. 기술 칸의 PostgreSQL 설명 참고'},
-{a:'로봇과 관제 연결',b:'TRIPA: 해당 없음. 혼자 작업: 패널 화면이 로봇의 rosbridge에 바로 붙음(교실 안)',c:'로봇 안 터미널에서 예제를 launch로 띄우고 ros2 명령으로 확인(12/03). 로봇을 밖의 서버와 잇는 수업 기록은 찾지 못했다',n:'로봇 안 작은 연결 프로그램이 관제 서버에 먼저 WebSocket으로 연결',s:'dr',st:'구조 초안 "정해야 할 것", 부팀장 결정',why:'서버가 AWS에 있으면 밖에서 교실 안 로봇으로 들어갈 길을 열어야 한다. 로봇이 밖으로 나가는 쪽은 공유기 설정이 필요 없다',good:'rosbridge를 인터넷에 열지 않아 안전하다. 끊김 정지를 로봇 안에 둘 수 있다',bad:'로봇 두 대에 새 프로그램을 만들어 깔아야 한다. rosbridge는 교실 안 시험용으로 남는다'},
-{a:'주고받는 형식',b:'TRIPA: 해당 없음. 혼자 작업: 형식 없이 패널이 ROS 토픽에 바로 명령',c:'LLM이 {"action": [move, pick, place], "response"} 목록을 만들어 /agent_process/result로 넘김(12/03)',n:'v0: 수업의 동작 목록(action) + 작업 번호·로봇 번호. v1 제안: hello, ping, 통로 허락, 판정, 사진 칸',s:'ok',st:'v0는 지침. v1은 제안',why:'수업에서 모두 써 본 형식이라 설명이 덜 들고, 관제는 번호만 붙이면 된다',good:'로봇 쪽은 action과 response만 꺼내 수업 예제에 넘기면 된다. 가짜 로봇도 같은 형식으로 답한다',bad:'v1으로 올릴 칸(받음 확인, 명령 번호, 위치 점수)이 부팀장 조사와 다르다(어긋난 점 3). 실제로 주고받아 본 적 없음'},
-{a:'끊기면 멈춤',b:'TRIPA: 해당 없음. 혼자 작업: 패널 신호가 2.5초 끊기면 탐색만 멈춤',c:'수업 기록(노션 백업)에서 찾지 못했다',n:'관제 신호가 끊기면 이동과 팔 모두 멈춤. 다시 연결돼도 resume을 받아야 움직임',s:'x',st:'숫자 미정(2.5초 vs 1초)',why:'관제가 멀리(AWS) 있어 인터넷이 끊길 일이 더 많다',good:'서버가 죽어도 로봇이 스스로 선다',bad:'짧으면 교실 와이파이가 잠깐 끊겨도 자주 서고, 길면 위험하다. 시험하고 정해야 한다'},
+{a:'관제 화면',b:'Django 템플릿 중심, 일부 화면은 React 빌드(11/20 기록)',c:'React 컴포넌트·props(10/19), 우분투에서 React(10/20). 12/08 안내에 React+FastAPI가 선택지로 나옴',n:'React(+Vite, JavaScript)',s:'ok',st:'12/18 화면 틀이 main에 들어감',why:'지도와 로봇 상태가 1초마다 바뀌어 화면 일부만 다시 그리는 쪽이 낫다',good:'포트폴리오에 쓰기 좋고 에이전트가 잘 만든다',bad:'팀원 React 경험이 확인되지 않았다. 지금은 가짜 로봇 상태만 보여 준다'},
+{a:'DB',b:'MariaDB',c:'MariaDB로 SQL과 모델링(08/03~08/18, ERD·DDL·DML·DQL은 08/12). PostgreSQL+pgvector는 10/08 AI 구조 그림에 이름만 나옴',n:'PostgreSQL. v2(표 33개)를 AWS에 설치함(12/18)',s:'ok',st:'12/14 팀장 결정',why:'"로봇 한 대에 진행 중 작업 하나"를 DB가 직접 막을 수 있고, 시간대 있는 시각을 쓴다. AWS 계획 문서도 PostgreSQL',good:'잘못된 자료를 DB가 한 가지 더 막는다. 나중에 pgvector를 붙일 수 있다',bad:'수업과 문법이 조금 다르다. 기술 칸의 PostgreSQL 설명 참고'},
+{a:'로봇과 관제 연결',b:'TRIPA: 해당 없음. 혼자 작업: 패널 화면이 로봇의 rosbridge에 바로 붙음(교실 안)',c:'로봇 안 터미널에서 예제를 launch로 띄우고 ros2 명령으로 확인(12/03). 로봇을 밖의 서버와 잇는 수업 기록은 찾지 못했다',n:'로봇 안 작은 연결 프로그램이 관제 서버에 먼저 WebSocket으로 연결',s:'ok',st:'약속 v1(12/17). 실제 로봇 시험은 남음',why:'서버가 AWS에 있으면 밖에서 교실 안 로봇으로 들어갈 길을 열어야 한다. 로봇이 밖으로 나가는 쪽은 공유기 설정이 필요 없다',good:'rosbridge를 인터넷에 열지 않아 안전하다. 끊김 정지를 로봇 안에 둘 수 있다',bad:'로봇 두 대에 새 프로그램을 만들어 깔아야 한다. rosbridge는 교실 안 시험용으로 남는다'},
+{a:'주고받는 형식',b:'TRIPA: 해당 없음. 혼자 작업: 형식 없이 패널이 ROS 토픽에 바로 명령',c:'LLM이 {"action": [move, pick, place], "response"} 목록을 만들어 /agent_process/result로 넘김(12/03)',n:'약속 v1: 수업의 동작 목록 + 작업 번호·로봇 번호. hello, heartbeat, 통로 열쇠, 판정을 더함',s:'ok',st:'12/17 v1, 12/21 화면 쪽 v1.1',why:'수업에서 모두 써 본 형식이라 설명이 덜 들고, 관제는 번호만 붙이면 된다',good:'로봇 쪽은 action과 response만 꺼내 수업 예제에 넘기면 된다. 가짜 로봇도 같은 형식으로 답한다',bad:'v1으로 올릴 칸(받음 확인, 명령 번호, 위치 점수)이 부팀장 조사와 다르다(어긋난 점 3). 실제로 주고받아 본 적 없음'},
+{a:'끊기면 멈춤',b:'TRIPA: 해당 없음. 혼자 작업: 패널 신호가 2.5초 끊기면 탐색만 멈춤',c:'수업 기록(노션 백업)에서 찾지 못했다',n:'관제 신호가 끊기면 이동과 팔 모두 멈춤. 다시 연결돼도 resume을 받아야 움직임',s:'ok',st:'1초로 정함(12/17)',why:'관제가 멀리(AWS) 있어 인터넷이 끊길 일이 더 많다',good:'서버가 죽어도 로봇이 스스로 선다',bad:'교실 와이파이가 잠깐 끊겨도 자주 설 수 있다. 1초가 너무 짧지 않은지 아직 재지 않았다'},
 {a:'인터락',b:'TRIPA: 해당 없음. 혼자 작업: 14가지가 패널과 로봇 코드에 나뉨, 로봇 사이 충돌 방지 없음',c:'수업 예제 안에 어떤 인터락이 있는지 확인하지 못했다(인터락.md 4장)',n:'있는 14가지를 새 코드로 옮기고, 관제에 로봇 간 충돌 방지(통로 한 대씩)와 한 사람 조작을 새로',s:'ok',st:'지침 10',why:'패널에 있던 것은 새 관제와 수업 예제 코드로 옮기면 따라오지 않는다',good:'통로 허락은 DB 한 줄로 시험까지 했다(1호기 들어가면 2호기 거절)',bad:'수업 예제 안의 인터락은 아직 확인 못 함. 큐브 든 로봇 우선 같은 순서 규칙은 문서에 없다'},
 {a:'로봇 코드 출발점',b:'TRIPA: 해당 없음. 혼자 작업: 자체 패널·자체 집기 코드(손목 4번 피해 팔로 겨냥)',c:'제조사 예제 color_detect, yolo_detect, vllm_navigation_transport를 그대로 띄움(12/03, 12/07)',n:'수업 예제(색 찾기, YOLO, 말로 지시해 옮기기)에서 처음부터 다시',s:'ok',st:'지침 7, 12/24 점검',why:'팀원 모두 한 번 돌려 본 예제라 열 명이 함께 시작하기 쉽다',good:'이전 자료는 실습 교재로 쓰고 팀장·부팀장은 지도를 맡는다',bad:'부팀장 조사의 집기 방식(깊이 → IK → 집게 카메라)은 출발점이 다르다(어긋난 점 6). 12/24에 안 되면 기존 코드를 참고해 메운다'},
 {a:'인식',b:'TRIPA: 해당 없음. 혼자 작업: 직접 학습한 YOLO 중심(부팀장 패널은 VLM 먼저)',c:'색(약 14.7 Hz), YOLO(약 4~4.5 Hz), VLLM 세 가지를 비교(12/07). 이미지 이해(vllm)·글자 인식(11/26). 기본 YOLO는 큐브를 못 찾음',n:'색 → YOLO → VLLM 순서',s:'ok',st:'지침 9',why:'큐브 색은 색 인식이 가장 빠르다(약 14.7 Hz). 기본 YOLO는 큐브를 못 찾았다',good:'한 방법이 조명에 흔들려도 다음 단계가 받친다. 요금 드는 AI를 덜 부른다',bad:'용어가 VLM과 VLLM으로 섞여 있다(어긋난 점 5). X 스티커 판정 정확도 미확인'},
 {a:'애매한 판정과 AI',b:'OpenAI(gpt-4o-mini) 또는 Ollama, .env 주소 두 줄로 바꿈',c:'Ollama로 로컬 LLM(qwen2.5 7b)과 임베딩(bge-m3) 실습, 구조는 앱 서버 ↔ FastAPI ↔ 리눅스 AI 서버(10/08). 학원 안 Qwen과 클라우드를 바꿔 씀',n:'애매한 판정(E10)은 관제 AI가 먼저: Bedrock, 안 되면 현장 PC의 Ollama. AI도 애매하면 사람이 버튼으로',s:'ok',st:'12/14 팀장 결정(PR 9 반영)',why:'사람이 모든 애매한 것을 보면 시연이 자주 멈춘다. 교실 인터넷이 안 될 때를 대비해 Ollama를 둔다',good:'TRIPA에서 "주소만 바꾸면 되게" 해 본 방식과 같아 낯설지 않다',bad:'Bedrock 모델과 요금을 시드니 기준으로 다시 봐야 한다(어긋난 점 1). 로봇 안에서는 LLM을 돌리지 않는다'},
 {a:'배포',b:'팀장 계정 AWS 무료분. EC2 한 대에 nginx → gunicorn → Django, 같은 서버에 FastAPI AI 서버(11/12)와 MariaDB. tripa-repo 확인: DB 주소 기본값이 같은 서버(localhost), 백업 문서도 "서버의 MariaDB". 저장소 어디에도 RDS는 없다',c:'Django를 내 PC 주소·8000번 포트로 열기(08/27), Django 실습 마지막 단계에 "클라우드 배포(옵션)"(09/03). AWS를 직접 다룬 수업 기록은 찾지 못했다',n:'부팀장이 유료 결제한 AWS 계정에 팀원이 초대받아 씀. 시드니만, Lightsail 2GB 한 대에 Docker로 화면·서버·DB, 사진은 S3',s:'ok',st:'계정: 12/14 팀장 확인. 서버 구성은 제안',why:'서울은 이 계정에서 막혀 있다. Docker로 묶으면 발표 날 교실 PC에서도 같은 묶음을 켤 수 있다',good:'월 약 12달러. RDS를 쓰지 않아 싸다',bad:'프로젝트 지침 11번은 고침(12/14). README의 옛 문구는 다른 작업에서 고치는 중이다. 교실에서 시드니까지 지연 미확인'},
-{a:'시뮬레이터',b:'TRIPA: 해당 없음. 혼자 작업: 3D 시뮬레이터(로봇 코드를 그대로 돌림). 부팀장 패널은 모의 모드',c:'NVIDIA Isaac Sim 흐름을 소개로 들음(11/27). Gazebo 실습 기록은 찾지 못했다',n:'같은 약속 형식으로 답하는 2D 가짜 로봇 두 대를 먼저. Gazebo 3D는 발표 부록으로',s:'dr',st:'Gazebo는 발표 부록(12/14), 2D 먼저는 제안',why:'관제와 화면을 로봇 없이 바로 만들 수 있다. 로봇 두 대가 병목이 되지 않는다',good:'관제 개발이 3D를 기다리지 않는다. 돌발상황을 마음대로 만들 수 있다',bad:'Gazebo는 무겁고 깊이 카메라 지원이 확인되지 않았다. 제조사 파일은 저장소에 못 올린다'},
-{a:'1호기 팔',b:'TRIPA: 해당 없음. 혼자 작업: 손목 4번만 명령하지 않음(읽기만). 패널 팔 조종·홈·AI 팔 동작도 안 씀',c:'수업 집기·놓기 예제는 손목을 움직인다. 그래서 1호기에서 그대로 돌리지 않는다',n:'12/11 팀장: "원래 쓰던 것처럼 가동 범위 안에서 활용". 부팀장 조사: 수리 전에는 팔 명령 모두 거절',s:'x',st:'세 문서가 다름',why:'두 대 모두 선별을 하려면 1호기 팔이 필요하다',good:'부팀장 쪽은 더 엄격해서 안전하다',bad:'"가동 범위"가 어디까지인지 아직 재지 않았다. 안 되면 1호기는 순찰, 2호기는 선별로 바꾼다'},
-{a:'일하는 방식',b:'사람마다 기능 하나를 화면부터 끝까지. 진행도 페이지, 자동 push',c:'팀장·팀원 git 실습(09/07), 작업 가지를 만들고 머지 뒤 지움. /init으로 규칙 파일 자동 생성, 터미널의 claude·codex(12/07~08), .env는 저장소 위 폴더',n:'자리 번호(A1~B4)마다 폴더 주인 한 명, 다른 파트 짝 리뷰, 12/28 짝과 맞바꾸기, 구조 바뀌면 그림, 에이전트 적극 사용',s:'dr',st:'역할 분담 예시안(초안)',why:'열 명이 한 저장소를 쓰면 같은 파일을 고치다 충돌한다. 한 분야만 하면 발표·면접에서 설명할 것이 좁다',good:'한 폴더에 한 주인이라 충돌이 적다. 넘겨받을 때 그림과 코드를 대조한다',bad:'맞바꾸는 날 일이 잠깐 느려진다. 그림이 코드와 어긋날 수 있다. plan.json 역할 칸은 아직 비어 있다'},
-{a:'부팀장 새 기술',b:'TRIPA: 해당 없음. 혼자 작업: 없음',c:'SLAM 지도와 Nav2 이동(11/27, 운반 예제는 DWB). pgvector는 10/08 구조 그림에만. AprilTag·NCNN·chrony·rosbag2·CI 수업 기록은 찾지 못했다',n:'AprilTag 표식으로 정확히 서기, YOLO NCNN 변환, chrony 시계 맞추기, rosbag2, 비슷한 실패 찾기(RAG), PR 자동 시험(GitHub Actions, gitleaks), 로봇마다 ROS_DOMAIN_ID',s:'dr',st:'조사 단계, 안건 10개',why:'Nav2만으로는 20~25 cm 안쪽으로 못 서는데 집게 여유는 약 1 cm라서',good:'NCNN, chrony, 자동 시험은 가볍고 되돌리기 쉽다(맞는 정도 높음)',bad:'표식은 공간에 붙여도 되는지 강사님 확인이 먼저. RAG는 6주에 쌓일 실패가 적어 효과를 말하기 어렵다. 자동 시험은 저장소 규칙 변경이라 팀장 승인 필요'}
+{a:'시뮬레이터',b:'TRIPA: 해당 없음. 혼자 작업: 3D 시뮬레이터(로봇 코드를 그대로 돌림). 부팀장 패널은 모의 모드',c:'NVIDIA Isaac Sim 흐름을 소개로 들음(11/27). Gazebo 실습 기록은 찾지 못했다',n:'같은 약속 형식으로 답하는 2D 가짜 로봇 두 대를 먼저. Gazebo 3D는 발표 부록으로',s:'ok',st:'2D 가짜 로봇 방식은 12/18 정함, Gazebo는 발표 부록',why:'관제와 화면을 로봇 없이 바로 만들 수 있다. 로봇 두 대가 병목이 되지 않는다',good:'관제 개발이 3D를 기다리지 않는다. 돌발상황을 마음대로 만들 수 있다',bad:'Gazebo는 무겁고 깊이 카메라 지원이 확인되지 않았다. 제조사 파일은 저장소에 못 올린다'},
+{a:'1호기 팔',b:'TRIPA: 해당 없음. 혼자 작업: 손목 4번만 명령하지 않음(읽기만). 패널 팔 조종·홈·AI 팔 동작도 안 씀',c:'수업 집기·놓기 예제는 손목을 움직인다. 그래서 1호기에서 그대로 돌리지 않는다',n:'12/14에 손목을 새것으로 바꿔 손목까지 쓴다. 집기 시험은 팔 속도와 힘을 적으며 한다',s:'ok',st:'손목 사용 12/17 확인, 시험 방법 12/21 결정',why:'두 대 모두 선별을 하려면 1호기 팔이 필요하다',good:'손목을 쓰면 블록 위에서 똑바로 내려갈 수 있다',bad:'새 손목으로 실제 블록을 집는 시험은 아직이다'},
+{a:'일하는 방식',b:'사람마다 기능 하나를 화면부터 끝까지. 진행도 페이지, 자동 push',c:'팀장·팀원 git 실습(09/07), 작업 가지를 만들고 머지 뒤 지움. /init으로 규칙 파일 자동 생성, 터미널의 claude·codex(12/07~08), .env는 저장소 위 폴더',n:'다섯 자리(로봇 A·B·C, 관제 A·B)마다 폴더 주인 한 명. 팀원은 PR까지, 구조가 바뀌면 그림, 에이전트 적극 사용',s:'ok',st:'12/15 다섯 자리, 12/17 v2 기준으로 다시 나눔',why:'열 명이 한 저장소를 쓰면 같은 파일을 고치다 충돌한다. 한 분야만 하면 발표·면접에서 설명할 것이 좁다',good:'한 폴더에 한 주인이라 충돌이 적다. 넘겨받을 때 그림과 코드를 대조한다',bad:'맞바꾸는 날 일이 잠깐 느려진다. 그림이 코드와 어긋날 수 있다. plan.json 역할 칸은 아직 비어 있다'},
+{a:'부팀장 새 기술',b:'TRIPA: 해당 없음. 혼자 작업: 없음',c:'SLAM 지도와 Nav2 이동(11/27, 운반 예제는 DWB). pgvector는 10/08 구조 그림에만. AprilTag·NCNN·chrony·rosbag2·CI 수업 기록은 찾지 못했다',n:'AprilTag 표식으로 정확히 서기, YOLO NCNN 변환, chrony 시계 맞추기, rosbag2, 비슷한 실패 찾기(RAG), PR 자동 시험(GitHub Actions, gitleaks), 로봇마다 ROS_DOMAIN_ID',s:'dr',st:'AprilTag는 쓰기로 함(12/21), PR 자동 점검은 돌고 있음(12/18), 나머지는 조사 단계',why:'Nav2만으로는 20~25 cm 안쪽으로 못 서는데 집게 여유는 약 1 cm라서',good:'NCNN, chrony, 자동 시험은 가볍고 되돌리기 쉽다(맞는 정도 높음)',bad:'표식은 공간에 붙여도 되는지 허락이 먼저. RAG는 6주에 쌓일 실패가 적어 효과를 말하기 어렵다'}
 ];
 
 const gaps=[
 ['Bedrock 가격·모델','부팀장 조사: 서울 리전 기준','AWS 규칙: 시드니만, 서울은 막힘','시드니 기준으로 다시 확인'],
-['끊기면 멈추는 시간','부팀장: 1초 (신호 0.3초마다)','인터락·약속 v1 제안: 2.5초','시험하고 숫자 하나로. 인터락.md에 적기'],
-['약속 메시지 칸','부팀장: 받음 확인, 명령 번호, 위치 점수, CPU·온도, lost','약속 v0: task_id, action, reason, state','v1에 넣을 칸 고르기'],
-['1호기 팔','부팀장: 수리 전 팔 명령 모두 거절 / 12/11 팀장: 가동 범위 안에서 활용','지침·로봇 안전: 손목 4번만 금지','팀장이 하나로 정해 로봇-안전.md에 적기'],
-['인식 3단계 이름','부팀장: VLM','지침·CLAUDE.md: VLLM','발표 용어 하나로'],
-['집기 출발점','부팀장: 깊이 → IK → 집게 카메라(IK는 손목 4번 씀)','지침 7: 수업 예제에서 새로','수업 예제 먼저, 부족한 단계에 얹기'],
-['AWS 계정 주인 (정해짐)','지침 11: 고침(12/14). README: 옛 문구, 다른 작업에서 고치는 중','AWS 규칙: 부팀장이 유료 결제한 계정에 초대받아 씀 (맞음, 12/14 팀장 확인)','남은 것은 README 한 곳']
+['인식 3단계 이름','부팀장: VLM','지침·CLAUDE.md: VLLM','문서는 VLLM 하나로'],
+['집기 출발점','부팀장: 깊이 → IK → 집게 카메라','지침 7: 수업 예제에서 새로','수업 예제 먼저, 부족한 단계에 얹기']
 ];
 const todos=[
-['관제 신호가 끊기면 몇 초 뒤 멈출지','2.5초로 발표하고 12/24 전 시험으로 확정'],
-['1호기 팔을 어디까지 쓸지','"손목 4번 금지, 범위는 시험 뒤 확정". 안 되면 1호기는 순찰만'],
-['인식 3단계 이름','VLM과 VLLM이 섞여 있다. 발표는 VLLM 하나로'],
-['로봇이 먼저 연결하는 구조','발표 구조 그림에 그대로 넣고 팀 확인'],
-['투표할 것','화면 언어(JS/TS), 표식(AprilTag) 붙이기']
+['1초가 교실 와이파이에서 너무 짧지 않은지','가짜 로봇으로 신호 간격을 10분 재 보기'],
+['1호기 집기 시험의 팔 속도와 힘','지금 값을 먼저 적고 같은 값으로 3번 시험'],
+['AprilTag 자리와 크기, 붙여도 되는지','출력해서 읽히는 거리를 재고 허락받기'],
+['정지 프로그램을 저절로 켜지게 할지','2호기 끊김 시험 5번을 본 뒤 정하기']
 ];
 const lanes=[['주제·역할',[0,1]],['관제 기술',[2,3,4,11,12]],['연결·약속·안전',[5,6,7,8]],['로봇',[9,10,13,14]],['일하는 방식',[15,16]]];
 const msgs=[
-['l','작업 지시 task',0],['r','단계 결과 step (사진·판정)',0],['r','작업 끝 task_end',0],['r','상태 status · 1초',0],['l','멈춤 stop · 이어서 resume',0],
-['r','인사 hello (연결하자마자)',1],['l','살아 있음 ping · 1초',1],['r','통로 들어가도 돼? zone_request',1],['l','들어와 zone_grant',1],['l','판정 결과 judge',1]
+['l','작업 지시 cmd.task',0],['r','단계 결과 event (사진·판정)',0],['r','작업 끝 result',0],['r','상태 state · 1초',0],['l','멈춤 cmd.stop · 풀기 cmd.resume',0],
+['r','인사 hello (연결하자마자)',1],['l','살아 있음 heartbeat · 0.5초',1],['l','열쇠 주기 cmd.zone',1],['r','통로에서 나옴 zone.release',1],['l','판정 결과 cmd.judge',1]
 ];
 {
 const S={ok:['p-ok','정해짐'],dr:['p-dr','제안'],x:['p-x','정해야 함']};
