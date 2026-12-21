@@ -1577,7 +1577,7 @@ const KEY = "robotTeamQuiz3", OLDKEY = "robotTeamQuiz2", OLDKEY1 = "robotTeamWro
 const LVN = {1:"1단계 쉬움", 2:"2단계 보통", 3:"3단계 어려움", 4:"4단계 심화"}, LVS = [1, 2, 3, 4];
 /* 시험 항목. 새 항목은 DATA에 문제 묶음을 넣고 여기에 한 줄 더한다. 마지막 칸은 '관련 내용 보기'가 갈 곳 */
 const MORE = window.QUIZ_MORE || {};
-const SUBS = [["robot","로봇 프로젝트",DATA.quiz,"#learn"],["old","ROS 2·1호기 실습",DATA.quizOld,"#prev"],["sql","SQL·DB",DATA.quizSql,"#class"],["py","파이썬",DATA.quizPy,"#class"],["web","웹 (Django·React)",DATA.quizWeb,"#class"],["ai","AI",DATA.quizAi,"#class"],["git","Git·리눅스",DATA.quizGit,"#class"],["tripa","TRIPA",DATA.quizTripa,"#tripa"]]
+const SUBS = [["robot","로봇 프로젝트",DATA.quiz,"#learn"],["old","ROS 2·1호기 실습",DATA.quizOld,"#prev"],["sql","SQL·DB",DATA.quizSql,"#class"],["sqld","SQLD 대비",[],"#class"],["py","파이썬",DATA.quizPy,"#class"],["web","웹 (Django·React)",DATA.quizWeb,"#class"],["ai","AI",DATA.quizAi,"#class"],["git","Git·리눅스",DATA.quizGit,"#class"],["tripa","TRIPA",DATA.quizTripa,"#tripa"]]
   .map(([k, n, b, ref]) => [k, n, b.concat(MORE[k] || []), ref]);
 const subOf = k => SUBS.find(x => x[0] === k), lvls = () => LVS.filter(l => subOf(qs.sub)[2].some(q => q.lv === l)), passed = l => !!(qs.pass[qs.sub] || {})[l];
 const R = {int:(a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick:a => a[R.int(0, a.length - 1)],
@@ -1597,7 +1597,7 @@ try {
     SUBS.forEach(([,, b, ref]) => b.forEach(x => { if (!x.make && texts.includes(x.q)) qs.wrong.push(qMake(x, ref)); }));
   }
 } catch (e) { qs = qNew(); }
-if (!subOf(qs.sub)) qs.sub = "robot";
+if (!subOf(qs.sub) || !subOf(qs.sub)[2].length) qs.sub = "robot";
 /* 저장 공간이 모자라면 오래된 회차의 문제 내용부터 버린다(날짜와 점수는 남는다) */
 function saveQuiz(){
   for (;;) { try { localStorage.setItem(KEY, JSON.stringify(qs)); return; } catch (e) { const r = qs.rec.find(x => x.q); if (!r) return; delete r.q; delete r.p; delete r.x; } }
@@ -1611,7 +1611,7 @@ function qMake(x, ref){
   if (q.c[0] !== "맞다"){ const src = q.c, o = R.shuffle(src.map((_, k) => k)); q.a = o.indexOf(q.a); q.c = o.map(k => src[k]); }
   return q;
 }
-const qId = x => x.make ? "g:" + x.id : x.q;
+const qId = x => x.make ? "g:" + x.id : x.code ? qk(x) : x.q;
 function qHash(s){ let h = 5381; for (const ch of s) h = (h * 33 ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
 function runNow(l){ return qs.run[qs.sub + l]; }
 function newRun(l){
@@ -1677,7 +1677,7 @@ function drawRec(){
 }
 let qShown = [];
 function drawQuizBar(){
-  $("#subBar").innerHTML = SUBS.map(([k, n, b]) => { const ls = LVS.filter(l => b.some(q => q.lv === l)), p = ls.filter(l => (qs.pass[k] || {})[l]).length;
+  $("#subBar").innerHTML = SUBS.filter(x => x[2].length).map(([k, n, b]) => { const ls = LVS.filter(l => b.some(q => q.lv === l)), p = ls.filter(l => (qs.pass[k] || {})[l]).length;
     return `<button type="button" class="btn ${qs.sub === k ? "" : "ghost"}" data-s="${k}" aria-pressed="${qs.sub === k}">${n} <span class="small">${p}/${ls.length}단계 통과</span></button>`; }).join("");
   $("#lvBar").innerHTML = lvls().map(l => { const r = runNow(l), s = r ? runStat(r) : {done:0, n:RUN_N}, o = lvOpen(l);
       return `<button type="button" class="btn ${qView === String(l) ? "" : "ghost"}" data-v="${l}" aria-pressed="${qView === String(l)}"${o ? "" : ` disabled title="${LVN[l - 1]}을 통과하면 열립니다"`}>${o ? "" : "🔒 "}${LVN[l]}${passed(l) ? " ✓" : ""} <span class="small">${s.done}/${s.n}</span></button>`; }).join("")
