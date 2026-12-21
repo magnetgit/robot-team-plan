@@ -285,7 +285,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
       <h3><span class="pill sig">지금</span><span id="nowTitle"></span></h3>
       <div class="bar" aria-hidden="true"><i id="nowBar"></i></div>
       <p class="muted small" id="nowSub"></p>
-      <h3 style="margin-top:12px">이번에 할 일</h3>
+      <h3 style="margin-top:12px">이번에 할 일 <span class="muted small" id="nowFrom" style="font-weight:400"></span></h3>
       <ul class="pts small" id="nowList"></ul>
     </div>
   </div>
@@ -806,12 +806,18 @@ const DATA = {
     {name:"리허설", start:"2027-01-22", end:"2027-01-22", fixed:true, mile:"1/22(금) 점심 후"},
     {name:"결과 발표", start:"2027-01-25", end:"2027-01-25", fixed:true, mile:"PPT·Git 주소·서비스 주소·DB 파일"}
   ],
-  now: [
-    "오늘 점심 후 기획 발표 (발표용은 부팀장이 고친 v22)",
-    "내일(12/16)부터 구현 1: 가짜 로봇이 서버에 연결해 상태 보내기부터",
-    "1·2호기 로봇 번호가 겹치는지 로봇에서 확인하기",
-    "PR 6(DB·구조)·PR 2(새 패널) 검토 요청 걸기 (지금은 리뷰 0)"
-  ],
+  /* 이번에 할 일: 손으로 적은 목록. ids 의 할 일이 모두 확인됨(merged)이 되면 그 줄은 저절로 빠진다.
+     until 이 지나거나 남은 줄이 없으면 plan.json(자동 자료)의 하는 중·기한 지난·기한 가까운 할 일을 대신 보여 준다. */
+  now: {written:"2026-12-21", until:"2026-12-24", items:[
+    {t:"2호기: 연결 끊김 시험 5번, 통과하면 큰 상자를 치우고 기준 지도 만들기", ids:["W2-RB2"]},
+    {t:"1호기: 정지 시험(버튼·연결 끊기·앞 장애물)과 손목으로 블록 집기 시험", ids:["D1701","D1706"]},
+    {t:"맵 태그(AprilTag): 자리와 크기 다시 잡고, 붙여도 되는지 허락받기", ids:["D1605"]},
+    {t:"인식: 12/17 사진 200장 저장소에 넣기 → 라벨(피규어 obstacle, 노란 상자 reject_box) → 6차 학습", ids:["D1703"]},
+    {t:"패널 PC 카메라 화면에 YOLO 인식 결과 띄우기 (두 로봇)", ids:[]},
+    {t:"로봇 에이전트: 관제 연결 붙이고 1·2호기에 올리기", ids:["W2-RA","W2-RB"]},
+    {t:"관제 서버: 로봇 연결, 상태·정지·제어권을 DB에 저장", ids:["W2-CA"]},
+    {t:"관제 화면: 실제 로봇 1대 상태 띄우기 (구현 1 목표)", ids:["W2-CB"]}
+  ]},
   stats: [
     {n:"11", t:"팀 저장소 PR (머지 9, 열림 2)", id:"prStat"},
     {n:"17", t:"관제 기능 요구사항 F1~F17"},
@@ -908,7 +914,6 @@ const DATA = {
     ["E11","순찰 중 통로에 장애물(피규어)","순찰 로봇이 보고, 치울 수 있으면 관제가 다른 로봇에 치우라고 지시","C 순찰"]
   ],
   todo: [
-    {s:"warn", st:"오늘", t:"기획 발표 (점심 후)", m:"발표 자료 v22 PR 10 머지 여부도 정하기"},
     {s:"warn", st:"로봇", t:"1호기와 2호기 로봇 번호가 겹치는지 확인", m:"점검표 D1. 1호기 번호는 기록이 없음"},
     {s:"warn", st:"로봇", t:"2호기 조종기 노드를 끄고 바퀴 정지 시험", m:"점검표 D2·D3"},
     {s:"", st:"로봇", t:"1호기 실제 블록으로 찾기 → 집기 → 넣기 시험", m:"12/17 예정. 정지 담당이 옆에 있을 때. 껐다 켜서 부팅 자세·서보 보호가 시작되는지 먼저 확인. 손목 명령 금지는 12/14에 풀림"},
@@ -973,7 +978,7 @@ if (cur){
   $("#nowBar").style.width = Math.round(done / total * 100) + "%";
   $("#nowSub").textContent = `${isWork(DATA.today) ? `작업일 ${done}일째` : `오늘은 쉬는 날 (지난 작업일 ${done}일)`} / ${total}일 · 결과 발표까지 남은 작업일 ${workDays(DATA.today, PROJECT_END)}일 (오늘 포함, 주말·공휴일 뺌) · 목표: ${cur.mile}`;
 }
-$("#nowList").innerHTML = DATA.now.map(t => `<li>${esc(t)}</li>`).join("");
+/* "이번에 할 일"은 자동 자료를 받은 뒤 drawNow()가 그린다 */
 DATA.stats.forEach(s => { if (s.id === "reStat") s.n = String(DATA.open.length); });
 function drawStats(){ $("#stats").innerHTML = DATA.stats.map(s => `<div class="stat"><b>${esc(s.n)}</b><span>${esc(s.t)}</span></div>`).join(""); }
 drawStats();
@@ -1190,6 +1195,28 @@ function drawProgress(){
   }).join("");
 }
 
+function drawNow(){
+  const A = AUTO; if (!A) return;
+  const N = DATA.now, byId = new Map((A.tasks || []).map(t => [t.id, t]));
+  const open = t => !["ok", "done"].includes(taskState(t, A));
+  const hand = DATA.today > N.until ? [] : N.items.filter(x => !x.ids.length || x.ids.some(id => !byId.has(id) || taskState(byId.get(id), A) !== "ok"));
+  if (hand.some(x => x.ids.length)){
+    $("#nowFrom").textContent = `(${fmtMD(N.written)}에 적음)`;
+    $("#nowList").innerHTML = hand.map(x => `<li>${esc(x.t)}${x.ids.length ? ` <span class="muted">${esc(x.ids.join(", "))}</span>` : ""}</li>`).join("");
+    return;
+  }
+  /* 하는 중(기한이 늦은 것부터) → 기한 지난 것 → 기한 가까운 것, 최대 8개. 기한이 다음 주 끝을 넘는 것은 뺀다. */
+  const end = addDays(weekRange(DATA.today)[1], 7);
+  const rank = t => taskState(t, A) === "doing" ? 0 : t.due < DATA.today ? 1 : 2;
+  const list = (A.tasks || []).filter(t => t.due && open(t) && (rank(t) < 2 || t.due <= end))
+    .sort((a, b) => rank(a) - rank(b) || (a.due < b.due ? -1 : a.due > b.due ? 1 : 0) * (rank(a) ? 1 : -1));
+  $("#nowFrom").textContent = `(계획표에서 자동, ${A.generated})`;
+  $("#nowList").innerHTML = list.slice(0, 8).map(t => {
+    const m = A.members.find(x => x.id === t.owner), who = t.owner === "all" ? "모두" : m ? String(m.role || "").split(" · ").slice(0, 2).join(" · ") : "";
+    return `<li><b>${esc(t.id)}</b> ${esc(t.title)} <span class="muted">${esc([who, ["하는 중", "기한 지남", "할 일"][rank(t)], fmtMD(t.due) + "까지"].filter(Boolean).join(" · "))}</span></li>`;
+  }).join("") + (list.length > 8 ? `<li><a href="#progress">나머지 ${list.length - 8}개는 진행도에서 보기</a></li>` : "") || "<li>남은 할 일이 없습니다.</li>";
+}
+
 function drawPush(){
   const A = AUTO; if (!A) return;
   const days = A.pushDays || [], mx = Math.max(1, ...days.map(d => d.n));
@@ -1217,7 +1244,7 @@ function applyAuto(A, from){
   const pr = DATA.stats.find(s => s.id === "prStat"), cm = DATA.stats.find(s => s.id === "commitStat");
   if (A.prs){ const m = (A.prs.merged || []).length, o = A.prs.open; pr.n = String(m + (o ? o.length : 0)); pr.t = `팀 저장소 PR (머지 ${m}${o ? `, 열림 ${o.length}` : ""})`; }
   cm.n = String((A.commits || []).length);
-  drawStats(); drawProgress(); drawPush();
+  drawStats(); drawNow(); drawProgress(); drawPush();
   if (allQuiz().length !== qBefore) drawQuiz();
 }
 async function loadAuto(){
