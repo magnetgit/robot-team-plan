@@ -201,6 +201,11 @@ figcaption{font-size:13px;color:var(--muted);margin-top:5px}
 .q button.c:hover:not([disabled]){border-color:var(--steel)}
 .q button.c.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
 .q button.c.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.q .cmd{font-family:var(--mono);font-size:13.5px;background:var(--steel-soft);border-radius:8px;padding:8px 11px;margin-bottom:8px;overflow-x:auto;white-space:pre}
+.q .inp{display:flex;gap:8px;flex-wrap:wrap}
+.q .inp input{flex:1 1 220px;min-width:0;font-family:var(--mono);font-size:16px;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.q .inp input.right{border-color:var(--ok);background:var(--ok-soft)} .q .inp input.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.q .ex code{overflow-wrap:anywhere}
 .q .ex{display:none;margin-top:10px;font-size:14px;background:var(--steel-soft);border-radius:9px;padding:9px 12px}
 .q.done .ex{display:block}
 .q .ex a{font-weight:600}
@@ -390,6 +395,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
       <a href="#l9"><span>9</span>DB: 무엇을 기록하나</a>
       <a href="#l10"><span>10</span>일하는 방식</a>
       <a href="#l11"><span>11</span>이전 학습 노트</a>
+      <a href="#l12"><span>12</span>직접 입력하는 명령</a>
     </nav>
   </div>
 
@@ -746,6 +752,39 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
       <a class="lnk" href="https://magnetgit.github.io/landerpi-progress/study/#yolo1204"><b>YOLO와 로컬 모델</b><span>12/04 저녁</span></a>
     </div>
   </article>
+
+  <!-- 12 직접 입력하는 명령 -->
+  <article class="lesson" id="l12">
+    <div class="head"><span class="no">12</span><h2>직접 입력하는 명령</h2><span class="pill sig">시험에 나옴</span></div>
+    <p class="muted">외우기보다 "무엇을 보려고 치는지"를 먼저 읽습니다. 로봇 명령은 로봇 안 터미널에서, Git 명령은 내 PC의 저장소 폴더에서 칩니다.</p>
+    <h3 id="cmd-git" style="scroll-margin-top:64px">Git: 하루에 쓰는 것</h3>
+    <div class="tscroll"><table><thead><tr><th>하려는 일</th><th>입력하는 것</th><th>뜻</th></tr></thead><tbody>
+      <tr><td>지금 어느 가지인지</td><td><code>git branch --show-current</code></td><td><code>main</code>이면 고치지 않고 내 가지로 옮긴다</td></tr>
+      <tr><td>바뀐 파일 보기</td><td><code>git status</code></td><td>올리기 전에 모르는 파일이 섞였는지 본다</td></tr>
+      <tr><td>원격의 새 기록 받기</td><td><code>git fetch</code></td><td>받기만 하고 내 파일은 아직 바꾸지 않는다</td></tr>
+      <tr><td>main의 최신을 내 가지에 합치기</td><td><code>git merge origin/main</code></td><td><code>fetch</code> 다음에. 충돌이 나면 멈추고 묻는다</td></tr>
+      <tr><td>내 가지를 처음 올리기</td><td><code>git push -u origin 내가지</code></td><td><code>-u</code>는 처음 한 번만. 다음부터는 <code>git push</code></td></tr>
+    </tbody></table></div>
+    <h3 id="cmd-robot" style="scroll-margin-top:64px">로봇 상태 보기: 움직이지 않는 명령</h3>
+    <div class="tscroll"><table><thead><tr><th>하려는 일</th><th>입력하는 것</th><th>뜻</th></tr></thead><tbody>
+      <tr><td>로봇 번호</td><td><code>echo $ROS_DOMAIN_ID</code></td><td>빈칸이면 0. 두 로봇이 다른지 본다</td></tr>
+      <tr><td>떠 있는 노드</td><td><code>ros2 node list --no-daemon</code></td><td><code>--no-daemon</code>은 저장된 옛 목록 대신 지금 다시 찾게 한다</td></tr>
+      <tr><td>배터리 한 번 보기</td><td><code>ros2 topic echo /ros_robot_controller/battery --once</code></td><td>7000이 7.0 V. <code>--once</code>가 없으면 계속 나온다</td></tr>
+      <tr><td>바퀴 명령을 받는 쪽이 몇인지</td><td><code>ros2 topic info /controller/cmd_vel</code></td><td>구독자(Subscription count)가 1이어야 한다. 더 많으면 섞였을 수 있다</td></tr>
+      <tr><td>YOLO가 1초에 몇 번 도는지</td><td><code>ros2 topic hz /yolo_node/object_detect</code></td><td><code>Ctrl+C</code>로 끝낸다</td></tr>
+      <tr><td>정지 프로그램이 하나만 켜졌는지</td><td><code>ps -eo pid,args | grep stop_guard | grep -v grep</code></td><td>뒤의 <code>grep -v grep</code>은 찾는 명령 자신을 뺀다</td></tr>
+    </tbody></table></div>
+    <h3 id="cmd-stop" style="scroll-margin-top:64px">정지 시험에 쓰는 명령</h3>
+    <div class="tscroll"><table><thead><tr><th>하려는 일</th><th>입력하는 것</th><th>뜻</th></tr></thead><tbody>
+      <tr><td>정지 프로그램 연습 모드</td><td><code>python3 stop_guard.py --dry</code></td><td>세워야 할 때 글만 나오고 <b>실제로는 세우지 않는다</b></td></tr>
+      <tr><td>정지 프로그램 진짜로 켜기</td><td><code>python3 stop_guard.py</code></td><td>로봇을 껐다 켜면 꺼진다. 하나만 켠다</td></tr>
+      <tr><td>비상용 "멈춰"를 계속 보내기</td><td><code>ros2 topic pub -r 10 /controller/cmd_vel geometry_msgs/msg/Twist "{}"</code></td><td><code>-r 10</code>은 1초에 10번. 값이 비어 있으면 속도 0. 선 뒤 <code>Ctrl+C</code></td></tr>
+      <tr><td>10초 뒤 PC 와이파이 끊기 (PowerShell)</td><td><code>Start-Sleep -Seconds 10; netsh wlan disconnect</code></td><td>패널 버튼을 누른 채로 끊기게 하려고 미리 예약한다. 아직 실제 시험 전</td></tr>
+    </tbody></table></div>
+    <p class="note2" style="margin-top:10px"><b>로봇을 움직일 수 있는 명령은 바퀴를 띄우고, 정지 담당이 옆에 있고, 주변이 비었을 때만 씁니다.</b> 멈춤 명령도 바퀴로 가는 명령입니다. 시험 칸에 입력하는 것은 글자만 채점하고 실행하지 않습니다.</p>
+    <p class="note">지도를 만들고 저장하는 명령은 2호기에서 확인한 뒤 더합니다. 출처: <code>docs/두-대-점검표.md</code>, <code>robot2/stop_guard/설명.md</code>, <code>docs/수업과-다른-점.md</code></p>
+    <p><button type="button" class="btn" data-quiz="robot">이 내용으로 시험 보기</button></p>
+  </article>
 </section>
 
 <!-- 05 일정·결정 -->
@@ -802,6 +841,24 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
     <div class="card" id="cls-ai" style="scroll-margin-top:64px"><h3>AI</h3><ul class="pts small"><li>예전 프로그램은 규칙을 사람이 쓰고, 학습은 자료와 답에서 규칙을 찾는다.</li><li>신경망은 가중치와 편향을 조절한다. 비선형 함수가 있어야 복잡한 모양을 배운다.</li><li>학습 자료만 외우는 것(과적합)은 드롭아웃과 학습 횟수 조절로 줄인다.</li><li>RAG: 문서를 조각내고, 벡터로 바꿔 저장하고, 질문과 가까운 조각을 찾아 근거로 준다.</li><li>도구 호출: 날씨처럼 지금 값이 필요한 것은 LLM이 함수를 부르게 한다.</li><li>로컬 LLM(Ollama)은 내 PC에서 돈다. 역할·맥락·출력 형식을 알려 주면 답이 달라진다.</li></ul></div>
     <div class="card" id="cls-linux" style="scroll-margin-top:64px"><h3>우분투와 AI 서버</h3><ul class="pts small"><li>윈도우 안에서 WSL2로 우분투를 쓴다. 메모리와 코어를 얼마나 줄지 정할 수 있다.</li><li>WSL 안에는 리눅스용 그래픽 드라이버를 따로 깔지 않는다. 윈도우가 넘겨주는 길이 깨진다.</li><li>systemd로 AI 프로그램을 서비스로 켜고, 설정을 바꾸면 다시 시작한다.</li><li>FastAPI는 <code>/docs</code>에서 바로 시험해 볼 수 있고, 값이 틀리면 422를 돌려준다.</li></ul></div>
   </div>
+  <div id="cls-cmd" style="scroll-margin-top:64px">
+    <h2>직접 입력하는 명령과 코드</h2>
+    <p class="sub">수업에서 되풀이해 쓴 것입니다. <code>emp</code>는 사원 표, <code>dept</code>는 부서 표입니다.</p>
+    <div class="tscroll"><table><thead><tr><th>하려는 일</th><th>입력하는 것</th><th>뜻</th></tr></thead><tbody>
+      <tr><td>가상환경 만들기</td><td><code>python -m venv penv</code></td><td><code>penv</code>라는 폴더에 만든다</td></tr>
+      <tr><td>라이브러리 설치</td><td><code>pip install numpy</code></td><td>가상환경을 켠 뒤에 친다</td></tr>
+      <tr><td>새 가지 만들어 옮겨 가기</td><td><code>git checkout -b my-work</code></td><td><code>-b</code>가 새로 만든다는 뜻</td></tr>
+      <tr><td>모두 조회</td><td><code>select * from emp;</code></td><td><code>*</code>는 모든 칸</td></tr>
+      <tr><td>조건으로 고르기</td><td><code>select ename, sal from emp where deptno=30;</code></td><td>30번 부서의 이름과 급여</td></tr>
+      <tr><td>부서가 없는 사원도 함께</td><td><code>select e.ename, d.dname from emp e left join dept d on e.deptno=d.deptno;</code></td><td>왼쪽(emp)의 줄은 모두 남는다</td></tr>
+      <tr><td>부서마다 평균</td><td><code>select deptno, avg(sal) from emp group by deptno;</code></td><td>묶은 칸만 그냥 쓰고 나머지는 계산한 값으로</td></tr>
+      <tr><td>모델을 고친 뒤</td><td><code>python manage.py makemigrations</code></td><td>바뀐 내용을 파일로 적는다</td></tr>
+      <tr><td>DB에 반영</td><td><code>python manage.py migrate</code></td><td>적어 둔 것을 표에 적용한다</td></tr>
+      <tr><td>Django 켜기</td><td><code>python manage.py runserver</code></td><td>내 PC에서 시험용으로만</td></tr>
+      <tr><td>FastAPI 켜기</td><td><code>uvicorn main:app</code></td><td><code>main.py</code> 안의 <code>app</code>을 켠다</td></tr>
+      <tr><td>React 목록에 하나 더하기</td><td><code>setItems([...items, '새 값'])</code></td><td><code>...items</code>는 있던 것을 펼쳐 새 배열에 담는다</td></tr>
+    </tbody></table></div>
+  </div>
 </section>
 
 <section class="tab" id="prev" aria-label="지난 학습">
@@ -845,13 +902,23 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
     </tbody></table></div>
     <p class="note">17가지를 그림으로 견준 것은 <a href="../changes/">이전 방식과 달라지는 것</a>에 있습니다.</p>
   </div>
+  <div id="tripa-cmd" style="scroll-margin-top:64px">
+    <h2>자주 쓴 명령과 코드</h2>
+    <div class="tscroll"><table><thead><tr><th>하려는 일</th><th>입력하는 것</th><th>뜻</th></tr></thead><tbody>
+      <tr><td>표가 바뀐 PR을 받은 뒤</td><td><code>python manage.py migrate</code></td><td>받은 사람마다 내 DB에 반영해야 한다</td></tr>
+      <tr><td>서비스 다시 켜기 (서버)</td><td><code>sudo systemctl restart 서비스이름</code></td><td>설정 파일을 바꾸면 다시 켜야 읽는다</td></tr>
+      <tr><td>기록 마지막 5줄 보기</td><td><code>tail -5 app.log</code></td><td>밤에 돈 작업이 잘 끝났는지 본다</td></tr>
+      <tr><td>있으면 쓰고 없으면 만들기</td><td><code>Place.objects.get_or_create(day=day, name=name)</code></td><td>같은 자료가 두 번 생기는 것을 막는다</td></tr>
+      <tr><td>비밀번호를 해시로 바꾸기</td><td><code>make_password(raw_password)</code></td><td>확인할 때는 <code>check_password</code></td></tr>
+    </tbody></table></div>
+  </div>
 </section>
 
 <!-- 09 시험 -->
 <section class="tab" id="quiz" aria-label="시험">
   <div>
     <h2>이해 확인 시험</h2>
-    <p class="sub">시험 볼 항목을 고르고 1단계(쉬움)부터 풉니다. 통과 기록은 항목마다 따로 남습니다. <b>한 단계를 모두 풀고 80% 이상 맞히면 다음 단계가 열립니다.</b> 모자라면 그 단계를 다시 풉니다. 고르면 바로 채점되고, 틀린 문제는 오답 노트에 쌓입니다. 기록은 이 브라우저에만 저장하고 서버에 보내지 않습니다.</p>
+    <p class="sub">시험 볼 항목을 고르고 1단계(쉬움)부터 풉니다. 통과 기록은 항목마다 따로 남습니다. 높은 단계의 <b>[빈칸 채우기]</b>와 <b>[직접 입력]</b> 문제는 명령이나 코드를 그대로 쳐 봅니다. 글자만 채점하고 실행하지 않습니다. <b>한 단계를 모두 풀고 80% 이상 맞히면 다음 단계가 열립니다.</b> 모자라면 그 단계를 다시 풉니다. 고르거나 입력하면 바로 채점되고, 틀린 문제는 오답 노트에 쌓입니다. 기록은 이 브라우저에만 저장하고 서버에 보내지 않습니다.</p>
     <div class="quizbar" id="subBar" role="group" aria-label="시험 항목 고르기"></div>
     <div class="quizbar" id="lvBar" role="group" aria-label="단계 고르기"></div>
     <p class="small muted" id="qScore" aria-live="polite" style="margin:0 0 12px"></p>
@@ -1062,7 +1129,17 @@ const DATA = {
     {lv:3, q:"시험용 사진을 학습에도 쓰면 어떤 문제가 생기나요?", c:["사진이 흐려진다", "이미 본 사진이라 정확도가 실제보다 높게 나온다", "모델이 커진다", "라벨이 사라진다"], a:1, why:"시험셋은 학습에 쓰지 않은 사진이어야 처음 보는 장면에서의 실력을 잴 수 있습니다.", ref:"#l3"},
     {lv:4, q:"큰 상자가 들어 있는 지도를, 상자를 치운 뒤에도 그대로 쓰면?", c:["로봇이 더 빨라진다", "아무 차이가 없다", "지도가 저절로 고쳐진다", "빈 자리를 벽으로 알고 피해 다닌다"], a:3, why:"지금 있는 지도에는 큰 상자 4개가 벽으로 들어 있습니다. 그래서 상자를 치우고 기준 지도를 새로 만듭니다.", ref:"#l7"},
     {lv:4, q:"바닥에 납작하게 붙인 태그가 라이다 지도에 안 나오는 이유는?", c:["라이다는 바닥에서 약 16 cm 높이만 보기 때문에", "태그가 종이라서", "태그가 검은색이라서", "지도 칸이 너무 작아서"], a:0, why:"그래서 태그 허락을 기다리지 않고 지도를 먼저 만들 수 있고, 태그 자리는 자로 재서 맞춥니다.", ref:"#l7"},
-    {lv:4, q:"2호기가 바닥에서 달리기 시작해도 되는 조건(12/21)은?", c:["배터리만 충분하면", "지도가 있으면", "끊김 시험이 5번 중 5번 통과하고 정지 프로그램이 켜져 있으면", "로봇 A가 허락하면"], a:2, why:"끊김 시험을 모두 통과한 뒤, 정지 프로그램이 켜진 것을 달리기 직전에 다시 보고 시작합니다. 정지 담당도 끝까지 옆에 있습니다.", ref:"#plan"}
+    {lv:4, q:"2호기가 바닥에서 달리기 시작해도 되는 조건(12/21)은?", c:["배터리만 충분하면", "지도가 있으면", "끊김 시험이 5번 중 5번 통과하고 정지 프로그램이 켜져 있으면", "로봇 A가 허락하면"], a:2, why:"끊김 시험을 모두 통과한 뒤, 정지 프로그램이 켜진 것을 달리기 직전에 다시 보고 시작합니다. 정지 담당도 끝까지 옆에 있습니다.", ref:"#plan"},
+    {lv:4, q:"[직접 입력] 이 로봇의 번호(ROS_DOMAIN_ID)를 화면에 보이게 하세요.", ans:["echo $ROS_DOMAIN_ID", "echo ${ROS_DOMAIN_ID}", "printenv ROS_DOMAIN_ID"], a:1, why:"echo는 뒤의 값을 보여 주고, $는 저장된 값의 이름 앞에 붙입니다. 빈칸이 나오면 0입니다.", ref:"#cmd-robot"},
+    {lv:3, q:"[빈칸 채우기] 지금 떠 있는 노드를 보세요.", tpl:"ros2 ____ list --no-daemon", ans:["node", "ros2 node list --no-daemon"], a:1, why:"node list는 노드 이름, topic list는 토픽 이름을 보여 줍니다.", ref:"#cmd-robot"},
+    {lv:4, q:"[직접 입력] 내 저장소에서 바뀐 파일이 무엇인지 보세요.", ans:["git status", "git status -s", "git status --short", "git status -sb"], a:1, why:"커밋하기 전에 모르는 파일이나 사진, 백업이 섞였는지 확인합니다.", ref:"#cmd-git"},
+    {lv:4, q:"[직접 입력] GitHub의 새 기록을 받기만 하세요. 내 파일은 아직 바꾸지 않습니다.", ans:["git fetch", "git fetch origin", "git fetch --all"], a:1, why:"git pull은 받은 뒤 바로 합치기까지 합니다. fetch는 받기만 합니다.", ref:"#cmd-git"},
+    {lv:4, q:"[직접 입력] 받아 온 main의 최신을 지금 내 가지에 합치세요.", ans:["git merge origin/main"], a:1, why:"origin/main은 원격 main을 받아 둔 것입니다. 충돌이 나면 멈추고 묻습니다.", ref:"#cmd-git"},
+    {lv:3, q:"[빈칸 채우기] 배터리 값을 한 번만 보세요.", tpl:"ros2 topic echo /ros_robot_controller/battery ____", ans:["--once", "-1", "ros2 topic echo /ros_robot_controller/battery --once"], a:1, why:"--once가 없으면 값이 계속 나옵니다. 7000이 7.0 V입니다.", ref:"#cmd-robot"},
+    {lv:4, q:"[직접 입력] 바퀴 명령 토픽 /controller/cmd_vel 을 받는 쪽이 몇인지 보세요.", ans:["ros2 topic info /controller/cmd_vel", "ros2 topic info /controller/cmd_vel -v", "ros2 topic info -v /controller/cmd_vel", "ros2 topic info /controller/cmd_vel --verbose", "ros2 topic info --verbose /controller/cmd_vel"], a:1, why:"Subscription count가 1이어야 합니다. 2 이상이면 다른 로봇과 섞였을 수 있습니다.", ref:"#cmd-robot"},
+    {lv:3, q:"[빈칸 채우기] 정지 프로그램이 하나만 켜졌는지 보세요. 찾는 명령 자신은 빼야 합니다.", tpl:"ps -eo pid,args | grep stop_guard | ____", ans:["grep -v grep"], a:1, why:"grep -v는 그 글자가 든 줄을 뺍니다. 빼지 않으면 찾는 명령까지 한 줄로 세게 됩니다.", ref:"#cmd-robot"},
+    {lv:3, q:"[빈칸 채우기] 비상용 '멈춰'를 1초에 10번씩 계속 보내세요. (바퀴를 띄우고 정지 담당이 있을 때만)", tpl:"ros2 topic pub ____ /controller/cmd_vel geometry_msgs/msg/Twist \"{}\"", ans:["-r 10", "--rate 10", "-r10"], a:1, why:"-r은 1초에 몇 번 보낼지입니다. 값이 빈 Twist는 모든 속도가 0입니다. --once로 보내면 한 번뿐이라 놓칠 수 있습니다.", ref:"#cmd-stop"},
+    {lv:3, q:"[빈칸 채우기] PowerShell에서 10초를 기다렸다가 이 PC의 와이파이를 끊으세요.", tpl:"Start-Sleep -Seconds 10; ____", ans:["netsh wlan disconnect"], a:1, why:"기다리는 동안 패널 버튼을 누르고 있어야, 누른 채로 끊긴 상황이 됩니다.", ref:"#cmd-stop"}
   ],
   /* 지난 학습: 이전 학습 노트의 시험을 옮긴 것 */
   quizOld: [
@@ -1144,7 +1221,17 @@ const DATA = {
     {lv:3, q:"문서를 조각낼 때 앞뒤를 조금 겹치게(overlap) 자르는 이유는?", c:["파일을 작게 하려고", "경계에서 잘린 문장이 한쪽 조각에는 온전히 남게 하려고", "검색을 막으려고", "번역하려고"], a:1, why:"너무 작게 자르면 앞뒤 뜻이 끊기고, 너무 크게 자르면 관계없는 내용이 섞입니다.", ref:"#cls-ai"},
     {lv:3, q:"신경망에 비선형 활성화 함수를 넣는 이유는?", c:["계산을 줄이려고", "층을 쌓아도 직선 관계만 나오는 것을 벗어나 복잡한 모양을 배우려고", "글자를 읽으려고", "GPU를 끄려고"], a:1, why:"ReLU는 음수를 0으로, 양수를 그대로 내보내는 간단한 비선형 함수입니다.", ref:"#cls-ai"},
     {lv:3, q:"LLM이 직접 답하지 않고 정해 둔 함수(날씨 조회 등)를 부르게 하는 방법은?", c:["RAG", "파인튜닝", "크롤링", "Function Calling(도구 호출)"], a:3, why:"RAG는 문서를 찾아 근거로 주는 것이고, 도구 호출은 지금 값이 필요한 일을 함수에 맡기는 것입니다.", ref:"#cls-ai"},
-    {lv:3, q:"넘파이에서 view()로 만든 배열의 값을 바꾸면?", c:["원본도 같이 바뀐다", "원본은 그대로다", "오류가 난다", "원본이 지워진다"], a:0, why:"view는 같은 메모리를 봅니다. 따로 두려면 copy()를 씁니다.", ref:"#cls-data"}
+    {lv:3, q:"넘파이에서 view()로 만든 배열의 값을 바꾸면?", c:["원본도 같이 바뀐다", "원본은 그대로다", "오류가 난다", "원본이 지워진다"], a:0, why:"view는 같은 메모리를 봅니다. 따로 두려면 copy()를 씁니다.", ref:"#cls-data"},
+    {lv:4, q:"[빈칸 채우기 · SQL] 부서가 없는 사원까지 모두 나오게 하세요.", tpl:"select e.ename, d.dname from emp e ____ dept d on e.deptno = d.deptno;", ans:["left join", "left outer join"], sql:1, a:1, why:"왼쪽 표(emp)의 줄을 모두 남깁니다. outer는 써도 되고 안 써도 됩니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[빈칸 채우기] React 상태 items는 그대로 두고 새 값을 더한 새 배열을 만드세요.", tpl:"setItems([____, '새 값'])", ans:["...items"], a:1, why:"점 세 개(...)는 배열을 펼칩니다. 새 배열이라 React가 바뀐 것을 알아챕니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력] penv라는 이름의 파이썬 가상환경을 만드세요.", ans:["python -m venv penv", "py -m venv penv", "python3 -m venv penv"], a:1, why:"-m venv는 venv 기능을 실행하라는 뜻이고, 마지막이 만들 폴더 이름입니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력] numpy를 설치하세요.", ans:["pip install numpy", "python -m pip install numpy", "py -m pip install numpy", "pip3 install numpy", "python3 -m pip install numpy"], a:1, why:"가상환경을 켠 뒤에 쳐야 그 프로젝트에만 설치됩니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력] my-work라는 새 가지를 만들면서 바로 옮겨 가세요.", ans:["git checkout -b my-work", "git switch -c my-work", "git switch --create my-work"], a:1, why:"checkout -b와 switch -c는 같은 일을 합니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력 · SQL] emp 표의 모든 칸과 모든 줄을 조회하세요.", ans:["select * from emp"], sql:1, a:1, why:"별표는 모든 칸입니다. where가 없으면 모든 줄이 나옵니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력 · SQL] emp 표에서 부서번호(deptno)가 30인 사원의 ename, sal을 조회하세요. (칸 순서대로)", ans:["select ename, sal from emp where deptno=30"], sql:1, a:1, why:"where는 줄을 고르고, select 뒤에는 보고 싶은 칸을 적습니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력] Django에서 적어 둔 변경을 DB 표에 적용하세요.", ans:["python manage.py migrate", "py manage.py migrate", "python3 manage.py migrate"], a:1, why:"makemigrations가 파일로 적고, migrate가 적용합니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력 · SQL] emp 표에서 부서번호(deptno)마다 급여(sal) 평균을 구하세요. (부서번호, 평균 순서)", ans:["select deptno, avg(sal) from emp group by deptno"], sql:1, a:1, why:"group by로 묶은 칸은 그대로, 나머지는 avg 같은 계산으로 보여 줍니다.", ref:"#cls-cmd"},
+    {lv:4, q:"[직접 입력] main.py 안의 app(FastAPI)을 uvicorn으로 켜세요.", ans:["uvicorn main:app", "uvicorn main:app --reload", "python -m uvicorn main:app", "py -m uvicorn main:app", "python -m uvicorn main:app --reload", "py -m uvicorn main:app --reload", "python3 -m uvicorn main:app"], a:1, why:"앞은 파일 이름, 뒤는 그 안의 변수 이름입니다. --reload를 붙이면 고칠 때마다 다시 켜집니다.", ref:"#cls-cmd"}
   ],
   quizTripa: [
     {lv:1, q:"TRIPA는 어떤 서비스인가요?", c:["로봇 관제", "쇼핑몰", "여행 일정을 짜고 관리하는 웹", "게임"], a:2, why:"여행을 만들고, 장소와 비용을 관리하고, AI 채팅으로 일정을 도움받습니다.", ref:"#tripa-what"},
@@ -1161,7 +1248,12 @@ const DATA = {
     {lv:3, q:"여행지 정보를 미리 넣는 작업을 밤에 돌린 이유는?", c:["밤에 서버가 싸서", "낮에 쓸 외부 API 사용량을 아끼려고", "사진이 밝아서", "DB가 밤에만 열려서"], a:1, why:"낮 시험이 쓸 외부 API 사용량과 겹치지 않게 시간을 옮겼습니다.", ref:"#tripa-learn"},
     {lv:3, q:"AI 서버에 토큰을 둔 뒤, 토큰 없이 부르면?", c:["200", "401", "404", "500"], a:1, why:"아무나 AI 서버를 부르지 못하게 막습니다. Django를 거친 요청은 정상으로 처리됩니다.", ref:"#tripa-arch"},
     {lv:3, q:"이번 프로젝트가 TRIPA와 달리 PostgreSQL을 고른 가장 큰 이유는?", c:["무료라서", "수업에서 배워서", "화면이 예뻐서", "'로봇 한 대에 진행 중 작업 하나'를 DB가 직접 막아 줘서"], a:3, why:"조건이 붙은 유일 규칙을 DB에 걸 수 있습니다.", ref:"#l9"},
-    {lv:3, q:"일하는 방식에서 TRIPA와 가장 크게 바뀐 점은?", c:["기능 하나를 끝까지 맡던 것에서 폴더마다 주인을 둔 것", "PR을 안 쓴다", "회의를 없앴다", "혼자 한다"], a:0, why:"폴더 주인이 한 명이라 같은 파일을 동시에 고치는 일이 줄어듭니다.", ref:"#l10"}
+    {lv:3, q:"일하는 방식에서 TRIPA와 가장 크게 바뀐 점은?", c:["기능 하나를 끝까지 맡던 것에서 폴더마다 주인을 둔 것", "PR을 안 쓴다", "회의를 없앴다", "혼자 한다"], a:0, why:"폴더 주인이 한 명이라 같은 파일을 동시에 고치는 일이 줄어듭니다.", ref:"#l10"},
+    {lv:4, q:"[빈칸 채우기] 설정을 바꾼 뒤 서버의 my-app 서비스를 다시 켜세요.", tpl:"sudo systemctl ____ my-app", ans:["restart"], a:1, why:"설정 파일은 켤 때 읽으므로 다시 켜야 반영됩니다. status로 켜졌는지 봅니다.", ref:"#tripa-cmd"},
+    {lv:4, q:"[빈칸 채우기] 같은 자료가 두 번 생기지 않게, 있으면 가져오고 없으면 만드세요.", tpl:"obj, created = Place.objects.____(day=day, name=name)", ans:["get_or_create"], a:1, why:"created는 새로 만들었으면 True입니다. 동시에 들어온 요청까지 막으려면 DB에도 유일 규칙을 둡니다.", ref:"#tripa-cmd"},
+    {lv:4, q:"[빈칸 채우기] 비밀번호를 저장하기 전에 해시로 바꾸세요. (Django)", tpl:"member.password = ____(raw_password)", ans:["make_password"], a:1, why:"로그인할 때는 check_password로 견줍니다. 해시는 원래 글자로 되돌릴 수 없습니다.", ref:"#tripa-cmd"},
+    {lv:4, q:"[직접 입력] 표가 바뀐 PR을 받았습니다. 내 DB에 반영하세요. (Django)", ans:["python manage.py migrate", "py manage.py migrate", "python3 manage.py migrate"], a:1, why:"받은 사람마다 자기 DB에 한 번씩 해야 합니다. 안 하면 없는 칸을 찾다가 오류가 납니다.", ref:"#tripa-cmd"},
+    {lv:4, q:"[직접 입력] app.log의 마지막 5줄을 보세요.", ans:["tail -5 app.log", "tail -n 5 app.log", "tail -n5 app.log"], a:1, why:"-f를 붙이면 새로 쌓이는 기록을 계속 볼 수 있습니다.", ref:"#tripa-cmd"}
   ]
 };
 
@@ -1261,7 +1353,21 @@ function lvStat(l){ const q = lvQ(l), done = q.filter(x => x.q in qs.ans); retur
 function lvOpen(l){ return l === 1 || passed(l - 1); }
 function teamQ(){ return qs.sub !== "robot" ? [] : allQuiz().filter(q => typeof q.lv !== "number"); }
 function wrongQ(){ return (qs.sub === "robot" ? allQuiz() : bank()).filter(q => qs.wrong.includes(q.q)); }
+/* 직접 입력 문제(ans가 있는 것): 띄어쓰기와 둥근 따옴표 차이는 봐준다. SQL은 대소문자와 끝의 ;도 봐준다. 점수는 맞으면 1, 틀리면 0. */
+function qNorm(t, sql){
+  t = String(t).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "--").replace(/\s+/g, " ").trim();
+  return sql ? t.toLowerCase().replace(/;\s*$/, "").replace(/\s*([=,()<>])\s*/g, "$1").trim() : t;
+}
+function qMatch(q, t){ const v = qNorm(t, q.sql); return q.ans.some(a => qNorm(a, q.sql) === v || (q.tpl && qNorm(q.tpl.replace("____", () => a), q.sql) === v)); }
+function qInput(q, i, picked){
+  const done = picked !== undefined, ok = picked === 1, mine = (qs.txt || {})[q.q] || "";
+  return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt"><span class="lv">${esc(LVN[q.lv])}</span>${esc(q.q)}</div>
+    ${q.tpl ? `<div class="cmd">${esc(q.tpl)}</div>` : ""}
+    <form class="inp"><input type="text" aria-label="답 입력" placeholder="${q.tpl ? "빈칸에 들어갈 것" : "여기에 입력"}" value="${done ? esc(mine) : ""}" class="${done ? (ok ? "right" : "wrong") : ""}"${done ? " readonly" : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${done ? "" : '<button type="submit" class="btn">확인</button>'}</form>
+    <div class="ex"><b>${ok ? "맞음" : "정답"}</b> <code>${esc(q.tpl ? q.tpl.replace("____", () => q.ans[0]) : q.ans[0])}</code><br>${esc(q.why)}${q.ref ? ` <a href="${q.ref}">관련 내용 보기</a>` : ""}</div></div>`;
+}
 function qCard(q, i, picked){
+  if (q.ans) return qInput(q, i, picked);
   const done = picked !== undefined;
   return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt"><span class="lv">${esc(typeof q.lv === "number" ? LVN[q.lv] : q.lv)}</span>${esc(q.q)}</div>
     <div class="chs">${q.c.map((c, k) => `<button type="button" class="c${done && k === q.a ? " right" : ""}${done && k === picked && k !== q.a ? " wrong" : ""}" data-k="${k}"${done ? " disabled" : ""}>${esc(c)}</button>`).join("")}</div>
@@ -1289,9 +1395,16 @@ function drawQuiz(){
   drawQuizBar();
 }
 $("#lvBar").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return; qView = b.dataset.v; $("#lvMsg").hidden = true; drawQuiz(); });
-$("#qList").addEventListener("click", e => {
-  const b = e.target.closest("button.c"); if (!b || b.disabled) return;
-  const box = b.closest(".q"), i = +box.dataset.i, q = qShown[i], k = +b.dataset.k, l = +qView;
+$("#qList").addEventListener("click", e => { const b = e.target.closest("button.c"); if (b && !b.disabled) qAnswer(b.closest(".q"), +b.dataset.k); });
+$("#qList").addEventListener("submit", e => {
+  e.preventDefault();
+  const box = e.target.closest(".q"), f = box.querySelector("input"), q = qShown[+box.dataset.i];
+  if (f.readOnly || !f.value.trim()){ f.focus(); return; }
+  (qs.txt = qs.txt || {})[q.q] = f.value.trim();
+  qAnswer(box, qMatch(q, f.value) ? 1 : 0);
+});
+function qAnswer(box, k){
+  const i = +box.dataset.i, q = qShown[i], l = +qView;
   if (l) qs.ans[q.q] = k;
   qs.wrong = qs.wrong.filter(x => x !== q.q);
   if (k !== q.a) qs.wrong.push(q.q);
@@ -1302,7 +1415,7 @@ $("#qList").addEventListener("click", e => {
       m.hidden = false; if (nx) $("#qNext").onclick = () => { qView = String(l + 1); m.hidden = true; drawQuiz(); $("#lvBar").scrollIntoView({block:"center"}); };
       m.scrollIntoView({block:"center"}); } }
   saveQuiz(); drawQuizBar();
-});
+}
 function pickSub(k){ qs.sub = k; qView = "1"; $("#lvMsg").hidden = true; saveQuiz(); drawQuiz(); }
 $("#subBar").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (b) pickSub(b.dataset.s); });
 document.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => { pickSub(b.dataset.quiz); location.hash = "#quiz"; });
