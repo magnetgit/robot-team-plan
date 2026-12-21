@@ -940,7 +940,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
 <section class="tab" id="quiz" aria-label="시험">
   <div>
     <h2>이해 확인 시험</h2>
-    <p class="sub">큰 주제를 고르고 1단계(쉬움)부터 풉니다. 고르기, 맞다/아니다, 코드 읽기, 순서 맞추기가 섞여 있습니다. 통과 기록은 항목마다 따로 남습니다. 높은 단계의 <b>[빈칸 채우기]</b>와 <b>[직접 입력]</b> 문제는 명령이나 코드를 그대로 쳐 봅니다. 글자만 채점하고 실행하지 않습니다. <b>한 단계를 모두 풀고 80% 이상 맞히면 다음 단계가 열립니다.</b> 모자라면 그 단계를 다시 풉니다. 고르거나 입력하면 바로 채점되고, 틀린 문제는 오답 노트에 쌓입니다. 기록은 이 브라우저에만 저장하고 서버에 보내지 않습니다.</p>
+    <p class="sub">큰 주제를 고르고 1단계(쉬움)부터 풉니다. <b>한 회차는 문제 은행에서 무작위로 뽑은 10문제</b>라서 사람마다, 다시 풀 때마다 문제가 달라집니다. <b>80% 이상 맞히면 다음 단계가 열립니다.</b> 높은 단계의 <b>[빈칸 채우기]</b>와 <b>[직접 입력]</b> 문제는 명령이나 코드를 그대로 쳐 봅니다. 글자만 채점하고 실행하지 않습니다. 끝낸 회차는 날짜, 정답률과 함께 <b>내 기록</b>에 남고, 틀린 문제는 오답 노트에 쌓입니다. 기록은 이 브라우저에만 저장하고 서버에 보내지 않습니다.</p>
     <div class="quizbar" id="subBar" role="group" aria-label="시험 항목 고르기"></div>
     <div class="quizbar" id="lvBar" role="group" aria-label="단계 고르기"></div>
     <p class="small muted" id="qScore" aria-live="polite" style="margin:0 0 12px"></p>
@@ -959,6 +959,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
   </div>
 </footer>
 
+<script src="quiz-bank.js"></script>
 <script>
 const DATA = {
   updated: "2026-12-21 11:00",
@@ -1569,28 +1570,63 @@ $("#open").innerHTML = DATA.open.map(o => `<div class="card recard"><span class=
 $("#reTop").innerHTML = DATA.open.filter(o => o.top).map(o => `<li><b>${esc(o.t)}</b> · ${esc(o.n)}</li>`).join("");
 $("#reCount").textContent = DATA.open.length + "건";
 
-/* 시험: 한 단계를 다 풀고 80% 이상 맞히면 다음 단계가 열린다 (docs/사이트-설계.md, 이전 학습 노트와 같은 기준).
-   문제는 순서가 아니라 글로 기억해서, 문제를 더해도 기록이 어긋나지 않는다. */
-const KEY = "robotTeamQuiz2", OLDKEY = "robotTeamWrong", PASS = 0.8;
+/* 시험: 단계마다 문제 은행에서 10문제를 무작위로 뽑는다. 80% 이상 맞히면 다음 단계가 열린다.
+   다시 풀면 덜 나온 문제부터 새로 뽑고, 끝낸 회차는 날짜·정답률과 함께 이 브라우저에 남긴다.
+   문제 은행 = 이 파일의 DATA.quiz… + quiz-bank.js(문제를 더하는 방법은 그 파일 맨 위). */
+const KEY = "robotTeamQuiz3", OLDKEY = "robotTeamQuiz2", OLDKEY1 = "robotTeamWrong", PASS = 0.8, RUN_N = 10, KEEP_RUNS = 20, KEEP_REC = 500;
 const LVN = {1:"1단계 쉬움", 2:"2단계 보통", 3:"3단계 어려움", 4:"4단계 심화"}, LVS = [1, 2, 3, 4];
-/* 시험 항목. 새 항목은 DATA에 문제 묶음을 넣고 여기에 한 줄 더한다. */
-const SUBS = [["robot","로봇 프로젝트",DATA.quiz],["old","ROS 2·1호기 실습",DATA.quizOld],["sql","SQL·DB",DATA.quizSql],["py","파이썬",DATA.quizPy],["web","웹 (Django·React)",DATA.quizWeb],["ai","AI",DATA.quizAi],["git","Git·리눅스",DATA.quizGit],["tripa","TRIPA",DATA.quizTripa]];
-const bank = () => SUBS.find(x => x[0] === qs.sub)[2], lvls = () => LVS.filter(l => bank().some(q => q.lv === l)), passed = l => !!(qs.pass[qs.sub] || {})[l];
-let qs = {ans:{}, pass:{}, wrong:[], sub:"robot"}, qView = "1";
+/* 시험 항목. 새 항목은 DATA에 문제 묶음을 넣고 여기에 한 줄 더한다. 마지막 칸은 '관련 내용 보기'가 갈 곳 */
+const MORE = window.QUIZ_MORE || {};
+const SUBS = [["robot","로봇 프로젝트",DATA.quiz,"#learn"],["old","ROS 2·1호기 실습",DATA.quizOld,"#prev"],["sql","SQL·DB",DATA.quizSql,"#class"],["py","파이썬",DATA.quizPy,"#class"],["web","웹 (Django·React)",DATA.quizWeb,"#class"],["ai","AI",DATA.quizAi,"#class"],["git","Git·리눅스",DATA.quizGit,"#class"],["tripa","TRIPA",DATA.quizTripa,"#tripa"]]
+  .map(([k, n, b, ref]) => [k, n, b.concat(MORE[k] || []), ref]);
+const subOf = k => SUBS.find(x => x[0] === k), lvls = () => LVS.filter(l => subOf(qs.sub)[2].some(q => q.lv === l)), passed = l => !!(qs.pass[qs.sub] || {})[l];
+const R = {int:(a, b) => a + Math.floor(Math.random() * (b - a + 1)), pick:a => a[R.int(0, a.length - 1)],
+  shuffle:a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = R.int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; }, sample:(a, n) => R.shuffle(a).slice(0, n)};
+const qk = q => q.q + "|" + (q.code || "");
+/* pass 통과한 단계, wrong 오답 노트, run 풀고 있는 회차, rec 끝낸 회차 기록, seen 문제마다 나온 횟수 */
+const qNew = sub => ({pass:{}, wrong:[], sub:sub || "robot", run:{}, rec:[], seen:{}});
+let qs = qNew(), qView = "1", logOpen = null, wrongPick = {};
 try {
-  const old = localStorage.getItem(KEY);
-  if (old) qs = Object.assign(qs, JSON.parse(old));
-  else qs.wrong = JSON.parse(localStorage.getItem(OLDKEY) || "[]").map(i => DATA.quiz[i] && DATA.quiz[i].q).filter(Boolean);
-  /* 항목이 없던 때의 통과 기록은 로봇 프로젝트 것 */
-  if (LVS.some(l => qs.pass[l] === 1)) qs.pass = {robot: qs.pass};
-  if (!SUBS.some(x => x[0] === qs.sub)) qs.sub = "robot";
-} catch (e) {}
-function saveQuiz(){ try { localStorage.setItem(KEY, JSON.stringify(qs)); } catch (e) {} }
-function lvQ(l){ return bank().filter(q => q.lv === l); }
-function lvStat(l){ const q = lvQ(l), done = q.filter(x => x.q in qs.ans); return {n:q.length, done:done.length, ok:done.filter(x => qs.ans[x.q] === x.a).length, need:Math.ceil(q.length * PASS)}; }
+  const now = localStorage.getItem(KEY);
+  if (now) qs = Object.assign(qNew(), JSON.parse(now));
+  else {
+    /* 예전 기록에서 통과한 단계와 오답 노트를 이어받는다. 예전 기록은 지우지 않는다 */
+    const old = JSON.parse(localStorage.getItem(OLDKEY) || "null");
+    if (old){ qs.pass = LVS.some(l => old.pass[l] === 1) ? {robot:old.pass} : old.pass || {}; qs.sub = old.sub || "robot"; }
+    const texts = old ? old.wrong || [] : JSON.parse(localStorage.getItem(OLDKEY1) || "[]").map(i => DATA.quiz[i] && DATA.quiz[i].q);
+    SUBS.forEach(([,, b, ref]) => b.forEach(x => { if (!x.make && texts.includes(x.q)) qs.wrong.push(qMake(x, ref)); }));
+  }
+} catch (e) { qs = qNew(); }
+if (!subOf(qs.sub)) qs.sub = "robot";
+/* 저장 공간이 모자라면 오래된 회차의 문제 내용부터 버린다(날짜와 점수는 남는다) */
+function saveQuiz(){
+  for (;;) { try { localStorage.setItem(KEY, JSON.stringify(qs)); return; } catch (e) { const r = qs.rec.find(x => x.q); if (!r) return; delete r.q; delete r.p; delete r.x; } }
+}
+/* 은행의 문제를 이번에 풀 모양으로 만든다: 숫자가 바뀌는 문제는 새로 만들고, 보기 순서를 섞는다 */
+function qMake(x, ref){
+  const q = Object.assign({}, x.make ? x.make(R) : x); delete q.v;
+  if (!q.ref) q.ref = ref;
+  if (q.ans) return q;
+  if (q.ord){ do q.o = R.shuffle(q.ord.map((_, k) => k)); while (q.o.every((k, n) => k === n)); return q; }
+  if (q.c[0] !== "맞다"){ const src = q.c, o = R.shuffle(src.map((_, k) => k)); q.a = o.indexOf(q.a); q.c = o.map(k => src[k]); }
+  return q;
+}
+const qId = x => x.make ? "g:" + x.id : x.q;
+function qHash(s){ let h = 5381; for (const ch of s) h = (h * 33 ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
+function runNow(l){ return qs.run[qs.sub + l]; }
+function newRun(l){
+  const [,, b, ref] = subOf(qs.sub), before = runNow(l);
+  /* 덜 나온 문제가 먼저, 같으면 무작위. 숫자가 바뀌는 문제는 다시 나와도 새 문제라 반만 센다 */
+  const last = new Set(before ? before.id : []);
+  const pool = b.filter(x => x.lv === l).map(x => { const h = qHash(qId(x)); return {x, h, s:(qs.seen[h] || 0) * (x.make ? 0.5 : 1) + (last.has(h) && !x.make ? 1 : 0) + Math.random() * 0.4}; })
+    .sort((a, c) => a.s - c.s).slice(0, RUN_N);
+  pool.forEach(p => { qs.seen[p.h] = (qs.seen[p.h] || 0) + 1; });
+  const got = R.shuffle(pool);
+  return qs.run[qs.sub + l] = {id:got.map(p => p.h), q:got.map(p => qMake(p.x, ref)), p:{}, x:{}, t0:0};
+}
+function runStat(r){ const n = r.q.length, done = Object.keys(r.p).length; return {n, done, ok:r.q.filter((q, i) => r.p[i] === q.a).length, need:Math.ceil(n * PASS)}; }
 function lvOpen(l){ return l === 1 || passed(l - 1); }
 function teamQ(){ return qs.sub !== "robot" ? [] : allQuiz().filter(q => typeof q.lv !== "number"); }
-function wrongQ(){ return (qs.sub === "robot" ? allQuiz() : bank()).filter(q => qs.wrong.includes(q.q)); }
 /* 직접 입력 문제(ans가 있는 것): 띄어쓰기와 둥근 따옴표 차이는 봐준다. SQL(1)은 대소문자와 끝의 ;, 파이썬·JS(2)는 기호 둘레의 띄어쓰기도 봐준다. 점수는 맞으면 1, 틀리면 0. */
 function qNorm(t, sql){
   t = String(t).replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "--").replace(/\s+/g, " ").trim();
@@ -1598,96 +1634,132 @@ function qNorm(t, sql){
   return sql ? t.toLowerCase().replace(/;\s*$/, "").replace(/\s*([=,()<>])\s*/g, "$1").trim() : t;
 }
 function qMatch(q, t){ const v = qNorm(t, q.sql); return q.ans.some(a => qNorm(a, q.sql) === v || (q.tpl && qNorm(q.tpl.replace("____", () => a), q.sql) === v)); }
-function qInput(q, i, picked){
-  const done = picked !== undefined, ok = picked === 1, mine = (qs.txt || {})[q.q] || "";
-  return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt"><span class="lv">${esc(LVN[q.lv])}</span>${esc(q.q)}</div>
+function qLv(q){ return `<span class="lv">${esc(typeof q.lv === "number" ? LVN[q.lv] : q.lv)}</span>`; }
+function qRef(q){ return q.ref ? ` <a href="${q.ref}">관련 내용 보기</a>` : ""; }
+function qInput(q, i, picked, txt){
+  const done = picked !== undefined, ok = picked === 1;
+  return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt">${qLv(q)}${esc(q.q)}</div>
     ${q.tpl ? `<div class="cmd">${esc(q.tpl)}</div>` : ""}
-    <form class="inp"><input type="text" aria-label="답 입력" placeholder="${q.tpl ? "빈칸에 들어갈 것" : "여기에 입력"}" value="${done ? esc(mine) : ""}" class="${done ? (ok ? "right" : "wrong") : ""}"${done ? " readonly" : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${done ? "" : '<button type="submit" class="btn">확인</button>'}</form>
-    <div class="ex"><b>${ok ? "맞음" : "정답"}</b> <code>${esc(q.tpl ? q.tpl.replace("____", () => q.ans[0]) : q.ans[0])}</code><br>${esc(q.why)}${q.ref ? ` <a href="${q.ref}">관련 내용 보기</a>` : ""}</div></div>`;
+    <form class="inp"><input type="text" aria-label="답 입력" placeholder="${q.tpl ? "빈칸에 들어갈 것" : "여기에 입력"}" value="${done ? esc(txt || "") : ""}" class="${done ? (ok ? "right" : "wrong") : ""}"${done ? " readonly" : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${done ? "" : '<button type="submit" class="btn">확인</button>'}</form>
+    <div class="ex"><b>${ok ? "맞음" : "정답"}</b> <code>${esc(q.tpl ? q.tpl.replace("____", () => q.ans[0]) : q.ans[0])}</code><br>${esc(q.why)}${qRef(q)}</div></div>`;
 }
 /* 순서 맞추기(ord가 있는 것): 고른 차례대로 번호가 붙고, 다 고르면 채점한다. 마지막에 고른 것은 다시 누르면 빠진다. */
-const ordNow = {};
-function ordMix(q){
-  let h = 7; for (const ch of q.q) h = (h * 31 + ch.codePointAt(0)) >>> 0;
-  const a = q.ord.map((_, k) => k);
-  for (let k = a.length - 1; k > 0; k--){ h = (h * 1103515245 + 12345) >>> 0; const j = (h >>> 8) % (k + 1); [a[k], a[j]] = [a[j], a[k]]; }
-  if (a.every((x, k) => x === k)) a.push(a.shift());
-  return a;
-}
-function qOrder(q, i, picked){
-  const done = picked !== undefined, sel = done ? ((qs.txt || {})[q.q] || []) : (ordNow[q.q] || []), show = done && sel.length ? sel : ordMix(q);
-  return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt"><span class="lv">${esc(LVN[q.lv])}</span>${esc(q.q)}</div>
+let ordNow = {};
+function qOrder(q, i, picked, txt){
+  const done = picked !== undefined, sel = done ? (txt || []) : (ordNow[qk(q)] || []), show = done && sel.length ? sel : q.o;
+  return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt">${qLv(q)}${esc(q.q)}</div>
     <div class="chs">${show.map((k, n) => { const at = sel.indexOf(k); return `<button type="button" class="c o${done ? (k === n ? " right" : " wrong") : at >= 0 ? " on" : ""}" data-o="${k}"${done ? " disabled" : ""}><b>${at >= 0 ? at + 1 : "·"}</b> ${esc(q.ord[k])}</button>`; }).join("")}</div>
-    <div class="ex"><b>${picked === 1 ? "맞음" : "바른 순서"}</b> ${q.ord.map(esc).join(" → ")}<br>${esc(q.why)}${q.ref ? ` <a href="${q.ref}">관련 내용 보기</a>` : ""}</div></div>`;
+    <div class="ex"><b>${picked === 1 ? "맞음" : "바른 순서"}</b> ${q.ord.map(esc).join(" → ")}<br>${esc(q.why)}${qRef(q)}</div></div>`;
 }
-function qCard(q, i, picked){
-  if (q.ans) return qInput(q, i, picked);
-  if (q.ord) return qOrder(q, i, picked);
+function qCard(q, i, picked, txt){
+  if (q.ans) return qInput(q, i, picked, txt);
+  if (q.ord) return qOrder(q, i, picked, txt);
   const done = picked !== undefined;
-  return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt"><span class="lv">${esc(typeof q.lv === "number" ? LVN[q.lv] : q.lv)}</span>${esc(q.q)}</div>
+  return `<div class="q${done ? " done" : ""}" data-i="${i}"><div class="qt">${qLv(q)}${esc(q.q)}</div>
     ${q.code ? `<div class="cmd">${esc(q.code)}</div>` : ""}
     <div class="chs">${q.c.map((c, k) => `<button type="button" class="c${done && k === q.a ? " right" : ""}${done && k === picked && k !== q.a ? " wrong" : ""}" data-k="${k}"${done ? " disabled" : ""}>${esc(c)}</button>`).join("")}</div>
-    <div class="ex">${esc(q.why)}${q.ref ? ` <a href="${q.ref}">관련 내용 보기</a>` : ""}</div></div>`;
+    <div class="ex">${esc(q.why)}${qRef(q)}</div></div>`;
+}
+/* 회차 기록 */
+const pct = r => Math.round(r.ok / r.n * 100);
+function fmtAt(t){ const d = new Date(t), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+function fmtDur(s){ return !s || s > 10800 ? "-" : s < 60 ? s + "초" : Math.floor(s / 60) + "분 " + (s % 60) + "초"; }
+function drawRec(){
+  if (logOpen !== null && qs.rec[logOpen] && qs.rec[logOpen].q){ const r = qs.rec[logOpen];
+    return `<p><button type="button" class="btn ghost" data-back="1">← 기록 목록</button></p><h3>${fmtAt(r.t)} · ${esc(subOf(r.s)[1])} ${LVN[r.l]} · ${pct(r)}% (${r.ok}/${r.n})</h3>` + r.q.map((q, i) => qCard(q, i, r.p[i], (r.x || {})[i])).join(""); }
+  if (!qs.rec.length) return `<div class="card">아직 끝낸 회차가 없습니다. 한 회차(${RUN_N}문제)를 끝까지 풀면 날짜와 정답률이 여기에 남습니다.</div>`;
+  const rows = SUBS.map(([k, n]) => { const a = qs.rec.filter(r => r.s === k); if (!a.length) return "";
+    const ok = a.reduce((s, r) => s + r.ok, 0), all = a.reduce((s, r) => s + r.n, 0);
+    return `<tr><td>${n}</td><td>${a.length}번</td><td>${Math.round(ok / all * 100)}%</td><td>${Math.max(...a.map(pct))}%</td><td>${pct(a[a.length - 1])}%</td></tr>`; }).join("");
+  return `<h3>항목별 정답률</h3><div class="tscroll"><table><thead><tr><th>항목</th><th>푼 회차</th><th>평균</th><th>가장 높은 점수</th><th>최근</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3 style="margin-top:18px">회차 기록</h3><div class="tscroll"><table id="recTable"><thead><tr><th>끝낸 때</th><th>항목</th><th>단계</th><th>정답률</th><th>걸린 시간</th><th></th></tr></thead><tbody>${qs.rec.map((r, i) => `<tr><td class="mono">${fmtAt(r.t)}</td><td>${esc(subOf(r.s)[1])}</td><td>${LVN[r.l]}</td><td><span class="pill ${r.ok >= Math.ceil(r.n * PASS) ? "ok" : "warn"}">${pct(r)}%</span> ${r.ok}/${r.n}</td><td>${fmtDur(r.d)}</td><td>${r.q ? `<button type="button" class="btn ghost" data-rec="${i}">다시 보기</button>` : ""}</td></tr>`).reverse().join("")}</tbody></table></div>
+    <p class="small muted">문제와 내가 고른 답은 최근 ${KEEP_RUNS}회차까지, 날짜와 점수는 ${KEEP_REC}회차까지 남습니다.</p>`;
 }
 let qShown = [];
 function drawQuizBar(){
   $("#subBar").innerHTML = SUBS.map(([k, n, b]) => { const ls = LVS.filter(l => b.some(q => q.lv === l)), p = ls.filter(l => (qs.pass[k] || {})[l]).length;
     return `<button type="button" class="btn ${qs.sub === k ? "" : "ghost"}" data-s="${k}" aria-pressed="${qs.sub === k}">${n} <span class="small">${p}/${ls.length}단계 통과</span></button>`; }).join("");
-  $("#lvBar").innerHTML = lvls().map(l => { const s = lvStat(l), o = lvOpen(l);
+  $("#lvBar").innerHTML = lvls().map(l => { const r = runNow(l), s = r ? runStat(r) : {done:0, n:RUN_N}, o = lvOpen(l);
       return `<button type="button" class="btn ${qView === String(l) ? "" : "ghost"}" data-v="${l}" aria-pressed="${qView === String(l)}"${o ? "" : ` disabled title="${LVN[l - 1]}을 통과하면 열립니다"`}>${o ? "" : "🔒 "}${LVN[l]}${passed(l) ? " ✓" : ""} <span class="small">${s.done}/${s.n}</span></button>`; }).join("")
     + (teamQ().length ? `<button type="button" class="btn ${qView === "team" ? "" : "ghost"}" data-v="team" aria-pressed="${qView === "team"}">팀원 기록 문제 <span class="small">${teamQ().length}</span></button>` : "")
-    + `<button type="button" class="btn ${qView === "wrong" ? "" : "ghost"}" data-v="wrong" aria-pressed="${qView === "wrong"}">오답 노트 <span class="small">${wrongQ().length}</span></button>`;
-  const l = +qView;
-  if (l){ const s = lvStat(l), full = s.done === s.n;
-    $("#qScore").textContent = `${LVN[l]}: ${s.n}문제 중 ${s.need}문제 이상 맞히면 통과. 지금 ${s.done}문제 풀어 ${s.ok}개 맞음.` + (passed(l) ? " 통과한 단계입니다." : full ? " 기준에 모자랍니다. 아래 단추로 이 단계를 다시 풀어 보세요." : "");
-  } else $("#qScore").textContent = qView === "team" ? "팀원이 하루 기록에 적은 문제입니다. 단계 통과에는 들어가지 않습니다." : wrongQ().length ? "맞히면 오답 노트에서 빠집니다. 단계 점수는 바뀌지 않습니다." : "오답 노트가 비어 있습니다.";
-  $("#qReset").textContent = l ? "이 단계 다시 풀기" : "시험 기록 모두 지우기";
-  $("#qReset").disabled = l ? !lvStat(l).done : false;
+    + `<button type="button" class="btn ${qView === "wrong" ? "" : "ghost"}" data-v="wrong" aria-pressed="${qView === "wrong"}">오답 노트 <span class="small">${qs.wrong.length}</span></button>`
+    + `<button type="button" class="btn ${qView === "log" ? "" : "ghost"}" data-v="log" aria-pressed="${qView === "log"}">내 기록 <span class="small">${qs.rec.length}</span></button>`;
+  const l = +qView, b = $("#qReset"); b.hidden = qView === "wrong" || qView === "team"; b.disabled = false;
+  if (l){ const s = runStat(runNow(l)), full = s.done === s.n, all = subOf(qs.sub)[2].filter(q => q.lv === l).length;
+    $("#qScore").textContent = `${LVN[l]}: 문제 ${all}개 가운데 ${s.n}개를 뽑았습니다. ${s.need}개 이상 맞히면 통과. 지금 ${s.done}문제 풀어 ${s.ok}개 맞음.` + (passed(l) ? " 통과한 단계입니다." : full ? " 기준에 모자랍니다. 새 문제로 다시 풀어 보세요." : "");
+    b.textContent = full ? "새 문제로 다시 풀기" : "다른 문제로 바꾸기";
+  } else {
+    $("#qScore").textContent = qView === "team" ? "팀원이 하루 기록에 적은 문제입니다. 단계 통과와 회차 기록에는 들어가지 않습니다." : qView === "log" ? "끝까지 푼 회차만 남습니다. 이 브라우저에만 있어서 다른 기기나 팀원에게는 보이지 않습니다." : qs.wrong.length ? "모든 항목의 틀린 문제입니다. 맞히면 오답 노트에서 빠집니다. 단계 점수는 바뀌지 않습니다." : "오답 노트가 비어 있습니다.";
+    b.textContent = "시험 기록 모두 지우기";
+  }
 }
 function drawQuiz(){
   if (+qView && !lvOpen(+qView)) qView = "1";
-  qShown = +qView ? lvQ(+qView) : qView === "team" ? teamQ() : wrongQ();
-  $("#qList").innerHTML = qShown.map((q, i) => qCard(q, i, +qView ? qs.ans[q.q] : undefined)).join("");
+  const l = +qView;
+  if (l){ const r = runNow(l) || newRun(l); qShown = r.q; $("#qList").innerHTML = r.q.map((q, i) => qCard(q, i, r.p[i], r.x[i])).join(""); }
+  else if (qView === "log"){ qShown = []; $("#qList").innerHTML = drawRec(); }
+  else { wrongPick = {}; qShown = qView === "team" ? teamQ() : qs.wrong.slice().reverse(); $("#qList").innerHTML = qShown.map((q, i) => qCard(q, i)).join(""); }
   drawQuizBar();
 }
-$("#lvBar").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (!b || b.disabled) return; qView = b.dataset.v; $("#lvMsg").hidden = true; drawQuiz(); });
-$("#qList").addEventListener("click", e => { 
+function goView(v){ qView = v; logOpen = null; ordNow = {}; $("#lvMsg").hidden = true; drawQuiz(); }
+$("#lvBar").addEventListener("click", e => { const b = e.target.closest("button[data-v]"); if (b && !b.disabled) goView(b.dataset.v); });
+$("#qList").addEventListener("click", e => {
+  const rb = e.target.closest("button[data-rec],button[data-back]");
+  if (rb){ logOpen = rb.dataset.back ? null : +rb.dataset.rec; drawQuiz(); $("#lvBar").scrollIntoView({block:"start"}); return; }
   const b = e.target.closest("button.c"); if (!b || b.disabled) return;
   const box = b.closest(".q");
   if (!b.dataset.o) return qAnswer(box, +b.dataset.k);
-  const i = +box.dataset.i, q = qShown[i], k = +b.dataset.o, sel = ordNow[q.q] = ordNow[q.q] || [];
+  const i = +box.dataset.i, q = qShown[i], id = qk(q), k = +b.dataset.o, sel = ordNow[id] = ordNow[id] || [];
   if (sel[sel.length - 1] === k) sel.pop(); else if (!sel.includes(k)) sel.push(k);
-  if (sel.length < q.ord.length){ box.outerHTML = qCard(q, i, undefined); return; }
-  (qs.txt = qs.txt || {})[q.q] = sel; delete ordNow[q.q];
-  qAnswer(box, sel.every((x, n) => x === n) ? 1 : 0);
+  if (sel.length < q.ord.length){ box.outerHTML = qCard(q, i); return; }
+  delete ordNow[id];
+  qAnswer(box, sel.every((x, n) => x === n) ? 1 : 0, sel);
 });
 $("#qList").addEventListener("submit", e => {
   e.preventDefault();
   const box = e.target.closest(".q"), f = box.querySelector("input"), q = qShown[+box.dataset.i];
   if (f.readOnly || !f.value.trim()){ f.focus(); return; }
-  (qs.txt = qs.txt || {})[q.q] = f.value.trim();
-  qAnswer(box, qMatch(q, f.value) ? 1 : 0);
+  qAnswer(box, qMatch(q, f.value) ? 1 : 0, f.value.trim());
 });
-function qAnswer(box, k){
-  const i = +box.dataset.i, q = qShown[i], l = +qView;
-  if (l) qs.ans[q.q] = k;
-  qs.wrong = qs.wrong.filter(x => x !== q.q);
-  if (k !== q.a) qs.wrong.push(q.q);
-  box.outerHTML = qCard(q, i, k);
-  if (l && !passed(l)){ const s = lvStat(l);
-    if (s.done === s.n && s.ok >= s.need){ (qs.pass[qs.sub] = qs.pass[qs.sub] || {})[l] = 1; const m = $("#lvMsg"), nx = lvls().includes(l + 1);
-      m.innerHTML = `<b>${LVN[l]} 통과!</b> ${s.n}문제 중 ${s.ok}개 맞음. ${nx ? `${LVN[l + 1]}이 열렸습니다. <button type="button" class="btn" id="qNext">${LVN[l + 1]} 풀기</button>` : "이 항목의 모든 단계를 통과했습니다."}`;
-      m.hidden = false; if (nx) $("#qNext").onclick = () => { qView = String(l + 1); m.hidden = true; drawQuiz(); $("#lvBar").scrollIntoView({block:"center"}); };
-      m.scrollIntoView({block:"center"}); } }
+function qAnswer(box, k, txt){
+  const i = +box.dataset.i, q = qShown[i], l = +qView, id = qk(q);
+  qs.wrong = qs.wrong.filter(x => qk(x) !== id);
+  if (k !== q.a) qs.wrong = qs.wrong.concat(q).slice(-200);
+  box.outerHTML = qCard(q, i, k, txt);
+  if (l){ const r = runNow(l); if (!r.t0) r.t0 = Date.now(); r.p[i] = k; if (txt !== undefined) r.x[i] = txt;
+    const s = runStat(r); if (s.done === s.n) endRun(l, r, s); }
   saveQuiz(); drawQuizBar();
 }
-function pickSub(k){ qs.sub = k; qView = "1"; $("#lvMsg").hidden = true; saveQuiz(); drawQuiz(); }
+function endRun(l, r, s){
+  const ok = s.ok >= s.need, first = ok && !passed(l), next = lvls().includes(l + 1) && (ok || passed(l));
+  if (ok) (qs.pass[qs.sub] = qs.pass[qs.sub] || {})[l] = 1;
+  const t = Date.now();
+  qs.rec.push({t, d:Math.round((t - r.t0) / 1000), s:qs.sub, l, n:s.n, ok:s.ok, q:r.q, p:r.p, x:r.x});
+  if (window.quizRunDone) window.quizRunDone(qs.rec[qs.rec.length - 1]);  /* quiz-cloud.js: 로그인했으면 팀 기록에도 보낸다 */
+  qs.rec = qs.rec.slice(-KEEP_REC);
+  qs.rec.slice(0, -KEEP_RUNS).forEach(x => { delete x.q; delete x.p; delete x.x; });
+  const m = $("#lvMsg");
+  m.innerHTML = `<b>${LVN[l]} ${ok ? "통과!" : "기준에 모자랍니다."}</b> ${s.n}문제 중 ${s.ok}개 맞음 (정답률 ${Math.round(s.ok / s.n * 100)}%). ${first ? (next ? `${LVN[l + 1]}이 열렸습니다. ` : "이 항목의 모든 단계를 통과했습니다. ") : ""}내 기록에 남겼습니다.
+    <div class="quizbar" style="margin:10px 0 0">${next ? `<button type="button" class="btn" data-go="next">${LVN[l + 1]} 풀기</button>` : ""}<button type="button" class="btn ${next ? "ghost" : ""}" data-go="again">새 문제로 다시 풀기</button><button type="button" class="btn ghost" data-go="log">내 기록 보기</button></div>`;
+  m.hidden = false; m.scrollIntoView({block:"center"});
+}
+$("#lvMsg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-go]"); if (!b) return;
+  const l = +qView;
+  if (b.dataset.go === "again") newRun(l);
+  goView(b.dataset.go === "next" ? String(l + 1) : b.dataset.go === "log" ? "log" : qView);
+  saveQuiz(); $("#lvBar").scrollIntoView({block:"center"});
+});
+function pickSub(k){ qs.sub = k; goView("1"); saveQuiz(); }
 $("#subBar").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (b) pickSub(b.dataset.s); });
 document.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => { pickSub(b.dataset.quiz); location.hash = "#quiz"; });
 $("#qReset").onclick = () => {
-  if (+qView) lvQ(+qView).forEach(q => delete qs.ans[q.q]);
-  else { if (!confirm("푼 기록, 통과한 단계, 오답 노트를 모두 지울까요?")) return; qs = {ans:{}, pass:{}, wrong:[], sub:qs.sub}; qView = "1"; }
-  $("#lvMsg").hidden = true; saveQuiz(); drawQuiz(); $("#lvBar").scrollIntoView({block:"center"});
+  const l = +qView;
+  if (l){ const s = runStat(runNow(l));
+    if (s.done && s.done < s.n && !confirm("지금 회차를 그만두고 새 문제를 뽑을까요? 끝내지 않은 회차는 기록에 남지 않습니다.")) return;
+    newRun(l); goView(qView);
+  } else { if (!confirm("통과한 단계, 회차 기록, 오답 노트를 모두 지울까요? 되돌릴 수 없습니다.")) return; qs = qNew(qs.sub); goView("1"); }
+  saveQuiz(); $("#lvBar").scrollIntoView({block:"center"});
 };
 drawQuiz();
 
@@ -1931,5 +2003,6 @@ function route(){
 window.addEventListener("hashchange", route);
 route();
 </script>
+<script src="quiz-cloud.js"></script>
 </body>
 </html>
