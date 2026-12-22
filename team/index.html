@@ -258,7 +258,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
   <div class="wrap">
     <div class="eyebrow">피지컬AI 2 · 로봇 팀 프로젝트 · 12/08 ~ 01/25</div>
     <h1>재활용센터 로봇 팀 프로젝트<br>기록과 학습</h1>
-    <p class="lede">로봇 두 대와 관제 하나로 재활용센터를 만드는 동안의 작업 기록, 그림으로 보는 구조와 흐름, 일정과 결정, 이해 확인 시험을 한 페이지에 모았습니다. 계정 없이 열리고, 사람 이름 대신 역할로 적습니다.</p>
+    <p class="lede">로봇 두 대와 관제 하나로 재활용센터를 만드는 동안의 작업 기록, 그림으로 보는 구조와 흐름, 일정과 결정, 이해 확인 시험을 한 페이지에 모았습니다. 계정 없이 열리고, 사람은 역할과 가운데 글자를 가린 이름으로 적습니다.</p>
     <p class="lede" id="topic-history" style="font-size:15px;opacity:.92"><b>주제가 바뀐 내역</b> · 처음(12/08~12/09)은 플랜 A <b>공장 물류</b>(부품 → 공정함)였고, 12/11 재활용센터 제안(PR 4)을 거쳐 <b>12/14 재활용센터로 확정</b>했습니다(불량품 가려내기·통로 치우기·AI 다음 사람 판정이 실제 일과 맞아서). 12/15 기획 발표를 이 주제로 했고, 12/17 관제 목업 v2에서 화면 용어까지 바꿨습니다(부품 → 재활용품, 공정함 → 수거함, 불량함·순찰 더함).</p>
     <div class="stamp"><span>기록 정리 <b id="updated"></b></span><span>GitHub 자동 갱신 <b id="autoAt">-</b></span><span>지금 단계 <b id="stageNow"></b></span><span><span class="re"></span> = 출처를 다시 찾아봤지만 아직 확인되지 않은 것 (<a href="#recheck" id="reCount"></a>), <span class="re done"></span> = 그 뒤에 확인된 것</span></div>
   </div>
@@ -302,6 +302,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
       <p class="muted small" id="nowSub"></p>
       <h3 style="margin-top:12px">이번에 할 일 <span class="muted small" id="nowFrom" style="font-weight:400"></span></h3>
       <ul class="pts small" id="nowList"></ul>
+      <p class="small" id="nowRoles" style="margin:8px 0 0" hidden><a href="#today-roles">역할별 할 일 자세히 보기</a></p>
     </div>
   </div>
 
@@ -319,7 +320,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
 
   <div>
     <h2>숫자로 보는 지금</h2>
-    <p class="sub">팀 저장소와 기록에서 센 값입니다. PR과 커밋은 자동, 나머지는 12/21 기준.</p>
+    <p class="sub">팀 저장소와 기록에서 센 값입니다. PR과 커밋은 자동, 나머지는 12/22 기준.</p>
     <div class="stats" id="stats"></div>
   </div>
 
@@ -341,6 +342,12 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
       <div class="datebox"><button type="button" class="nb" id="dPrev" aria-label="이전">◀</button><input type="date" id="baseDate" aria-label="기준 날짜"><button type="button" class="nb" id="dNext" aria-label="다음">▶</button><button type="button" class="nb" id="dToday">오늘</button></div>
     </div>
     <div id="roleNote"></div>
+  </div>
+  <div id="today-roles" style="scroll-margin-top:64px" hidden>
+    <h2 id="trTitle"></h2>
+    <p class="sub" id="trNote"></p>
+    <div class="roles" id="trCards"></div>
+    <div class="note2" style="margin-top:14px"><p style="margin:0 0 6px"><b>모두 지킬 것</b> <span id="trRule"></span></p><p style="margin:0"><b>로봇 쓰는 순서</b> <span id="trOrder"></span></p></div>
   </div>
   <div class="card">
     <h3 id="pTitle" style="margin:0">팀 전체</h3>
@@ -664,11 +671,11 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
       </svg>
     </div>
     <div class="tscroll"><table>
-      <thead><tr><th>함께 켜기 전에</th><th>확인 방법</th><th>12/21 현재</th></tr></thead>
+      <thead><tr><th>함께 켜기 전에</th><th>확인 방법</th><th>12/22 현재</th></tr></thead>
       <tbody>
         <tr><td><s>D1 두 로봇의 번호가 다르다</s></td><td>각 로봇에서 번호 확인, <code>ros2 node list</code>에 상대 노드가 안 보임</td><td><span class="pill ok">1호기 4 · 2호기 3</span><span class="re done"></span> 12/21 확인. 서로의 노드가 안 보임</td></tr>
         <tr><td>D2 2호기 조종기 노드가 꺼져 있다</td><td>노드 목록에 <code>joystick_control</code> 없음</td><td><span class="pill warn">켤 때마다 다시 켜질 수 있음</span> 움직이기 직전에 확인</td></tr>
-        <tr><td>D3 각 로봇이 혼자 정지 시험 통과</td><td>버튼·끊김·앞 장애물 각 5/5</td><td><span class="pill warn">2호기</span> 버튼·앞 장애물 5/5, 와이파이 끊기 5/5(12/21)<br><span class="pill warn">1호기</span> 와이파이 끊기 5/5(12/21)<span class="re done"></span> 버튼·앞 장애물 기록 없음<span class="re"></span></td></tr>
+        <tr><td>D3 각 로봇이 혼자 정지 시험 통과</td><td>버튼·끊김·앞 장애물 각 5/5</td><td><span class="pill warn">2호기</span> 버튼·앞 장애물 5/5, 와이파이 끊기 5/5(12/21)<br><span class="pill warn">1호기</span> 와이파이 끊기 5/5(12/21)<span class="re done"></span> 버튼·앞 장애물 기록 없음<span class="re"></span><br><span class="pill bad">1호기 비상정지 실패(12/22)</span> 바퀴를 띄운 시험에서 바로 서지 않은 때가 있음. 고칠 때까지 두 로봇 모두 바닥에서 몰지 않기를 권함<span class="re"></span></td></tr>
         <tr><td>D4 배터리 7.0 V 이상</td><td>배터리 토픽</td><td>움직이기 전마다 다시 잼</td></tr>
         <tr><td>D5 같은 방 지도가 있다</td><td>저장된 지도와 지금 방 비교</td><td><span class="pill warn">새로 만들기로 함</span> 있던 지도에는 치울 상자가 벽으로 들어 있음</td></tr>
       </tbody></table></div>
@@ -958,7 +965,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
 
 <footer>
   <div class="wrap">
-    <p>원본: 팀 저장소 <code>site/team/index.html</code> · 공개본: <code>robot-team-plan/team/</code>. 진행도·push 기록·PR 수·팀원 시험 문제는 팀장 PC의 예약 작업(<code>tools/team_page_update.ps1</code>)이 30분마다 팀 저장소를 받아 <code>team/data.json</code>으로 자동 갱신합니다. 날짜별 작업 기록과 학습 노트는 이 파일 아래쪽의 <code>DATA</code>를 고쳐서 더합니다. 이름·연락처·로봇 주소·키는 넣지 않고, 사람은 역할로 적습니다.</p>
+    <p>원본: 팀 저장소 <code>site/team/index.html</code> · 공개본: <code>robot-team-plan/team/</code>. 진행도·push 기록·PR 수·팀원 시험 문제는 팀장 PC의 예약 작업(<code>tools/team_page_update.ps1</code>)이 30분마다 팀 저장소를 받아 <code>team/data.json</code>으로 자동 갱신합니다. 날짜별 작업 기록과 학습 노트는 이 파일 아래쪽의 <code>DATA</code>를 고쳐서 더합니다. 이름·연락처·로봇 주소·키는 넣지 않고, 사람은 역할과 가운데 글자를 가린 이름으로 적습니다.</p>
     <p>더 보기: <a href="../">팀 프로젝트 운영안</a> · <a href="https://magnetgit.github.io/landerpi-progress/">이전 팀 진행판</a> · <a href="https://magnetgit.github.io/landerpi-progress/study/">이전 학습 노트</a></p>
   </div>
 </footer>
@@ -966,7 +973,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;font-size:13px;color
 <script src="quiz-bank.js"></script><script src="quiz-more.js"></script>
 <script>
 const DATA = {
-  updated: "2026-12-21 11:00",
+  updated: "2026-12-22 11:20",
   today: "2026-12-15",
   phases: [
     {name:"기획", start:"2026-12-08", end:"2026-12-15", fixed:true, mile:"12/15(화) 점심 후 기획 발표"},
@@ -979,15 +986,26 @@ const DATA = {
   ],
   /* 이번에 할 일: 손으로 적은 목록. ids 의 할 일이 모두 확인됨(merged)이 되면 그 줄은 저절로 빠진다.
      until 이 지나거나 남은 줄이 없으면 plan.json(자동 자료)의 하는 중·기한 지난·기한 가까운 할 일을 대신 보여 준다. */
-  now: {written:"2026-12-21", until:"2026-12-24", items:[
-    {t:"2호기: 큰 상자를 치우고 기준 지도 만들기 (끊김 시험은 12/21에 5번 모두 통과)", ids:["W2-RB2"]},
-    {t:"1호기: 정지 시험(버튼·연결 끊기·앞 장애물)과 손목으로 블록 집기 시험", ids:["D1701","D1706"]},
-    {t:"맵 태그(AprilTag): 읽히는 거리를 재고 자리와 크기 다시 잡아 붙이기 (허락은 12/18에 받음)", ids:["D1605"]},
-    {t:"인식: 12/17 사진 200장 저장소에 넣기 → 라벨(피규어 obstacle, 노란 상자 reject_box) → 6차 학습", ids:["D1703"]},
-    {t:"로봇 에이전트: 관제 연결 붙이고 1·2호기에 올리기", ids:["W2-RA","W2-RB"]},
-    {t:"관제 서버: 로봇 연결, 상태·정지·제어권을 DB에 저장", ids:["W2-CA"]},
-    {t:"관제 화면: 실제 로봇 1대 상태 띄우기 (구현 1 목표)", ids:["W2-CB"]}
+  now: {written:"2026-12-22", until:"2026-12-24", items:[
+    {t:"먼저 풀 일, 로봇 B 이*호: 비상정지 뒤에도 바퀴가 도는 문제 고치기. 고친 뒤 1호기 바퀴를 띄우고 다시 시험", ids:["W2-RB"]},
+    {t:"그 뒤에, 로봇 B 이*호: 2호기로 기준 지도 만들기. 비상정지를 고칠 때까지 미루므로 12/24를 넘길 수 있음", ids:["W2-RB2"]},
+    {t:"로봇 A 임*준: 와이파이가 1초 넘게 끊기는지 재기, 조건이 맞으면 1호기 집기 3번", ids:["D1808","D1706"]},
+    {t:"팀장 이*한: X 표시 큐브와 작은 큐브 사진 찍기(2호기 카메라, 바퀴는 안 움직임), 맵 태그가 읽히는 거리 재기", ids:["D2201","D1605"]},
+    {t:"관제 A 이*용(부팀장): 로봇 A에게 접속 정보 주기, 로그인 약속 마무리, 서버에 로봇 상태·정지·제어권 저장", ids:["W2-CA"]},
+    {t:"관제 B 임*석: 관제 화면에 로봇 1대 상태 띄우기(구현 1 목표), 로그인 화면 준비", ids:["W2-CB"]}
   ]},
+  /* 하루치 역할별 할 일(진행도 탭 맨 위). until 이 지나면 저절로 숨는다. later 의 첫 칸: 1 = 비상정지를 고친 뒤, 0 = 바로 가능, 글 = 그 글 그대로 */
+  roles: {date:"2026-12-22", until:"2026-12-24",
+    note:"12/22에 나눈 제안입니다. 팀원들이 아직 확인하지 않았으니 바꿀 점은 팀장에게 알려 주세요.",
+    rows:[
+      {who:"팀장", nm:"이*한", now:["1호기 패널 닫기(로봇 A가 쓰기 전)","출력한 X 마크를 붙여 X 큐브 만들기","2호기 카메라로 사진 찍기: X 큐브 시험용 20장·학습용 50장, 같은 색 상자 안의 멀고 작은 큐브 30장","맵 태그가 몇 m까지 읽히는지 재기"], later:[["사진이 모인 뒤","판정 기준 점수 정하기"]]},
+      {who:"로봇 B", nm:"이*호", now:["비상정지 고치기만 하기(PR 96 댓글)","로봇 A가 1호기를 다 쓴 뒤, 바퀴를 띄우고 10번 다시 시험","결과를 슬랙에 알리기"], later:[[0,"2호기 인터락 확인"],[1,"기준 지도 만들기(기한 12/24)"],[1,"밀려서 서는 거리, 통로 좌표, 약속의 거리 값 재기"]]},
+      {who:"로봇 A", nm:"임*준", now:["1호기 점검(움직이지 않고 보는 것만)","가짜 로봇을 10분 붙여 와이파이가 1초 넘게 끊긴 횟수 세기","조건이 맞으면 집기 3번, 팔 속도와 힘 기록(배터리 7.6 V 이상, 정지 담당이 전원 옆)","끝나면 1호기 넘기기"], later:[[1,"1호기 정지 시험: 버튼·앞 장애물 각 5번"],[1,"1호기 상태를 관제에 보내기"]]},
+      {who:"관제 A", nm:"부팀장 이*용", now:["로봇 A에게 접속 정보 주기(DM으로)","로그인 초안을 약속 문서 13장에 옮기기","로봇 B와 연결 시험할 시간 잡기"], later:[[0,"AI 응답 시간 재기(Bedrock, Ollama)"],[1,"에이전트와 관제 연결 시험"]]},
+      {who:"관제 B", nm:"임*석", now:["관제 화면 마무리(기한 12/24): 로봇 1대의 상태·정지 잠김·제어권·평면 지도","로그인 화면 미리 준비"], later:[[1,"연결 시험 때 화면에 멈춤이 뜨는지 같이 보기"],[1,"끊김 표시 3초가 알맞은지 확인"]]}
+    ],
+    order:"1호기는 로봇 A가 점검과 집기를 끝낸 뒤 로봇 B가 비상정지 시험에 씁니다. 2호기는 팀장이 사진 찍기에 씁니다. 점심 뒤 10분은 모두 모여 치운 장애물을 둘 곳과 사진 전송 방법을 정합니다.",
+    rule:"비상정지를 고칠 때까지 두 로봇 모두 바닥에서 몰지 않기를 권합니다. 로봇을 쓰기 전과 끝난 뒤에 슬랙에 알리고, 바퀴나 팔을 움직일 때는 정지 담당이 전원 옆에 있습니다."},
   stats: [
     {n:"11", t:"팀 저장소 PR (머지 9, 열림 2)", id:"prStat"},
     {n:"17", t:"관제 기능 요구사항 F1~F17"},
@@ -1010,6 +1028,15 @@ const DATA = {
   ],
   cats: {lead:"팀장 업무", robot:"로봇", ctrl:"관제", db:"DB·구조", ai:"인식·AI", doc:"발표·문서", team:"팀 운영"},
   log: [
+    {date:"2026-12-22", wd:"화", stage:"구현 1 다섯째 날", title:"1호기 비상정지 문제 발견, 바닥 주행 보류 권고, 역할별 할 일 다시 나눔", items:[
+      {c:"robot", t:"1호기 바퀴를 띄우고 로봇 에이전트의 비상정지를 시험했는데 실패했다. 첫 시험에서 바퀴가 약 30초 더 돌았고, 다시 한 5번 중 4번만 바로 섰다. 바퀴 프로그램이 명령을 몰아서 처리하다 마지막 '속도 0'을 놓친 것으로 보이지만 확정은 아니다.", r:"PR 96 댓글", re:1},
+      {c:"robot", t:"고치는 일은 로봇 B(이*호)에게 부탁했다. 고친 뒤 바퀴를 띄우고 다시 시험해 모두 설 때까지 PR 96 머지와 2호기 기준 지도를 미루기를 권했다.", r:"PR 96, 할 일 W2-RB2"},
+      {c:"robot", t:"로봇 A(임*준)가 1호기를 움직이지 않고 점검했다. 로봇 번호 4, 배터리 7.64 V, 조종기 노드 꺼짐. 정지 시험과 집기 시험은 아직이다.", r:"PR 106 (머지 전)"},
+      {c:"robot", t:"팀 패널의 주행 토픽을 PC 설정 파일 한 곳에서 정하게 했다. 휴대폰 화면에서는 보기와 정지를 먼저 두고, 보기 전용에서 누른 비상 정지도 로봇까지 가게 고쳤다. 실제 로봇에서는 아직 확인하지 않았다.", r:"PR 103, PR 104", re:1},
+      {c:"ai", t:"맵 태그(AprilTag) 13장과 큐브에 붙일 X 마크 2장의 출력 파일을 만들었다. 태그 크기는 정하지 않았고, 읽히는 거리를 잰 뒤 정한다.", r:"할 일 D1605, D2201"},
+      {c:"ctrl", t:"목업에는 있는데 할 일에 빠져 있던 관제 B 보기 화면과 시뮬레이터, 관제 A 읽기 API를 계획표에 더했다.", r:"PR 92"},
+      {c:"team", t:"오늘 할 일을 역할별로 다시 나눴다. 팀원들이 아직 확인하지 않은 제안이다. 재확인 목록에서 끝난 것은 취소선과 완료로 표시했다.", r:"진행도 탭, PR 105"}
+    ], decide:"비상정지 문제는 로봇 B가 고친다 · 담당을 적을 때는 역할 옆에 가운데 글자를 가린 이름을 같이 적는다"},
     {date:"2026-12-21", wd:"월", stage:"구현 1 넷째 날", title:"사진·인식 준비, 화면 약속 확정, 로봇 시험 순서 정하기", items:[
       {c:"ctrl", t:"화면과 서버가 주고받는 약속을 v1.1로 확정했다. 비상정지와 로그인 방법을 더했다.", r:"PR 66, docs/관제-로봇-약속.md 13장"},
       {c:"ai", t:"12/17에 모은 학습 사진 200장 가운데 사람의 다리·발·손이 나온 4장을 모자이크했다. 모자이크한 사진만 낱장으로 저장소에 넣을 수 있게 규칙을 고쳤다. X 표시 큐브 사진은 아직 없다.", r:"PR 67, PR 68"},
@@ -1114,22 +1141,24 @@ const DATA = {
     ["E18","좌표 검증이 안 됨","관제가 알림. 검증 기준은 임시 값","약속 v1"]
   ],
   todo: [
-    {s:"warn", st:"로봇", t:"2호기: 상자 치우고 기준 지도", m:"W2-RB2, 12/24까지. 끊김 시험은 12/21에 5번 모두 통과. 시작은 팀장이 알림"},
-    {s:"warn", st:"로봇", t:"1호기 번호 확인, 정지 시험, 손목 집기 시험", m:"D1801, D1701, D1706. 기한이 지난 일"},
-    {s:"warn", st:"로봇", t:"맵 태그(AprilTag) 자리와 크기 다시 잡기", m:"D1605. 붙여도 된다는 허락은 12/18에 받음"},
-    {s:"", st:"인식", t:"사진 라벨 → 6차 학습 → 시험셋으로 재기", m:"D1703, D1707, D1803. X 표시 큐브 사진을 더 찍어야 함"},
-    {s:"", st:"관제", t:"서버에 로봇 연결과 DB 저장, 화면에 실제 로봇 1대 상태", m:"W2-CA, W2-CB, 12/24까지. 구현 1의 목표"},
-    {s:"", st:"로봇", t:"로봇 에이전트를 1·2호기에 올리기", m:"W2-RA, W2-RB, 12/24까지"},
+    {s:"bad", st:"먼저", t:"비상정지 뒤에도 바퀴가 도는 문제 고치기", m:"W2-RB, PR 96. 로봇 B 이*호. 고친 뒤 1호기 바퀴를 띄우고 다시 시험"},
+    {s:"warn", st:"로봇", t:"2호기: 상자 치우고 기준 지도", m:"W2-RB2, 로봇 B 이*호. 기한은 12/24지만 비상정지를 고친 뒤로 미루기를 권해 늦어질 수 있음"},
+    {s:"warn", st:"로봇", t:"1호기 정지 시험(버튼·앞 장애물), 손목 집기 시험", m:"D1701, D1706, 로봇 A 임*준. 기한이 지난 일. 정지 시험은 비상정지를 고친 뒤"},
+    {s:"warn", st:"로봇", t:"맵 태그(AprilTag) 자리와 크기 다시 잡기", m:"D1605. 출력 파일은 만듦(12/22). 읽히는 거리는 팀장 이*한이 잼"},
+    {s:"", st:"인식", t:"X 표시 큐브와 작은 큐브 사진 더 찍기", m:"D2201, 12/24까지. 12/22 제안은 팀장 이*한. 빨간·파란 상자 1장씩과 종이 상자 2장은 찍을 사람을 아직 못 정함. 6차 학습은 끝남"},
+    {s:"", st:"관제", t:"서버에 로봇 연결과 DB 저장, 화면에 실제 로봇 1대 상태", m:"W2-CA 관제 A 이*용, W2-CB 관제 B 임*석. 12/24까지. 구현 1의 목표"},
+    {s:"", st:"로봇", t:"로봇 에이전트를 1·2호기에 올리기", m:"W2-RA 로봇 A 임*준, W2-RB 로봇 B 이*호. 12/24까지. 비상정지를 고친 뒤"},
     {s:"", st:"구현 2", t:"12/28부터: 집기·살펴보기·놓기, 통로 열쇠, 작업 배정, 판정 팝업", m:"목표는 01/08까지 기본 시나리오를 실제 로봇에서 한 번 성공"}
   ],
   open: [
     {top:1, done:"12/21", res:"1호기 4, 2호기 3으로 서로 다름. 둘 다 켜져 있을 때 서로의 노드가 안 보임", ref:"docs/로봇에서-재확인.md R7", t:"1호기 로봇 번호(ROS_DOMAIN_ID)", m:"두 대 D1", w:"2호기는 3. 1호기 값은 기록에 없음(12/21 기준)", n:"1호기 터미널에서 echo $ROS_DOMAIN_ID (빈칸이면 0), 2호기와 다른지 확인"},
-    {top:1, t:"2호기가 바닥에서 얼마나 밀려서 서는지", m:"안전 멈춤 S3", w:"바퀴를 띄운 끊김 시험은 5/5(12/21). 바닥에서는 아직 안 달림", n:"기준 지도를 만들 때 천천히 몰며 재기"},
+    {top:1, t:"비상정지를 누르면 바퀴가 매번 서는지", m:"안전 멈춤", w:"12/22 1호기 시험 실패: 처음에 약 30초 더 돌았고, 다시 한 5번 중 1번 바로 안 섬. 원인은 유력한 추정만 있음(PR 96 댓글)", n:"로봇 B가 고친 뒤 바퀴를 띄우고 다시 시험. 12/22 분담은 10번, PR 96 댓글은 정지·비상정지·화살표 놓기 각각 20번을 권함"},
+    {top:1, t:"2호기가 바닥에서 얼마나 밀려서 서는지", m:"안전 멈춤 S3", w:"바퀴를 띄운 끊김 시험은 5/5(12/21). 바닥에서는 아직 안 달림", n:"비상정지를 고친 뒤, 기준 지도를 만들 때 천천히 몰며 재기"},
     {top:1, done:"12/21", res:"와이파이 끊기 5번 중 5번 멈춤. 에이전트와 stop_guard를 켜고 바퀴를 띄운 시험이라, 바닥 주행과 자동 탐색 중 끊김은 포함하지 않음", ref:"PR 100, docs/stop_guard-시험계획-1218.md", t:"1호기 정지 시험: 연결 끊기", m:"두 대 D3", w:"", n:"바퀴를 띄우고 5번"},
-    {top:1, t:"1호기 정지 시험: 버튼·앞 장애물", m:"두 대 D3", w:"연결 끊기는 12/21에 5/5. 버튼과 앞 장애물은 저장소에 시험 기록이 없음", n:"바퀴를 띄우고 각 5번, 정지 담당은 로봇 B"},
+    {top:1, t:"1호기 정지 시험: 버튼·앞 장애물", m:"두 대 D3", w:"연결 끊기는 12/21에 5/5. 버튼과 앞 장애물은 저장소에 시험 기록이 없음", n:"비상정지를 고친 뒤, 바퀴를 띄우고 각 5번"},
     {top:1, t:"1호기 손목 집기의 팔 속도·힘", m:"로봇 안전", w:"지난 기록이 없음", n:"지금 코드의 값을 먼저 적고, 같은 값으로 3번 시험해 결과와 함께 남김(12/21 결정)"},
     {top:1, t:"X 표시 큐브 사진", m:"인식", w:"12/17 사진 200장에 한 장도 없음", n:"50장 이상 새로 찍기"},
-    {t:"맵 태그(AprilTag)의 자리와 크기", m:"구역", w:"지금 그림은 이름표로 보고 그린 초안", n:"출력해서 읽히는 거리를 재고 붙임. 허락은 12/18에 받음(조건 없음)"},
+    {t:"맵 태그(AprilTag)의 자리와 크기", m:"구역", w:"지금 그림은 이름표로 보고 그린 초안", n:"출력 파일은 만듦(12/22). 읽히는 거리를 재고 붙임. 허락은 12/18에 받음(조건 없음)"},
     {t:"로봇 에이전트가 실제 로봇에서 관제와 주고받는지", m:"약속 v1", w:"가짜 로봇과 PC 시험까지만", n:"1호기에 올려 상태 보내기부터 확인"},
     {t:"관제 끊김 1초가 교실 와이파이에서 너무 짧지 않은지", m:"안전 멈춤 S3", w:"가짜 로봇으로 재기로 함(D1808), 결과 없음", n:"10분 동안 신호 간격을 재서 1초를 넘긴 횟수 보기"},
     {t:"판정 기준 점수 (로봇 혼자, AI 혼자 정하는 선)", m:"판정", w:"로봇 시나리오, 발표 v22 9장", n:"종류마다 사진 20장 이상으로 정확도를 잰 뒤 정함"},
@@ -1159,7 +1188,7 @@ const DATA = {
     {lv:3, q:"시험용 사진을 학습에도 쓰면 어떤 문제가 생기나요?", c:["사진이 흐려진다", "이미 본 사진이라 정확도가 실제보다 높게 나온다", "모델이 커진다", "라벨이 사라진다"], a:1, why:"시험셋은 학습에 쓰지 않은 사진이어야 처음 보는 장면에서의 실력을 잴 수 있습니다.", ref:"#l3"},
     {lv:4, q:"큰 상자가 들어 있는 지도를, 상자를 치운 뒤에도 그대로 쓰면?", c:["로봇이 더 빨라진다", "아무 차이가 없다", "지도가 저절로 고쳐진다", "빈 자리를 벽으로 알고 피해 다닌다"], a:3, why:"지금 있는 지도에는 큰 상자 4개가 벽으로 들어 있습니다. 그래서 상자를 치우고 기준 지도를 새로 만듭니다.", ref:"#l7"},
     {lv:4, q:"바닥에 납작하게 붙인 태그가 라이다 지도에 안 나오는 이유는?", c:["라이다는 바닥에서 약 16 cm 높이만 보기 때문에", "태그가 종이라서", "태그가 검은색이라서", "지도 칸이 너무 작아서"], a:0, why:"그래서 태그를 붙이기 전에 지도를 먼저 만들 수 있고, 태그 자리는 자로 재서 맞춥니다.", ref:"#l7"},
-    {lv:4, q:"2호기가 바닥에서 달리기 시작해도 되는 조건(12/21)은?", c:["배터리만 충분하면", "지도가 있으면", "끊김 시험이 5번 중 5번 통과하고 정지 프로그램이 켜져 있으면", "로봇 A가 허락하면"], a:2, why:"끊김 시험을 모두 통과한 뒤, 정지 프로그램이 켜진 것을 달리기 직전에 다시 보고 시작합니다. 정지 담당도 끝까지 옆에 있습니다.", ref:"#plan"},
+    {lv:4, q:"2호기가 바닥에서 달리기 시작해도 되는 조건(12/21)은?", c:["배터리만 충분하면", "지도가 있으면", "끊김 시험이 5번 중 5번 통과하고 정지 프로그램이 켜져 있으면", "로봇 A가 허락하면"], a:2, why:"끊김 시험을 모두 통과한 뒤, 정지 프로그램이 켜진 것을 달리기 직전에 다시 보고 시작합니다. 정지 담당도 끝까지 옆에 있습니다. 12/22에 1호기 비상정지 문제가 나와, 고칠 때까지는 이 조건이 맞아도 바닥 주행을 미루기를 권합니다.", ref:"#plan"},
     {lv:4, q:"[직접 입력] 이 로봇의 번호(ROS_DOMAIN_ID)를 화면에 보이게 하세요.", ans:["echo $ROS_DOMAIN_ID", "echo ${ROS_DOMAIN_ID}", "printenv ROS_DOMAIN_ID"], a:1, why:"echo는 뒤의 값을 보여 주고, $는 저장된 값의 이름 앞에 붙입니다. 빈칸이 나오면 0입니다.", ref:"#cmd-robot"},
     {lv:3, q:"[빈칸 채우기] 지금 떠 있는 노드를 보세요.", tpl:"ros2 ____ list --no-daemon", ans:["node", "ros2 node list --no-daemon"], a:1, why:"node list는 노드 이름, topic list는 토픽 이름을 보여 줍니다.", ref:"#cmd-robot"},
     {lv:4, q:"[직접 입력] 내 저장소에서 바뀐 파일이 무엇인지 보세요.", ans:["git status", "git status -s", "git status --short", "git status -sb"], a:1, why:"커밋하기 전에 모르는 파일이나 사진, 백업이 섞였는지 확인합니다.", ref:"#cmd-git"},
@@ -1571,6 +1600,15 @@ $("#eRows").innerHTML = DATA.events.map(e => `<tr><td><b>${e[0]}</b></td><td>${e
     `<p class="small muted" style="margin:12px 0 0">목표: ${DATA.phases.map(p=>`<b>${esc(p.name)}</b> ${esc(p.mile)}`).join(" · ")}.</p>
     <p class="small muted" style="margin:6px 0 0">빗금은 일할 수 없는 날입니다: 주말, 공휴일(${[...HOL].sort().map(fmtMD).join(", ")}, 진한 빗금). 단계 옆 날 수는 작업일만 센 것입니다. 오늘부터 결과 발표(1/25)까지 남은 작업일은 <b>${workDays(DATA.today, PROJECT_END)}일</b>(오늘 포함)입니다.</p>`;
 })();
+if (DATA.today <= DATA.roles.until){
+  const R = DATA.roles, li = x => `<li>${esc(x)}</li>`;
+  $("#today-roles").hidden = $("#nowRoles").hidden = false;
+  $("#trTitle").textContent = `${fmtMD(R.date)} 역할별 할 일`;
+  $("#trNote").textContent = R.note; $("#trRule").textContent = R.rule; $("#trOrder").textContent = R.order;
+  $("#trCards").innerHTML = R.rows.map(p => `<div class="card role"><h3>${esc(p.who)} <span class="muted small">${esc(p.nm)}</span></h3>
+    <ol class="pts small" style="margin:8px 0 10px">${p.now.map(li).join("")}</ol>
+    <div class="meta"><b>그다음</b></div><ul class="ck small">${p.later.map(([k, t]) => `<li style="display:block"><span class="pill ${k === 1 ? "bad" : k === 0 ? "ok" : ""}">${k === 1 ? "비상정지 고친 뒤" : k === 0 ? "바로 가능" : esc(k)}</span> ${esc(t)}</li>`).join("")}</ul></div>`).join("");
+}
 $("#todo").innerHTML = DATA.todo.map(t => `<div class="it"><span class="pill ${t.s}">${esc(t.st)}</span><div><p><b>${esc(t.t)}</b></p><p class="muted">${esc(t.m)}</p></div></div>`).join("");
 $("#decisions").innerHTML = DATA.log.filter(d => d.decide).flatMap(d => d.decide.split(" · ").map(x => `<tr><td class="mono">${d.date.slice(5).replace("-","/")}</td><td>${esc(x)}</td><td class="muted">${d.date.slice(5)} 기록</td></tr>`)).join("");
 const reOpen = DATA.open.filter(o => !o.done), reDone = DATA.open.filter(o => o.done);   // 확인이 끝난 것은 done(날짜)·res(결과)·ref(근거)를 적는다
