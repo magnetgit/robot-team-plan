@@ -840,7 +840,7 @@ const SETTINGS=[
  ['다시 연결되면 이어가기 방식','sys','관제','관리자',"'정지' 중",'즉시','ops/set',''],
  ['기기 이름 · 맡을 구역 · 응답 제한','sys','관제','관리자','언제나','다음 작업부터','device/cfg',''],
  ['기기 토큰','sys','관제','관리자','언제나','즉시 (이전 토큰 막힘)','device/list',''],
- ['사진 보관 30일 · 백업','sys','관제','관리자','언제나','다음 정리부터','ops/srv','']];
+ ['사진 보관(2/27까지) · 백업','sys','관제','관리자','언제나','다음 정리부터','ops/srv','']];
 
 /* ============ 화면 ============ */
 const cache={};let built='',lastRender=0,modalReq=null;
@@ -1126,7 +1126,7 @@ SV.ops.reg={html:()=>`<section class="card"><h3>설정 목록 <span class="r" id
 SV.ops.srv={html:()=>`<div class="grid g3" id="op-srv"></div><p class="note">값은 모두 가짜입니다. 실제로는 관제 서버가 자기 상태와 DB·S3·AI 확인 결과를 보여 줍니다.</p>`,
   upd(){const card=(t,rows)=>`<section class="card"><h3>${t} <span class="r"><span class="chip">정상</span></span></h3>${rows.map(([a,b])=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px"><span class="mute">${a}</span><span class="mono">${b}</span></div>`).join('')}</section>`;
    set('op-srv',card('관제 서버',[['위치','AWS Lightsail'],['크기','2 GB · Docker'],['CPU',(18+Math.sin(S.t/7)*4).toFixed(0)+' %'],['메모리','41 %'],['WebSocket','운영자 1 · 로봇 2']])+
-    card('기록 DB',[['종류','PostgreSQL'],['연결','4'],['마지막 백업','오늘 03:00 → S3']])+card('사진 보관',[['S3','사진 보관 통'],['오늘 사진',String(120+S.tasks.length*2)+'장'],['수명 주기','30일 뒤 정리']])+
+    card('기록 DB',[['종류','PostgreSQL'],['연결','4'],['마지막 백업','오늘 03:00 → S3']])+card('사진 보관',[['S3','사진 보관 통'],['오늘 사진',String(120+S.tasks.length*2)+'장'],['수명 주기','2/27에 한꺼번에 정리']])+
     card('AI 판정',[['Bedrock','Nova Lite · 평균 0.7초'],['Ollama','교실 PC · 미리 올려 둠'],['지금 쓰는 쪽',S.ai==='ollama'?'Ollama':'Bedrock']])+
     card('디바이스',[['연결됨',S.devices.filter(d=>d.status==='연결됨').length+' / '+S.devices.filter(d=>d.status!=='후보').length+'대'],['운전 모드',S.sys==='sim'?'시뮬레이션 (가상 로봇)':'실제 (실물 로봇)'],['자세히','디바이스 탭']])+
     card('시계',[['NTP','chrony'],['로봇 시각 차이','1호기 +12 ms · 2호기 −8 ms']]))}};
