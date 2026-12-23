@@ -135,7 +135,7 @@ function card(r){const t=r.task,s=stateOf(r),b=block(r),B=(c,l,k='')=>`<button c
  ${t?`<div class="steps">${['부품으로','집기','공정함으로','놓기'].map((x,i)=>`<span class="${i<t.cur?'d':i===t.cur?(t.ask?'f':'c'):''}">${x}</span>`).join('')}</div>`:''}
  ${t&&t.ask?`<p class="bad"><b>${t.ask.m}.</b> 어떻게 할까요?</p>`:''}
  <p class="sub">배터리 <b class="${bc(r.bat)}">${r.bat.toFixed(1)} V</b> · 준비 ${ready(r).filter(x=>x[1]==='ok').length}/${ready(r).length}</p><div class="row">${btn}</div></div>`}
-function ready(r){return[['연결',r.conn?'ok':'bad',r.conn?'됨':'끊김','기다리면 다시 연결합니다'],['정지 풀림',r.estop?'bad':'ok',r.estop?'비상 정지 중':'예','release'],['배터리',bc(r.bat),r.bat.toFixed(1)+' V',r.bat<7.4?'charge':''],['서보 온도',r.checked?'ok':'warn',r.checked?r.temp+'°C':'점검 전',r.checked?'':'temp'],['팔 위치',r.aligned?'ok':'warn',r.aligned?'맞춤':'맞추기 전',r.aligned?'':'align'],['지도 위치',r.conn?'ok':'bad',r.conn?'앎':'모름',''],['손목 4번','ok','잠김(읽기만)','']]}
+function ready(r){return[['연결',r.conn?'ok':'bad',r.conn?'됨':'끊김','기다리면 다시 연결합니다'],['정지 풀림',r.estop?'bad':'ok',r.estop?'비상 정지 중':'예','release'],['배터리',bc(r.bat),r.bat.toFixed(1)+' V',r.bat<7.4?'charge':''],['서보 온도',r.checked?'ok':'warn',r.checked?r.temp+'°C':'점검 전',r.checked?'':'temp'],['팔 위치',r.aligned?'ok':'warn',r.aligned?'맞춤':'맞추기 전',r.aligned?'':'align'],['지도 위치',r.conn?'ok':'bad',r.conn?'앎':'모름',''],['손목 4번','ok','사용','']]}
 const FIX={release:'정지 풀기',charge:'충전함 (목업)',temp:'온도 점검',align:'팔 위치 맞추기'};
 function lidar(r){const o=other(r),c=[];for(let i=0;i<72;i++){const a=i*5*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a);let d=Math.min(dx>0?(300-r.x)/dx:dx<0?-r.x/dx:999,dy>0?(204-r.y)/dy:dy<0?-r.y/dy:999);
   const fx=o.x-r.x,fy=o.y-r.y,p=fx*dx+fy*dy,q=Math.abs(fx*dy-fy*dx);if(p>0&&q<11)d=Math.min(d,p-9);
@@ -152,7 +152,7 @@ drive:()=>`<h1>로봇 한 대를 직접 조종합니다</h1><div class="row">${S
  <div class="grid g2 mt"><div class="grid"><div class="card"><div class="fig" id="l-cam"></div></div><div class="card"><h3>라이다 <span class="sub">위쪽이 로봇 앞</span></h3><div class="fig" id="l-lidar"></div></div></div>
  <div class="grid"><div class="card"><button class="red" data-c="estop" data-r="${sel}" style="width:100%;min-height:60px;font-size:18px">${R(sel).name} 비상 정지</button></div>
  <div class="card"><h3>주행 <span class="sub">누르는 동안만 움직임</span></h3><div class="dpad"><span></span><button data-d="up" aria-label="앞으로">↑</button><span></span><button data-d="left" aria-label="왼쪽으로 돌기">↺</button><button data-d="" aria-label="멈춤">■</button><button data-d="right" aria-label="오른쪽으로 돌기">↻</button><span></span><button data-d="down" aria-label="뒤로">↓</button><span></span></div><p class="bad" id="l-why"></p><label class="f" for="lin">속도 <span id="l-lin"></span></label><input type="range" id="lin" min=".05" max=".3" step=".05" value="${R(sel).lin}"></div>
- <div class="card"><h3>팔</h3><div class="row"><button data-fix="align" data-r="${sel}">팔 위치 맞추기</button><span id="l-arm"></span></div>${JOINT.map(([n,l,a,b])=>n===4?`<div class="row sp mt"><span>4번 손목</span>${pill('wait','읽기만 · 명령 안 보냄')}</div>`:`<label class="f" for="j${n}">${n}번 ${l} <span class="sub" id="l-j${n}"></span></label><input type="range" id="j${n}" data-j="${n}" min="${a}" max="${b}" value="${R(sel).j[n]}">`).join('')}</div></div></div>
+ <div class="card"><h3>팔</h3><div class="row"><button data-fix="align" data-r="${sel}">팔 위치 맞추기</button><span id="l-arm"></span></div>${JOINT.map(([n,l,a,b])=>`<label class="f" for="j${n}">${n}번 ${l} <span class="sub" id="l-j${n}"></span></label><input type="range" id="j${n}" data-j="${n}" min="${a}" max="${b}" value="${R(sel).j[n]}">`).join('')}</div></div></div>
  <div class="card mt"><h3>보낼 명령 미리 보기 (실제로 보내지 않음)</h3><div class="log" id="l-sent"></div></div>`,
 check:()=>`<h1>출발 전에 빨간 줄과 노란 줄을 없앱니다</h1><div class="grid g2">${S.robots.map(r=>`<div class="card"><h3>${r.name}</h3><div id="l-rd-${r.id}"></div><h3 class="mt">배터리 추세 (예시 그림)</h3><div class="fig"><svg viewBox="0 0 300 70" role="img" aria-label="배터리가 천천히 내려가는 예시"><path d="M0 49H300" stroke="currentColor" opacity=".4" stroke-dasharray="4 4"/><text x="6" y="62" font-size="10" fill="currentColor">7.0 V 아래면 팔 막음</text><polyline fill="none" stroke="#00a86b" stroke-width="2.5" points="${r.id==='robot1'?'0,16 60,18 120,19 180,23 240,25 300,28':'0,10 60,11 120,14 180,15 240,18 300,20'}"/></svg></div></div>`).join('')}</div>`,
 why:()=>`<h1>두 패널에서 무엇을 골랐나</h1><div class="card"><p>코드를 읽고 비교했습니다. 로봇에서 돌려 보지는 않았습니다.</p><table class="stack"><thead><tr><th>항목</th><th>팀장 패널</th><th>부팀장 패널</th><th>이 목업</th><th>로봇에서 할 일</th></tr></thead><tbody>${[
@@ -163,7 +163,7 @@ why:()=>`<h1>두 패널에서 무엇을 골랐나</h1><div class="card"><p>코�
 ['비상 정지','보드에 직접 정지까지','모든 작업 취소','두 대 모두 정지를 늘 위에','확인 필요'],
 ['손 조종','앞 장애물 막음','명령 끊기면 0.5초 뒤 멈춤','둘 다. 누르는 동안만','로봇 코드'],
 ['한 사람만 조작','조작 권한 있음','없음','직접 조종하면 그 로봇은 작업에서 빠짐','권한은 팀장 패널 방식'],
-['손목 4번','집기 코드만 막음, 화면에 구멍','집기가 4번을 움직임','화면에서 아예 잠금','로봇 자세 값도 고치기'],
+['손목 4번','집기 코드만 막음, 화면에 구멍','집기가 4번을 움직임','고장 난 로봇만 설정으로 잠금(지금은 두 대 모두 풂)','로봇 자세 값도 고치기'],
 ['출발 전 점검','흩어져 있음','준비 6가지','한 줄 준비 확인과 고치기 단추','없음'],
 ['배터리','7.6 V 아래면 집기 막음','표시만','7.0 V 아래면 작업을 안 줌','기준 정하기'],
 ['로봇 없이 열기','안 됨','모의 모드 있음','지금은 목업, 나중에 모의 모드','없음']
@@ -211,7 +211,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.fix){const r=R(d.r);if(d.fix==='release')cmd('release',r);if(d.fix==='charge')r.bat=8.1;if(d.fix==='temp'){r.checked=true}if(d.fix==='align'){r.aligned=true;out(r.name+' 팔 위치 읽기')}}
  live()});
 document.addEventListener('submit',e=>{e.preventDefault();order($('#oi').value,$('#ob').value,$('#or').value);live()});
-document.addEventListener('input',e=>{const r=R(sel),t=e.target;if(t.id==='lin')r.lin=+t.value;if(t.dataset.j&&t.dataset.j!=='4'){r.j[t.dataset.j]=+t.value}live()});
+document.addEventListener('input',e=>{const r=R(sel),t=e.target;if(t.id==='lin')r.lin=+t.value;if(t.dataset.j){r.j[t.dataset.j]=+t.value}live()});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.j){out(`${R(sel).name} 팔 ${t.dataset.j}번 → ${t.value}`);live()}});
 function drv(d){const r=R(sel);if(!r.manual||!r.conn||r.estop)return;if(d===hold)return;hold=d||null;if(!d)r.why='';out(`${r.name} 주행 ${{up:'앞으로',down:'뒤로',left:'왼쪽 돌기',right:'오른쪽 돌기'}[d]||'멈춤'}`);live()}
 document.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b&&!b.disabled){e.preventDefault();drv(b.dataset.d)}});
