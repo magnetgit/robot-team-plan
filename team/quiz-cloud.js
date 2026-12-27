@@ -10,7 +10,8 @@ const QUIZ_CLOUD = {url:"https://rjtndgavbuhwdslgdqsh.supabase.co", key:"sb_publ
   const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js";
   const SRI = "sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7";
   const back = new URLSearchParams(location.search), box = document.createElement("div");
-  let sb = null, me = null, rows = [], note = "", started = false, busy = false;
+  const FROM = "robotTeamLoginFrom";   // 로그인을 누른 곳(todo = 내 할 일 창). 돌아왔을 때 그 자리를 다시 연다
+  let sb = null, me = null, rows = [], note = "", started = null, busy = false;
   box.className = "card"; box.style.marginBottom = "12px"; box.id = "cloudBox"; box.hidden = true;
   $("#lvMsg").before(box);
   const uuid = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16));
@@ -53,15 +54,35 @@ const QUIZ_CLOUD = {url:"https://rjtndgavbuhwdslgdqsh.supabase.co", key:"sb_publ
   }
   /* index.html 의 endRun 이 회차가 끝날 때 부른다 */
   window.quizRunDone = r => { send([r]); };
+  async function signIn(from){
+    try { sessionStorage.setItem(FROM, from); } catch (e) {}
+    const {error} = await sb.auth.signInWithOAuth({provider:"github", options:{redirectTo:location.origin + location.pathname.replace(/index\.html$/, "")}});
+    if (error){ note = why(error); draw(); }
+    return !error;
+  }
+  const signOut = () => sb.auth.signOut({scope:"local"});
+  /* 내 할 일 창(my-todo.js)이 같은 로그인을 쓴다. 자리는 DB의 명단이 알려 준다(tools/quiz-cloud/my_seat.sql).
+     그 함수가 아직 없으면 내 시험 기록에 적힌 자리를 쓰고, 그것도 없으면 seat 가 빈 값이다. */
+  window.teamLogin = {
+    async signIn(){ await start(); return sb ? signIn("todo") : false; },
+    async signOut(){ await start(); if (sb) await signOut(); },
+    async seat(){
+      const a = await sb.rpc("my_seat");
+      if (!a.error) return {seat:a.data || "", sure:true};
+      const b = await sb.from("quiz_run").select("seat").eq("user_id", me.id).limit(1);
+      return {seat:!b.error && b.data[0] ? b.data[0].seat : "", sure:false};
+    }
+  };
   box.addEventListener("click", async e => {
     const b = e.target.closest("button[data-c]"); if (!b || !sb) return;
     b.disabled = true; note = "";
-    if (b.dataset.c === "in"){ const {error} = await sb.auth.signInWithOAuth({provider:"github", options:{redirectTo:location.origin + location.pathname.replace(/index\.html$/, "")}}); if (error){ note = why(error); draw(); } }
+    if (b.dataset.c === "in") signIn("quiz");
     else if (b.dataset.c === "send") send(waiting());
-    else { await sb.auth.signOut({scope:"local"}); me = null; rows = []; note = "로그아웃했습니다."; draw(); }
+    else { await signOut(); me = null; rows = []; note = "로그아웃했습니다."; draw(); }
   });
-  async function start(){
-    if (started) return; started = true;
+  /* 처음 한 번만 준비한다. 끝나면(성공이든 실패든) 이어지는 약속(Promise)을 돌려준다 */
+  function start(){ return started = started || boot(); }
+  async function boot(){
     /* GitHub 로그인이 꺼져 있으면 칸을 숨겨 둔다. 서버가 쉬고 있으면(무료 프로젝트는 안 쓰면 멈춘다) 알려 준다 */
     try { const a = await fetch(url + "/auth/v1/settings", {headers:{apikey:key}}); if (!a.ok) throw a.status; if (!(await a.json()).external.github) return; }
     catch (e) { note = why(); box.hidden = false; return draw(); }
@@ -72,14 +93,21 @@ const QUIZ_CLOUD = {url:"https://rjtndgavbuhwdslgdqsh.supabase.co", key:"sb_publ
       sb = supabase.createClient(url, key, {auth:{flowType:"pkce", storageKey:"robotTeamQuizAuth"}});
       sb.auth.onAuthStateChange((ev, ses) => { const u = ses && ses.user, was = me && me.id; me = u || null;
         /* 이 안에서 바로 sb 를 부르면 서로 기다리다 멈춘다. 그래서 한 박자 늦게 부른다 */
-        if (u && u.id !== was) setTimeout(load, 0); draw(); });
+        if (u && u.id !== was) setTimeout(load, 0); draw();
+        if ((me && me.id) !== was || ev === "INITIAL_SESSION") setTimeout(() => document.dispatchEvent(new CustomEvent("teamlogin", {detail:{on:!!me}})), 0); });
     };
+    /* 위 onload 가 sb 를 만든 뒤에 끝나야 하므로 반드시 그 아래에 둔다 */
+    const ready = new Promise(ok => { s.addEventListener("load", ok); s.addEventListener("error", ok); });
     document.head.append(s);
+    return ready;
   }
   draw();
+  let from = "", saved = false;
+  try { from = sessionStorage.getItem(FROM) || ""; saved = !!localStorage.getItem("robotTeamQuizAuth"); } catch (e) {}
   if (back.has("code") || back.has("error")){
     if (back.has("error")){ note = "로그인하지 못했습니다. 다시 눌러 주세요."; history.replaceState(null, "", location.pathname); }
-    start(); location.hash = "#quiz";
-  } else if (location.hash === "#quiz") start();
+    start(); if (from !== "todo") location.hash = "#quiz";
+    try { sessionStorage.removeItem(FROM); } catch (e) {}
+  } else if (location.hash === "#quiz" || saved) start();   // 로그인해 둔 사람만 다른 탭에서도 바로 잇는다
   window.addEventListener("hashchange", () => { if (location.hash === "#quiz") start(); });
 })();

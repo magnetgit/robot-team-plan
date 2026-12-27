@@ -2141,8 +2141,9 @@ function applyAuto(A, from){
 async function loadAuto(){
   for (const u of AUTO_URLS){
     if (u === "data.json" && location.protocol === "file:") continue;
-    try { const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"}); if (r.ok){ applyAuto(await r.json(), u); return; } } catch (e) {}
+    try { const r = await fetch(u + "?t=" + Date.now(), {cache: "no-store"}); if (r.ok){ applyAuto(await r.json(), u); break; } } catch (e) {}
   }
+  document.dispatchEvent(new Event("teamdata"));   // 내 할 일 창(my-todo.js)이 새 자료로 다시 그린다
 }
 $("#perBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; per = b.dataset.k; drawProgress(); });
 $("#phaseSel").addEventListener("change", e => { phaseId = e.target.value; drawProgress(); });
@@ -2191,6 +2192,6 @@ function route(){
 window.addEventListener("hashchange", route);
 route();
 </script>
-<script src="quiz-cloud.js"></script>
+<script src="my-todo.js"></script><script src="quiz-cloud.js"></script>
 </body>
 </html>
