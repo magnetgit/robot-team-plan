@@ -10,8 +10,8 @@
   - 화면 뼈대와 규칙: 부팀장 관제 HMI 목업(12/16, 재활용 선별장)에서 가져옴.
     확인 필요 대기열, 알람 배너, 아래 조작 줄, 정지 잠김(원인 목록), 제어권(관제 / 정비 화면), 판정 3단(로봇 점수 → AI → 사람),
     시뮬레이션 / 실제 모드와 기록 나누기, 돌발상황 번호.
-  - 경기장·지도·시뮬레이터: 팀장 관제 목업(control.html)에서 가져옴.
-    실제 경기장 3.10 × 2.70 m와 바닥 깔개 그림, 배치는 layout.js 한 곳, 3D 보기(map3d.js), 키보드 직접 조종.
+  - 작업장·지도·시뮬레이터: 팀장 관제 목업(control.html)에서 가져옴.
+    실제 작업장 3.10 × 2.70 m와 바닥 깔개 그림, 배치는 layout.js 한 곳, 3D 보기(map3d.js), 키보드 직접 조종.
   - 로봇 쪽: 부팀장 로봇 에이전트 정비 화면의 규칙을 따르고, 정비 화면은 팀 패널(panel-draft)로 연다.
   - 서버 없이 열린다. 모든 값은 가짜다. 배치는 임의(잰 값 아님).
   - v2.1 (12/17, 부팀장): 레시피·디바이스·운영 탭을 되살림. 작업마다 레시피 버전을 기록하고, 로봇이 보낸 설정·지도 지문·보정을
@@ -864,7 +864,7 @@ function ctrlBar(){const run=S.run==='운전 중';return`<button class="estop ${
   <div class="am"><button class="${S.mode==='AUTO'?'on':''}" onclick="cmd('auto')">AUTO</button><button class="${S.mode==='MANUAL'?'on':''}" onclick="cmd('manual')">MANUAL</button></div>
   <button class="cb start" onclick="cmd('start')" ${run||S.estop||S.mode!=='AUTO'?'disabled':''}>▶ 운전 시작 · 이어가기</button><button class="cb cycle" onclick="cmd('cycle')" ${run?'':'disabled'}>새 배정 멈춤</button>
   <button class="cb stop" onclick="cmd('stop')" ${S.run==='정지'||S.estop?'disabled':''}>❚❚ 전체 멈춤</button><button class="cb reset" onclick="cmd('reset')">${S.estop?'비상정지 해제':'알람 확인'}</button>
-  <div class="hint">비상정지의 기본은 경기장 옆 실제 버튼과 정지 담당입니다. 이 버튼은 보조이고, 로봇 안 에이전트가 먼저 멈춥니다.</div>`}
+  <div class="hint">비상정지의 기본은 작업장 옆 실제 버튼과 정지 담당입니다. 이 버튼은 보조이고, 로봇 안 에이전트가 먼저 멈춥니다.</div>`}
 function reqCode(q){if(q.kind==='STOP'){const c=R(q.robot).stop.causes;return c.find(x=>x.startsWith('E'))||c[0]||'STOP'}return{E3:'E3',E10:'E10',E11:'E11',E11done:'E11',CTRL:'CTRL',LOC:'E15'}[q.kind]}
 function stopText(r){return r.stop.causes.map(c=>`${c} ${STOP_WHY[c]||''}`).join(' · ')}
 function reqText(q){const r=R(q.robot);return{E10:()=>`<b>${r.name}</b> ${q.task} ${ITEMS[q.color].ko} 판정 애매 · 든 채로 대기 → 정상/불량 결정`,E11:()=>`<b>${r.name}</b> 공용 통로 장애물 (${esc(q.label)}) → 치울 방법 선택`,
@@ -1204,7 +1204,7 @@ const VIEWS={
    <tr><td>화면 뼈대 (위 상태 줄, 알람 배너, 확인 필요 대기열, 아래 조작 줄)</td><td><span class="from f-s">부팀장</span></td><td>운영자가 "지금 무엇을 해야 하나"를 한 곳에서 봄</td></tr>
    <tr><td>정지 잠김(원인 목록)·제어권(관제 / 정비 화면)·판정 3단</td><td><span class="from f-s">부팀장</span></td><td>안전 규칙이 로봇 에이전트 쪽과 같은 말로 맞음</td></tr>
    <tr><td>시뮬레이션 / 실제 모드, 기록 나누기(mode = sim)</td><td><span class="from f-s">부팀장</span></td><td>시험 기록이 실적에 섞이지 않음</td></tr>
-   <tr><td>경기장·바닥 그림·배치 한 곳(layout.js), 3D 보기</td><td><span class="from f-l">팀장</span></td><td>실제 3.10 × 2.70 m. 자리를 재면 숫자 한 곳만 바꿈</td></tr>
+   <tr><td>작업장·바닥 그림·배치 한 곳(layout.js), 3D 보기</td><td><span class="from f-l">팀장</span></td><td>실제 3.10 × 2.70 m. 자리를 재면 숫자 한 곳만 바꿈</td></tr>
    <tr><td>시뮬레이터 키보드 직접 조종</td><td><span class="from f-l">팀장</span></td><td>이전 3D 시뮬레이터와 같은 키, 발표 때 보여 주기 좋음</td></tr>
    <tr><td>정비 화면 = 팀 패널(카메라·라이다·SLAM·팔)</td><td><span class="from f-l">팀장</span> + <span class="from f-s">부팀장</span></td><td>실제 로봇에서 써 본 카드는 팀 패널, 규칙(제어권·누르는 동안만)은 부팀장 정비 화면</td></tr>
    <tr><td>레시피(판정 기준·재시도·절차) · 디바이스(설정·지도 지문·보정 비교) · 운영(기준 지도·장소 좌표·실제 운전 전 확인)</td><td><span class="from f-s">부팀장</span></td><td>12/17 v2.1에서 되살리고, v2.2에서 부팀장 관제 HMI 화면을 그대로 옮김(레시피 목록·버전·권한·불러오기, 기기 추가·토큰·상태, 기기 설정, 로봇 상세, 현장 배치의 지도·좌표 후보 등록과 전체 검증, 설정 목록). 화면 뒤의 기록·확인이 없으면 바꾸기 전/후 성공률 비교, 로봇마다 다른 설정, 지도를 다시 만든 뒤 어긋난 좌표를 못 막음. 값은 아직 임시(X 표시 실측 전)</td></tr>

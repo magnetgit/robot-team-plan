@@ -394,7 +394,7 @@ function spark(v){const mn=6.6,mx=8.2,w=300,h=60;return `<svg viewBox="0 0 ${w} 
 const photo=c=>`<svg class="photo" viewBox="0 0 120 80"><rect width="120" height="80" fill="var(--soft)"/><rect x="45" y="28" width="30" height="26" fill="${c}"/><rect x="38" y="18" width="44" height="8" fill="#8d9893"/><text x="60" y="72" font-size="8" text-anchor="middle" fill="currentColor">확인 사진 자리</text></svg>`;
 
 /* 작업장 지도 카드 (대시보드·시뮬레이터가 같이 씀. 한 화면에 하나만 그려짐) */
-function mapNote(){return `지도는 12월 초 실제 경기장 크기(울타리 안쪽 ${(AW/100).toFixed(2)} m × ${(AH/100).toFixed(2)} m)와 그때 바닥 깔개 그림입니다. <b>공용 구역·놓을 상자(공정함)·집을 블록·대기 자리는 임의 배치</b>이고, 실제 자리를 재면 layout.js 한 곳만 고치면 됩니다${L.custom?' (지금은 이 브라우저에서 바꾼 배치)':''}. 공용 구역이 보라색이면 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다. 3D 로봇 모양은 LanderPi를 흉내 낸 임시 모형입니다.`}
+function mapNote(){return `지도는 12월 초 실제 작업장 크기(울타리 안쪽 ${(AW/100).toFixed(2)} m × ${(AH/100).toFixed(2)} m)와 그때 바닥 깔개 그림입니다. <b>공용 구역·놓을 상자(공정함)·집을 블록·대기 자리는 임의 배치</b>이고, 실제 자리를 재면 layout.js 한 곳만 고치면 됩니다${L.custom?' (지금은 이 브라우저에서 바꾼 배치)':''}. 공용 구역이 보라색이면 한 대가 쓰는 중이고, 다른 로봇은 앞에서 기다립니다. 3D 로봇 모양은 LanderPi를 흉내 낸 임시 모형입니다.`}
 function mapCardHtml(title){return `<div class="card" id="mapCard"><div class="row maphead"><h3>${title||'작업장 지도'}</h3><div class="row"><span class="seg" role="group" aria-label="지도 보기"><button data-mapv="flat">평면</button><button data-mapv="chase">3D 따라가기</button><button data-mapv="top">3D 위에서</button><button data-mapv="free" title="왼쪽 끌기로 돌리고, 오른쪽 끌기로 옮김">3D 자유</button></span><span class="seg" role="group" aria-label="따라갈 로봇" id="mapFollow">${S.robots.map(r=>`<button data-mapf="${r.id}">${r.name}</button>`).join('')}</span></div></div>
   <div class="fig" id="lv-map" style="aspect-ratio:${AW}/${AH}"></div><div class="fig3d" id="map3dHost" hidden><div class="map3d-hud">3D 화면 불러오는 중…</div><div class="map3d-help">왼쪽 끌기: 시점 돌리기 · 오른쪽(또는 Shift) 끌기: 옮기기 · 휠: 가깝게/멀리 · 로봇을 누르면 따라감</div></div><p class="sub" id="mapNoGl" hidden>이 브라우저는 3D(WebGL2)를 그리지 못해 평면 지도로 보여 줍니다.</p><p class="sub">${mapNote()}</p></div>`}
 /* 화면별 틀(한 번 그림)과 살아 있는 칸(0.5초마다 바뀐 것만 다시 그림) */
@@ -447,12 +447,12 @@ const compareHtml=()=>{return ` <div class="card"><h3>두 패널 합치기 자�
  ].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sub">팀장·부팀장 패널 칸은 두 패널의 코드를 읽고 견준 값입니다. 실행해 보지는 않았습니다. 새 패널 초안 칸은 작업 저장소 panel-draft 가지(PR 2)의 panel/ 기준이며, 모의 모드에서만 확인했고 실제 로봇에서는 확인하지 못했습니다. 로봇 쪽 코드를 바꿔야 하는 것(명령 끊김 정지, 집기의 하트비트, 온도 풀림, 기능끼리 막기)은 로봇에서 확인한 뒤에 합칩니다.</p></div>`};
 VIEWS.sim=()=>`<h1>시뮬레이터</h1>
  <p class="sub" style="margin-top:-6px">관제 목업 안에서 도는 가짜 로봇 두 대입니다. 관제 화면과 같은 상태를 씁니다. 여기서 만든 작업은 대시보드·작업 목록·주고받은 메시지에도 그대로 보입니다. <span class="ex">임의 배치</span></p>
- <div class="sim-wrap"><div>${mapCardHtml('경기장')}${toolsHtml()}</div>
+ <div class="sim-wrap"><div>${mapCardHtml('작업장')}${toolsHtml()}</div>
  <div class="sim-side">
   <div class="card"><h3>돌리기</h3><div class="row"><button class="sm pri" id="simPlay">${S.paused?'계속':'일시정지'}</button><span class="sub" id="lv-simclock"></span></div>
    <h3 style="margin-top:14px">작업 만들기</h3><div class="row">${Object.entries(ITEMS).map(([k,s])=>`<button class="sm" data-mk="${k}"><span class="dot" style="background:${s.c}"></span>${s.ko} → ${STATIONS[k].ko}</button>`).join('')}<button class="sm" data-mk="rand3">아무거나 3건</button></div>
    <p class="sub" style="margin-bottom:0">관제가 빈 로봇에게 자동으로 맡깁니다. 빠르기와 돌발상황은 왼쪽 아래 시연 도구에서 고릅니다. 로봇은 같은 색 블록 중 가장 가까운 것을 집으러 가고, 장애물이 있으면 돌아갑니다.</p></div>
-  <div class="card"><h3>경기장 편집 <span class="ex">이 화면에서만 · 새로 고치면 처음대로</span></h3>
+  <div class="card"><h3>작업장 편집 <span class="ex">이 화면에서만 · 새로 고치면 처음대로</span></h3>
    <div class="row">블록 ${Object.entries(ITEMS).map(([k,s])=>`<button class="sm" data-add="block:${k}"><span class="dot" style="background:${s.c}"></span>${s.ko.split(' ')[0]}</button>`).join('')}</div>
    <div class="row" style="margin-top:6px">장애물 ${Object.entries(OBS_KIND).map(([k,o])=>`<button class="sm" data-add="obs:${k}">${o.ko} ${o.w}×${o.h}</button>`).join('')}</div>
    <div class="row" style="margin-top:6px"><button class="sm" id="edTurn" disabled>90° 돌리기</button><button class="sm bad" id="edDel" disabled>제거 (Delete)</button><button class="sm" id="edClearObs">장애물 모두 치우기</button><button class="sm" id="edResetBlk">블록 처음대로</button></div>
@@ -466,19 +466,19 @@ VIEWS.sim=()=>`<h1>시뮬레이터</h1>
   <div class="card"><h3>관제 ↔ 로봇 메시지 (최근)</h3><div class="log" id="lv-simlog" style="max-height:320px"></div><p class="sub" style="margin:6px 0 0">약속 문서 v0 형식. 전체는 <a href="#msgs">주고받은 메시지</a>에서 봅니다.</p></div>
  </div></div>
  ${layoutCardHtml()}
- <details class="old"><summary>다음 단계 (아직 안 함)</summary><table><tbody><tr><td>지금</td><td>웹 안에서 도는 가짜 로봇 (이 탭). 공용 구역 잠금·돌발상황을 흉내 내고, 놓은 장애물은 5 cm 칸 길 찾기로 돌아갑니다(목업용 단순 계산, 실제 로봇의 길 찾기와 다름). 블록·장애물을 넣고 빼거나 1·2호기를 키보드로 몰아 볼 수 있습니다.</td></tr><tr><td>다음에 정할 것</td><td>같은 메시지(docs/관제-로봇-약속.md)를 ROS 2 파이썬 노드로 주고받는 시뮬레이터로 넓힐지</td></tr><tr><td>참고</td><td><a href="https://magnetgit.github.io/landerpi-sim/">이전 개인 작업의 3D 시뮬레이터</a> (집기·놓기 순서 연습용, 팀 시뮬레이터와는 별개). 이 탭의 경기장 크기와 바닥 그림은 그 시뮬레이터와 같습니다.</td></tr></tbody></table></details>`;
+ <details class="old"><summary>다음 단계 (아직 안 함)</summary><table><tbody><tr><td>지금</td><td>웹 안에서 도는 가짜 로봇 (이 탭). 공용 구역 잠금·돌발상황을 흉내 내고, 놓은 장애물은 5 cm 칸 길 찾기로 돌아갑니다(목업용 단순 계산, 실제 로봇의 길 찾기와 다름). 블록·장애물을 넣고 빼거나 1·2호기를 키보드로 몰아 볼 수 있습니다.</td></tr><tr><td>다음에 정할 것</td><td>같은 메시지(docs/관제-로봇-약속.md)를 ROS 2 파이썬 노드로 주고받는 시뮬레이터로 넓힐지</td></tr><tr><td>참고</td><td><a href="https://magnetgit.github.io/landerpi-sim/">이전 개인 작업의 3D 시뮬레이터</a> (집기·놓기 순서 연습용, 팀 시뮬레이터와는 별개). 이 탭의 작업장 크기와 바닥 그림은 그 시뮬레이터와 같습니다.</td></tr></tbody></table></details>`;
 /* 배치 칸: 임의로 놓은 자리를 보여 주고, 이 브라우저에서만 바꿔 볼 수 있게 함 (파일은 layout.js) */
 const LAYROWS=()=>[['공용 구역','zone',['x','y','w','h']],...['red','blue','green'].map(k=>['놓을 상자 · '+STATIONS[k].ko,'drop.'+k,['x','y']]),...['red','blue','green'].map(k=>['집을 블록 · '+ITEMS[k].ko,'pick.'+k,['x','y']]),...S.robots.map(r=>['대기 자리 · '+r.name,'home.'+r.id,['x','y']])];
 const LGET=path=>path.split('.').reduce((o,k)=>o[k],L);
 function layoutCardHtml(){return `<div class="card" style="margin-top:12px" id="layCard"><div class="row" style="justify-content:space-between"><h3 style="margin:0">배치 <span class="ex">임의 배치 · 잰 값 아님</span></h3><span class="sub">${L.name}${L.custom?' · 이 브라우저에서 바꾼 값 사용 중':''}</span></div>
- <p class="sub">단위 cm. 기준점은 울타리 안쪽 왼쪽 위(북서) 모서리, x는 오른쪽, y는 아래쪽으로 커집니다. 경기장은 ${AW} × ${AH}. 놓을 상자·블록은 물건의 가운데 자리이고, 로봇은 공용 구역 쪽으로 ${L.reach} cm 떨어진 곳에 멈춥니다. 실제 자리를 재면 <code>mockup/layout.js</code>의 숫자만 바꾸면 관제 지도·3D·시뮬레이터가 같이 바뀝니다. 아래 칸은 이 브라우저에서만 바로 써 보는 용도입니다.</p>
+ <p class="sub">단위 cm. 기준점은 울타리 안쪽 왼쪽 위(북서) 모서리, x는 오른쪽, y는 아래쪽으로 커집니다. 작업장은 ${AW} × ${AH}. 놓을 상자·블록은 물건의 가운데 자리이고, 로봇은 공용 구역 쪽으로 ${L.reach} cm 떨어진 곳에 멈춥니다. 실제 자리를 재면 <code>mockup/layout.js</code>의 숫자만 바꾸면 관제 지도·3D·시뮬레이터가 같이 바뀝니다. 아래 칸은 이 브라우저에서만 바로 써 보는 용도입니다.</p>
  <div class="scroll"><table class="lay"><thead><tr><th>무엇</th><th class="n">x</th><th class="n">y</th><th class="n">가로 w</th><th class="n">세로 h</th></tr></thead><tbody>${LAYROWS().map(([n,path,ks])=>`<tr><td>${n}</td>${['x','y','w','h'].map(k=>`<td class="n">${ks.includes(k)?`<input type="number" step="1" data-lay="${path}.${k}" value="${LGET(path)[k]}" aria-label="${n} ${k}">`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  <div class="row" style="margin-top:10px"><button class="sm pri" id="layApply">이 값으로 다시 열기</button><button class="sm" id="layReset">파일의 기본 배치로</button><button class="sm" id="layCopy">layout.js에 붙일 글 보기</button></div>
  <pre class="log" id="layOut" hidden style="margin-top:10px"></pre></div>`}
 function layoutFromInputs(){const v=JSON.parse(JSON.stringify({zone:L.zone,drop:L.drop,pick:L.pick,home:L.home}));
  document.querySelectorAll('[data-lay]').forEach(i=>{const ks=i.dataset.lay.split('.'),last=ks.pop(),o=ks.reduce((a,k)=>a[k],v),n=Math.round(+i.value);if(isFinite(n))o[last]=n});return v}
 MEMO.device={f:['디바이스 목록: 로봇마다 직접 조작 패널(주행, 팔, 비상 정지)','F11 한 번에 한 사람만 조작','AI 판정 서버(Bedrock, Ollama) 연결 상태와 주소','관리자의 로봇 추가'],d:['device(id, kind[robot|ollama|bedrock], name, address, enabled)','device_check(device_id, ok, took_ms, at)','robot.operator','(로봇 주소·키는 저장소에 두지 않음)'],r:['GET /api/devices','POST /api/devices (관리자)','POST /api/devices/{id}/check','rosbridge 웹소켓 (로봇마다), 연결 방법은 P4에서 정함']};
-MEMO.sim={f:['관제와 같은 상태로 도는 가짜 로봇 두 대 (웹 안, 시나리오 6장 돌발상황 포함)','경기장: 실제 크기 3.10 m × 2.70 m와 바닥 깔개 그림','배치 파일 하나(layout.js)로 공용 구역·놓을 상자·집을 블록·대기 자리를 바꿈 (지금은 임의 배치)','블록·장애물 넣고 빼기, 끌어 옮기기 (평면·3D 지도)','3D 자유 시점: 왼쪽 끌기 돌리기, 오른쪽 끌기 옮기기','1·2호기 키보드 직접 조종 (W·A·S·D·Q·E, 이전 3D 시뮬레이터와 같은 키)'],d:['layout(arena, zone, drop, pick, home, reach)','관제↔로봇 약속 메시지 v0'],r:['(목업은 서버 없음) 다음: 같은 메시지를 ROS 2 노드로 주고받는 시뮬레이터 (P9)']};
+MEMO.sim={f:['관제와 같은 상태로 도는 가짜 로봇 두 대 (웹 안, 시나리오 6장 돌발상황 포함)','작업장: 실제 크기 3.10 m × 2.70 m와 바닥 깔개 그림','배치 파일 하나(layout.js)로 공용 구역·놓을 상자·집을 블록·대기 자리를 바꿈 (지금은 임의 배치)','블록·장애물 넣고 빼기, 끌어 옮기기 (평면·3D 지도)','3D 자유 시점: 왼쪽 끌기 돌리기, 오른쪽 끌기 옮기기','1·2호기 키보드 직접 조종 (W·A·S·D·Q·E, 이전 3D 시뮬레이터와 같은 키)'],d:['layout(arena, zone, drop, pick, home, reach)','관제↔로봇 약속 메시지 v0'],r:['(목업은 서버 없음) 다음: 같은 메시지를 ROS 2 노드로 주고받는 시뮬레이터 (P9)']};
 PAGES.push(['device','디바이스'],['sim','시뮬레이터']);
 
 /* ---------- 시스템 로그 (대시보드 오른쪽) ---------- */
@@ -631,7 +631,7 @@ function mapClick(b){
  try{localStorage.setItem('mockMapView',JSON.stringify(MAPV))}catch(e){}
  applyMapView();
 }
-/* ---------- 경기장 편집: 블록·장애물 넣기·빼기·옮기기 (평면 지도와 3D 가 같이 씀) ---------- */
+/* ---------- 작업장 편집: 블록·장애물 넣기·빼기·옮기기 (평면 지도와 3D 가 같이 씀) ---------- */
 const edArr=k=>k==='block'?S.blocks:S.obstacles;
 const edFind=sel=>sel&&edArr(sel.k).find(o=>o.id===sel.id);
 function onRobot(o,x,y,pad){return S.robots.some(r=>{const ex=Math.max(Math.abs(r.pose.x-x)-o.w/2,0),ey=Math.max(Math.abs(r.pose.y-y)-o.h/2,0);return ex*ex+ey*ey<(RBODY+pad)**2})}

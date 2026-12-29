@@ -3,7 +3,7 @@
    - 데이터는 control.html 의 가짜 상태(window.MAP3D_STATE)를 매 프레임 읽기만 한다. 바꾸지 않는다.
    - three.js 는 vendor/ 에 같이 둔다(r171, MIT). 인터넷이 없어도 열린다.
    - 로봇 모양은 robot_model.js 에 따로 있다. 그 파일만 바꾸면 모양을 갈아 끼울 수 있다.
-   - 경기장 크기·바닥 그림·공용 구역·놓을 상자·집을 블록·대기 자리는 layout.js (window.LAYOUT) 에서 읽는다. 자리는 지금 임의 배치.
+   - 작업장 크기·바닥 그림·공용 구역·놓을 상자·집을 블록·대기 자리는 layout.js (window.LAYOUT) 에서 읽는다. 자리는 지금 임의 배치.
    - 바닥 위 블록 하나하나와 장애물은 상태(S.blocks, S.obstacles)를 그대로 그린다. 시뮬레이터 화면에서는 window.SIMEDIT 로 넣기·고르기·끌어 옮기기.
    - 자유 시점(2026-12-15): 왼쪽 끌기 = 돌리기, 오른쪽(또는 Shift) 끌기 = 옮기기, 휠 = 가깝게/멀리 (이전 3D 시뮬레이터의 OrbitControls 와 같은 손놀림).
    좌표: 목업 지도는 cm (울타리 안쪽 북서 모서리가 0, 가로는 오른쪽 +, 세로는 아래로 +). 3D 는 m, X=가로, Z=세로, Y=위. */
@@ -19,7 +19,7 @@ const robots = {}, bins = {}, stocks = {}, paths = {}, blkMesh = {}, obsMesh = {
 let selBox;
 const orbit = { t: new THREE.Vector3(1.55, 0, 1.35), r: 3.5, th: 0, ph: 0.8 };   // 자유 시점: 바라보는 점, 거리, 둘레 각, 위아래 각
 let zone, zoneEdge, zoneLabel;
-let AW = 3.1, AD = 2.7;                            // 경기장 가로·세로 (m), build 에서 layout 으로 바꿈
+let AW = 3.1, AD = 2.7;                            // 작업장 가로·세로 (m), build 에서 layout 으로 바꿈
 const camPos = new THREE.Vector3(1.55, 3.4, 2.9), camLook = new THREE.Vector3(1.55, 0, 1.35);
 
 /* ---------- 글자 표 (스프라이트) ---------- */
@@ -63,7 +63,7 @@ function build(st) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: 0x0f141a, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(cx, -0.002, cz); ground.receiveShadow = true; scene.add(ground);
 
-  /* 경기장 바닥: 12월 초 실제 경기장 깔개 그림 (layout.js 의 arena.floor) */
+  /* 작업장 바닥: 12월 초 실제 작업장 깔개 그림 (layout.js 의 arena.floor) */
   const floorM = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.9, metalness: 0 });
   new THREE.TextureLoader().load(L.arena.floor, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; floorM.map = t; floorM.color.set(0xffffff); floorM.needsUpdate = true; });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(AW, AD), floorM);
