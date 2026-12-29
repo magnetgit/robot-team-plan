@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가상 재활용센터 시뮬레이터</title>
+<meta name="claude:search" content="가상 재활용센터 시뮬레이터. 로봇 두 대를 몰아 보고, SLAM 맵을 같이 그리고, 블록을 옮겨 봅니다.">
+<style>
+/* 색은 관제 화면(web/src/styles.css)과 같은 값. 로봇 색만 더함 */
+:root{--bg:#0b1016;--panel:#121a23;--panel2:#18222e;--line:#243243;--line2:#2f4054;--text:#d6dee8;--mute:#8fa0b5;--well:#0e151d;--red:#ef4444;--red-t:#ff8a8a;--amber:#f59e0b;--blue:#3b82f6;--green:#22c55e;--r1:#22d3ee;--r2:#fb923c;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+button,select{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:5px 10px;cursor:pointer;min-height:32px}
+button:hover:not(:disabled){border-color:#4a6080}button:disabled{opacity:.42;cursor:not-allowed}button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,#view:focus-visible{outline:2px solid #8db6ff;outline-offset:1px}
+[hidden]{display:none!important}
+#page{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh}
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top h1{font-size:16px;margin:0;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}.seg button{border:0;border-radius:0;background:none;color:var(--mute);white-space:nowrap}.seg button.on{background:var(--blue);color:#fff}
+#mode button{font-weight:700;padding:5px 16px}
+#boot{margin-left:auto;color:var(--mute);font-size:13px;text-align:right}#boot.bad{color:var(--red-t)}
+#sim{display:grid;grid-template-columns:minmax(0,1fr) 384px;grid-template-rows:minmax(260px,1fr) auto;grid-template-areas:"view side" "low side";gap:10px;padding:10px;min-height:0;overflow:auto}
+#view{position:relative;grid-area:view;background:var(--well);border:1px solid var(--line);border-radius:8px;overflow:hidden;outline-offset:-3px}
+#view canvas{display:block;touch-action:none}
+#cams{position:absolute;right:8px;top:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}#cams button{background:rgba(14,21,29,.86);font-size:13px}#cams button.on{background:var(--blue)}
+#hud{position:absolute;left:8px;top:8px;background:rgba(14,21,29,.86);border-radius:6px;padding:4px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+#low{grid-area:low;display:grid;grid-template-columns:minmax(0,1fr) 250px minmax(0,1fr);gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card h2{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}.card h2 .r{margin-left:auto;font-weight:400;color:var(--mute);font-size:12.5px}
+.bot{border-top:3px solid var(--c)}.bot h2 b{color:var(--c)}
+.eyes{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}.eyes figure{margin:0}.eyes figcaption{font-size:12px;color:var(--mute);margin-bottom:3px}
+.eyes img,.eyes canvas{display:block;width:100%;background:#080c11;border-radius:5px;aspect-ratio:1.6}.eyes canvas{aspect-ratio:1}
+.dev{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:3px 12px;margin:8px 0 0;font-size:12.5px}.dev div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);white-space:nowrap}.dev dt{color:var(--mute)}.dev dd{margin:0;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}.dev .wide{grid-column:1/-1}
+.bad{color:var(--red-t)}.warn{color:#fcd34d}.good{color:#86efac}
+#map2d{width:100%;display:block;border-radius:5px;background:#7f7f7f}
+#sidebox{grid-area:side;min-height:0;display:flex}
+#side{flex:1;display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0}
+#side .card{flex:none}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}.row>.grow{flex:1}
+.mute{color:var(--mute);font-size:12.5px}
+#scen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#scen button{display:flex;align-items:center;gap:7px;text-align:left;padding:5px 8px;font-size:13px;line-height:1.25;min-height:34px}
+#scen .id{font:700 11.5px var(--mono);color:var(--mute);width:26px;flex:none}#scen .nm{flex:1}#scen .rs{font-size:12px;font-weight:700;flex:none}
+#scen button.run{border-color:var(--amber);background:#2a1f06}#scen button.sel{border-color:#8db6ff}
+#scenSay{margin-top:8px;padding:8px 10px;background:var(--well);border-radius:6px;font-size:13px;min-height:58px}#scenSay b,#scenSay span{display:block}
+#pick{display:grid;grid-template-columns:1fr 1fr;gap:6px}#pick button{font-weight:700;border-color:var(--c);color:var(--c)}#pick button.on{background:var(--c);color:#081018}
+.pad{flex:none;display:grid;grid-template-columns:repeat(3,46px);gap:5px}.pad button{height:40px;padding:0;font-size:16px;touch-action:none;user-select:none}.pad button small{display:block;font:10px var(--mono);color:var(--mute);line-height:1}.pad button.on small{color:#fff}
+.drive{display:flex;gap:14px;align-items:flex-start;margin-top:8px}
+.arm{display:grid;grid-template-columns:auto 1fr 34px;gap:3px 8px;align-items:center;font-size:12.5px;margin-top:8px}.arm input{width:100%;accent-color:var(--blue)}.arm output{text-align:right;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--k)}.sw.x{background:linear-gradient(45deg,transparent 40%,#fff 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,#fff 40% 60%,transparent 60%),var(--k)}
+#log{font:12px/1.5 var(--mono);max-height:180px;overflow:auto;background:var(--well);border-radius:6px;padding:6px 8px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:700}
+#ctlhost{min-height:0;height:100%;overflow:hidden}
+#ctlhost>#side{height:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));align-items:start;align-content:start}
+a{color:#8db6ff}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--well);padding:20px}#load i{display:block;height:4px;width:240px;background:var(--line);border-radius:2px;overflow:hidden}#load i b{display:block;height:100%;width:0;background:var(--blue);transition:width .4s}
+@media(max-width:1240px){#low{grid-template-columns:repeat(2,minmax(0,1fr))}#mapcard{grid-column:1/-1;order:3}#map2d{max-width:340px}#sim{grid-template-rows:minmax(380px,60vh) auto}}
+@media(max-width:900px){#page{height:auto;min-height:100dvh}#sim{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"view" "side" "low";overflow:visible}#view{height:56vh}#hud{top:auto;bottom:8px;right:8px}#cams{left:8px}#side{overflow:visible}#low{grid-template-columns:minmax(0,1fr)}#ctlhost{height:92dvh}#boot{margin-left:0;text-align:left}}
+#phys{border-collapse:collapse;font-size:13px;white-space:nowrap}#phys th,#phys td{padding:3px 10px 3px 0;text-align:left;font-weight:400;border-bottom:1px solid #243243}#phys th{color:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}.dev>div:nth-child(2){display:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="page">
+<header id="top"><h1>가상 재활용센터</h1>
+ <div class="seg" id="mode" hidden role="group" aria-label="화면 바꾸기"><button data-m="sim" class="on" aria-pressed="true">시뮬레이션 화면</button><button data-m="ctl" aria-pressed="false">관제 화면</button></div>
+ <div class="seg" id="rate" role="group" aria-label="시간 빠르기"><button data-x="1">1배</button><button data-x="2">2배</button><button data-x="4">4배</button></div>
+ <div id="boot" role="status">켜는 중</div></header>
+<main id="sim">
+ <section id="view" tabindex="0" aria-label="3D 화면"><div id="hud" hidden></div>
+  <div id="cams"><button data-look="all">전체</button><button data-look="top">위에서</button><button data-look="1">1호기 따라가기</button><button data-look="2">2호기 따라가기</button><button id="bMap3" aria-pressed="false">바닥에 맵</button></div>
+  <div id="load"><b id="loadT">시뮬레이터를 켜고 있습니다</b><i><b id="loadB"></b></i><span class="mute">처음에는 1분쯤 걸릴 수 있습니다</span></div></section>
+ <section id="low">
+  <article class="card bot" id="bot1" style="--c:var(--r1)"></article>
+  <article class="card" id="mapcard"><h2>같이 만든 맵 <span class="r" id="mapInfo"></span></h2><canvas id="map2d" width="372" height="324"></canvas>
+   <div class="row"><button id="bExp" title="두 로봇이 함께 돌아다니며 맵을 그립니다">두 대로 그리기</button><button id="bExpStop">멈춤</button></div></article>
+  <article class="card bot" id="bot2" style="--c:var(--r2)"></article>
+ </section>
+ <div id="sidebox"><div id="side">
+  <section class="card" hidden><h2>시나리오 <span class="r" id="scenSum"></span></h2><div id="scen"></div>
+   <div id="scenSay" role="status"><b>시나리오를 고르세요</b><span class="mute">누르면 처음 모습으로 돌린 뒤 바로 시작합니다. 명령은 관제 서버를 거쳐 로봇에 갑니다.</span></div>
+   <div class="row"><button id="bAll">모두 차례로</button><button id="bScenStop" disabled>그만하기</button></div></section>
+  <section class="card"><h2>로봇 조종 <span id="ctrlInfo" hidden></span></h2>
+   <div id="pick"><button data-r="1" style="--c:var(--r1)">1호기</button><button data-r="2" style="--c:var(--r2)">2호기</button></div>
+   <div class="drive"><div class="pad" id="pad"><button data-k="q" aria-label="왼쪽으로 돌기">↺<small>Q</small></button><button data-k="w" aria-label="앞으로">↑<small>W</small></button><button data-k="e" aria-label="오른쪽으로 돌기">↻<small>E</small></button><button data-k="a" aria-label="왼쪽 옆으로">←<small>A</small></button><button data-k="s" aria-label="뒤로">↓<small>S</small></button><button data-k="d" aria-label="오른쪽 옆으로">→<small>D</small></button></div>
+    <div class="grow"><button id="bOwn" hidden></button><p id="ownSay" hidden></p><p class="mute" style="margin:0">화살표를 누르고 있거나 키보드 W A S D, Q E로 몹니다.</p></div></div>
+   <div class="row"><button id="bGuard" aria-pressed="true">헛돎 막기 켬</button><span class="mute" id="errSay" role="status"></span></div>
+   <div class="arm" id="arm"></div>
+   <div class="row"><button data-arm="home">기본 자세</button><button data-arm="camera_up">카메라 올림</button><button data-arm="look_low">아래 보기</button><button id="bGo">집게 열기</button><button id="bGc">집게 닫기</button><button id="bReset">처음 모습으로</button></div>
+   <div class="row"><select id="item" class="grow" aria-label="옮길 블록"><option value="red cube">빨강 블록 → 빨강 수거함</option><option value="green cube">초록 블록 → 초록 수거함</option><option value="blue cube">파랑(X) 블록 → 불량함</option></select><button id="bTask">작업 시키기</button></div>
+   <div class="mute" id="say" role="status" style="margin-top:6px;min-height:18px"></div></section>
+  <section class="card"><h2>블록·상자 편집</h2>
+   <div class="row" style="margin-top:0"><span class="mute">블록</span><button data-add="red"><i class="sw" style="--k:#ef4444"></i>빨강</button><button data-add="green"><i class="sw" style="--k:#22c55e"></i>초록</button><button data-add="blue"><i class="sw" style="--k:#3b82f6"></i>파랑</button><button data-add="x"><i class="sw x" style="--k:#3b82f6"></i>X 블록</button></div>
+   <div class="row"><span class="mute">상자</span><button data-add="box:red"><i class="sw" style="--k:#ef4444"></i>빨강</button><button data-add="box:green"><i class="sw" style="--k:#22c55e"></i>초록</button><button data-add="box:blue"><i class="sw" style="--k:#3b82f6"></i>파랑</button><button data-add="box:yellow"><i class="sw" style="--k:#eab308"></i>노랑</button></div>
+   <div class="row"><span class="mute">밀 물건</span><button data-add="nvbox">종이 상자</button><button data-add="nvlion">사자 조각</button><button id="bNvOff">치우기</button></div>
+   <div class="row"><button id="bBlkTurn" disabled>15° 돌리기</button><button id="bBlkDel" disabled>제거 (Delete)</button><button id="bBlkHome">블록 처음 자리로</button></div>
+   <div class="mute" id="blkInfo" style="min-height:18px;margin-top:6px">단추를 누르고 3D 화면에서 놓을 곳을 클릭하세요. 놓인 것은 끌어서 옮깁니다.</div></section>
+  <section class="card"><details><summary>기록</summary><div id="log" style="margin-top:8px"></div></details></section>
+  <section class="card mute"><details><summary>무엇이 진짜이고 무엇이 흉내인지</summary>
+   <p>진짜 코드: 로봇의 길 찾기와 집기 코드. 이 공개용 판에는 관제가 없어, 동작 순서는 이 화면이 시킵니다. 라이다는 LD19 설정과 1호기 기록에 맞췄습니다.</p>
+   <p>시뮬레이터가 대신하는 것: 두 로봇 거리 지키기, 비켜 서기, 통로에 한 대씩 들어가기.</p>
+   <p>실제 경기장이 아닌 가상 배치입니다. 물건 모양과 무게는 <a href="https://huggingface.co/datasets/nvidia/simready-assets" target="_blank" rel="noopener">NVIDIA SimReady Assets</a>(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)를 줄여서 썼고, 로봇 모양은 Hiwonder LanderPi(MIT)입니다.</p>
+   <p>물건의 무게, 무게중심, 관성, 마찰, 튐은 엔비디아 파일에 적힌 값입니다. 줄인 물건은 재질을 그대로 두고 크기에 맞게 다시 계산했습니다. 로봇이 미는 힘은 <span id="pushMax"></span> N으로 어림했습니다.</p>
+   <p>헛돎 막기: 바퀴는 도는데 라이다로는 안 움직이면 멈추고, 헛돈 거리는 버립니다. 밀고 가는 물건이 라이다를 가리면 그 점은 빼고 위치를 맞춥니다. 실제 로봇에는 아직 없습니다. 로봇 칸의 "위치 차이"가 실제 자리와 로봇이 아는 자리의 차이입니다.</p>
+   <div style="overflow-x:auto"><table id="phys"></table></div></details></section>
+ </div></div>
+</main>
+<div id="ctlhost" hidden></div>
+</div>
+<script type="module" src="web/ui.js"></script>
+</body></html>
