@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id), all = q => [...document.querySelect
 let st = null, V3 = null, sel = 1, simUp = false, ctlUp = false, R = null;
 const boot = { sim: '3D 켜는 중', ctl: '', speed: '' }, showBoot = () => { $('boot').textContent = [boot.sim, boot.ctl, simUp && ctlUp ? boot.speed : ''].filter(Boolean).join(' · '); };
 on.load = (t, f) => { $('loadT').textContent = t || '화면을 그리는 중'; $('loadB').style.width = (f || 0) * 100 + '%'; if (!t) { simUp = true; boot.sim = ''; begin(); } showBoot(); };
-on.ctlSay = (t, v) => { boot.ctl = t; if (v) { ctlUp = true; boot.ctl = ''; attach(); } showBoot(); lock(); };
+on.ctlSay = (t, v) => { boot.ctl = t; if (v) { ctlUp = true; boot.ctl = ''; attach(); openCtl(); } showBoot(); lock(); };
 on.fail = (who, why) => { boot[who === '관제' ? 'ctl' : 'sim'] = who + '를 켜지 못했습니다'; $('boot').className = 'bad'; $('boot').title = why; console.error(who, why); if (who !== '관제') $('loadT').textContent = '시뮬레이터를 켜지 못했습니다. 크롬이나 엣지 최신판에서 열어 주세요. (' + why.slice(-160) + ')'; showBoot(); };
 on.speed = m => { boot.speed = m.speed >= 92 * m.rate ? '제 속도로 도는 중' : `이 PC에서는 ${(m.speed / 100).toFixed(1)}배까지`; showBoot(); };
 
@@ -121,5 +121,7 @@ all('[data-look]').forEach(b => b.onclick = () => V3?.look(b.dataset.look)); $('
 let ctlUi = null;
 all('#mode button').forEach(b => b.onclick = async () => { const ctl = b.dataset.m === 'ctl', H = $('ctlhost'); all('#mode button').forEach(q => { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', q === b); });
   const v = $('view'), s = $('side'); if (ctl) { v.slot = 'three'; s.slot = 'sim'; H.append(v, s); } else { v.removeAttribute('slot'); s.removeAttribute('slot'); $('sim').prepend(v); $('sidebox').append(s); }
-  $('sim').hidden = ctl; H.hidden = !ctl; if (ctl && !ctlUi) { globalThis.CTL_WS = Sock; globalThis.CTL_FETCH = ctlFetch; ctlUi = null; } });
+  $('sim').hidden = ctl; H.hidden = !ctl; if (ctl) openCtl(); });
+/* 관제 화면은 관제가 켜지자마자 뒤에서 붙여 둠. 시뮬레이션 화면에서 돌린 일도 로그에 남게 */
+function openCtl() { if (ctlUi) return; globalThis.CTL_WS = Sock; globalThis.CTL_FETCH = ctlFetch; ctlUi = null; }
 showBoot(); lock(); start();
