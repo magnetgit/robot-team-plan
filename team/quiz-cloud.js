@@ -10,7 +10,7 @@ const QUIZ_CLOUD = {url:"https://rjtndgavbuhwdslgdqsh.supabase.co", key:"sb_publ
   const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js";
   const SRI = "sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7";
   const back = new URLSearchParams(location.search), box = document.createElement("div");
-  const FROM = "robotTeamLoginFrom";   // 로그인을 누른 곳(todo = 내 할 일 창). 돌아왔을 때 그 자리를 다시 연다
+  const FROM = "robotTeamLoginFrom";   // 로그인을 누른 곳(todo = 내 할 일 창, control = control/ 관제 판). 돌아왔을 때 그 자리를 다시 연다
   let sb = null, me = null, rows = [], note = "", started = null, busy = false;
   box.className = "card"; box.style.marginBottom = "12px"; box.id = "cloudBox"; box.hidden = true;
   $("#lvMsg").before(box);
@@ -60,7 +60,7 @@ const QUIZ_CLOUD = {url:"https://rjtndgavbuhwdslgdqsh.supabase.co", key:"sb_publ
     if (error){ note = why(error); draw(); }
     return !error;
   }
-  const signOut = () => sb.auth.signOut({scope:"local"});
+  const signOut = async () => { await sb.auth.signOut({scope:"local"}); if (window.caches) await caches.delete("robotTeamControl"); };   // 받아 둔 관제 판(control/)도 지운다
   /* 내 할 일 창(my-todo.js)이 같은 로그인을 쓴다. 자리는 DB의 명단이 알려 준다(tools/quiz-cloud/my_seat.sql).
      그 함수가 아직 없으면 내 시험 기록에 적힌 자리를 쓰고, 그것도 없으면 seat 가 빈 값이다. */
   window.teamLogin = {
@@ -93,6 +93,7 @@ const QUIZ_CLOUD = {url:"https://rjtndgavbuhwdslgdqsh.supabase.co", key:"sb_publ
       sb = supabase.createClient(url, key, {auth:{flowType:"pkce", storageKey:"robotTeamQuizAuth"}});
       sb.auth.onAuthStateChange((ev, ses) => { const u = ses && ses.user, was = me && me.id; me = u || null;
         /* 이 안에서 바로 sb 를 부르면 서로 기다리다 멈춘다. 그래서 한 박자 늦게 부른다 */
+        if (u && from === "control") return location.replace("control/");   // 관제 판에서 로그인을 누른 사람은 그리로 돌려보낸다
         if (u && u.id !== was) setTimeout(load, 0); draw();
         if ((me && me.id) !== was || ev === "INITIAL_SESSION") setTimeout(() => document.dispatchEvent(new CustomEvent("teamlogin", {detail:{on:!!me}})), 0); });
     };
@@ -103,7 +104,7 @@ const QUIZ_CLOUD = {url:"https://rjtndgavbuhwdslgdqsh.supabase.co", key:"sb_publ
   }
   draw();
   let from = "", saved = false;
-  try { from = sessionStorage.getItem(FROM) || ""; saved = !!localStorage.getItem("robotTeamQuizAuth"); } catch (e) {}
+  try { if (back.has("code") || back.has("error")) from = sessionStorage.getItem(FROM) || ""; saved = !!localStorage.getItem("robotTeamQuizAuth"); } catch (e) {}
   if (back.has("code") || back.has("error")){
     if (back.has("error")){ note = "로그인하지 못했습니다. 다시 눌러 주세요."; history.replaceState(null, "", location.pathname); }
     start(); if (from !== "todo") location.hash = "#quiz";

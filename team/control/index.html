@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>가상 재활용센터 관제 판 (팀원만)</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#f3f5f6;--panel:#fff;--ink:#16242b;--muted:#5b6b73;--line:#d5dde1;--steel:#1f4654;--signal:#e2570f;--on:#fff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f181c;--panel:#17242a;--ink:#e6eef1;--muted:#9db0b8;--line:#2b3d45;--steel:#8cc3d4;--signal:#ff8a4c;--on:#0f181c;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font:15.5px/1.7 "IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+main{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:26px 24px}
+h1{font-size:23px;line-height:1.35;margin:0 0 8px;text-wrap:balance}
+p{margin:0 0 12px}.muted{color:var(--muted);font-size:13.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 14px}.row:empty{display:none}
+button{font:inherit;font-weight:600;padding:9px 18px;border-radius:9px;border:1px solid var(--steel);background:var(--steel);color:var(--on);cursor:pointer}
+button.ghost{background:none;color:var(--steel)}button:disabled{opacity:.55;cursor:default}
+a{color:var(--steel)}a:focus-visible,button:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+progress{width:100%;height:10px;accent-color:var(--signal)}
+</style>
+</head>
+<body>
+<main>
+  <h1>가상 재활용센터 관제 판</h1>
+  <p>관제 화면과 시나리오까지 들어 있는 판입니다. 우리 팀원만 볼 수 있어서 GitHub 로그인이 필요합니다.</p>
+  <p id="say" role="status">준비하는 중입니다.</p>
+  <progress id="bar" max="1" value="0" aria-label="받은 양" hidden></progress>
+  <div class="row" id="row"></div>
+  <p class="muted">로그인하면 GitHub 메일과 프로필이 로그인 서버에 저장됩니다. 받은 파일은 이 브라우저에만 남고, 로그아웃하면 지웁니다.</p>
+  <p class="muted" style="margin:0"><a href="../">팀 페이지로 돌아가기</a></p>
+</main>
+<script>
+/* 문지기 화면. 누가 받을 수 있는지는 DB의 접근 규칙(tools/quiz-cloud/control_sim.sql)이 정한다. 여기서 숨기는 것으로 막지 않는다.
+   주소와 공개용 키는 ../quiz-cloud.js 와 같다. 한쪽을 바꾸면 다른 쪽도 바꾼다. */
+const URL_ = "https://rjtndgavbuhwdslgdqsh.supabase.co", KEY = "sb_publishable_O1fFaGTNeeBJflOFXWt0CA_YqwzucxL";
+const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js";
+const SRI = "sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7";
+const BUCKET = "control-sim", BOX = "robotTeamControl", APP = new URL("app/", location.href).href;
+const $ = s => document.querySelector(s), say = t => { $("#say").textContent = t; };
+const TYPES = {html:"text/html; charset=utf-8", js:"text/javascript; charset=utf-8", json:"application/json", wasm:"application/wasm", png:"image/png", jpg:"image/jpeg", txt:"text/plain; charset=utf-8", css:"text/css; charset=utf-8", glb:"model/gltf-binary"};
+let sb = null;
+function buttons(...list){ $("#row").replaceChildren(...list.map(([t, f, ghost]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; if (ghost) b.className = "ghost"; b.onclick = async () => { b.disabled = true; try { await f(); } finally { b.disabled = false; } }; return b; })); }
+const outBtn = ["로그아웃", async () => { await sb.auth.signOut({scope:"local"}); await caches.delete(BOX); show(); }, true];
+const again = ["다시 하기", () => show()];
+
+async function signIn(){
+  /* 로그인은 이미 등록된 팀 페이지 주소로 돌아온다. ../quiz-cloud.js 가 이 표시를 보고 여기로 다시 보낸다 */
+  try { sessionStorage.setItem("robotTeamLoginFrom", "control"); } catch (e) {}
+  const {error} = await sb.auth.signInWithOAuth({provider:"github", options:{redirectTo:new URL("../", location.href).href}});
+  if (error) say("로그인 화면을 열지 못했습니다. 다시 눌러 주세요.");
+}
+
+/* tar 안의 파일을 하나씩 꺼내 보관함에 넣는다 */
+async function unpack(buf, box){
+  const text = new TextDecoder(), str = (o, n) => text.decode(buf.subarray(o, o + n)).split("\0")[0];
+  let n = 0;
+  for (let o = 0; o + 512 <= buf.length && buf[o];){
+    const size = parseInt(str(o + 124, 12), 8), pre = str(o + 345, 155), name = (pre ? pre + "/" : "") + str(o, 100), kind = String.fromCharCode(buf[o + 156]);
+    if (!(size >= 0) || o + 512 + size > buf.length) throw new Error("tar");
+    if (kind === "0"){ await box.put(APP + name, new Response(buf.slice(o + 512, o + 512 + size), {headers:{"content-type":TYPES[name.split(".").pop().toLowerCase()] || "application/octet-stream"}})); n++; }
+    o += 512 + Math.ceil(size / 512) * 512;
+  }
+  if (!n || !await box.match(APP + "index.html")) throw new Error("tar");
+}
+
+async function get(file, ver){
+  const {data:{session}} = await sb.auth.getSession(), bar = $("#bar"), total = file.metadata.size;
+  bar.hidden = false; buttons();
+  try {
+    const r = await fetch(`${URL_}/storage/v1/object/authenticated/${BUCKET}/${encodeURIComponent(file.name)}`, {headers:{apikey:KEY, authorization:"Bearer " + session.access_token}, cache:"no-store"});
+    if (!r.ok) throw new Error("http " + r.status);
+    let got = 0;
+    const seen = new TransformStream({transform(c, k){ got += c.length; bar.value = got / total; say(`관제 판을 받는 중입니다. ${(got / 1e6).toFixed(0)} / ${(total / 1e6).toFixed(0)} MB`); k.enqueue(c); }});
+    const buf = new Uint8Array(await new Response(r.body.pipeThrough(seen).pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    say("받은 파일을 푸는 중입니다.");
+    await caches.delete(BOX);
+    const box = await caches.open(BOX);
+    await unpack(buf, box);
+    await box.put(APP + ".done", new Response(ver));
+  } finally { bar.hidden = true; }
+}
+
+const open_ = () => { location.href = APP + "index.html"; };
+async function show(){
+  buttons();
+  const {data:{session}} = await sb.auth.getSession();
+  if (!session){ await caches.delete(BOX); say("로그인하지 않았습니다."); return buttons(["GitHub로 로그인", signIn]); }
+  say("팀원인지 확인하는 중입니다.");
+  const seat = await sb.rpc("my_seat");
+  if (seat.error){ say("로그인 서버에 연결하지 못했습니다. 잠시 뒤에 다시 해 주세요."); return buttons(again, outBtn); }
+  if (!seat.data){ await caches.delete(BOX); say("팀원 명단에 없는 계정입니다. 우리 팀원이면 팀장에게 GitHub 아이디를 알려 주세요."); return buttons(outBtn); }
+  const {data, error} = await sb.storage.from(BUCKET).list("", {limit:100});
+  const file = !error && data.filter(f => f.id && /\.tgz$/.test(f.name)).sort((a, b) => a.name < b.name ? 1 : -1)[0];
+  if (error){ say("관제 판 목록을 받지 못했습니다. 잠시 뒤에 다시 해 주세요."); return buttons(again, outBtn); }
+  if (!file){ say(`${seat.data} 자리로 로그인했습니다. 아직 올라온 관제 판이 없습니다.`); return buttons(again, outBtn); }
+  const ver = file.name + " " + file.updated_at, mb = (file.metadata.size / 1e6).toFixed(0);
+  const have = await (await caches.open(BOX)).match(APP + ".done");
+  if (have && await have.text() === ver){ say(`${seat.data} 자리로 로그인했습니다. 받아 둔 관제 판을 바로 열 수 있습니다.`); return buttons(["관제 판 열기", open_], outBtn); }
+  say(`${seat.data} 자리로 로그인했습니다. ${have ? "새 판이 있습니다. " : ""}처음 한 번 ${mb}MB를 받습니다.`);
+  buttons([`관제 판 받아서 열기 (${mb}MB)`, async () => {
+    try { await get(file, ver); }
+    catch (e) { console.error(e); await caches.delete(BOX); say(e && e.name === "QuotaExceededError" ? "브라우저의 저장 공간이 모자라 받지 못했습니다. 시크릿 창이면 보통 창에서 열어 주세요." : "관제 판을 받지 못했습니다. 인터넷 연결을 보고 다시 해 주세요."); return buttons(again, outBtn); }
+    open_();
+  }], outBtn);
+}
+
+(async () => {
+  if (!("serviceWorker" in navigator) || !window.caches || !window.DecompressionStream) return say("이 브라우저에서는 열 수 없습니다. 최신 크롬이나 엣지의 보통 창에서 열어 주세요.");
+  try {
+    await navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}); await navigator.serviceWorker.ready;
+    await new Promise((ok, no) => { const s = document.createElement("script"); s.src = LIB; s.integrity = SRI; s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = no; document.head.append(s); });
+    sb = supabase.createClient(URL_, KEY, {auth:{flowType:"pkce", storageKey:"robotTeamQuizAuth", detectSessionInUrl:false}});
+    await show();
+  } catch (e) { console.error(e); say("준비하지 못했습니다. 새로 고침해 주세요."); }
+})();
+</script>
+</body>
+</html>
