@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { light, hall, Eye, TRUE } from './look.js';
+import { light, hall, Eye, TRUE, ride } from './look.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const COLOR = { 1: '#22d3ee', 2: '#fb923c' };
 const W = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
@@ -151,7 +151,7 @@ function syncBlocks(wb) {
   for (const [nm, bx, by, bz, yaw, col, size, held] of wb) { seen.add(nm); let m = blockMesh[nm];
     if (!m) { m = blockMesh[nm] = new THREE.Mesh(new RoundedBoxGeometry(size, size, size, 3, 0.0012), mat(TRUE[nm[0]] || rgb(col), { roughness: 0.42 })); m.castShadow = m.receiveShadow = true; m.userData = { nm, size }; scene.add(m);
       if (/X/.test(nm) || S.extra?.[nm]?.x) { const k = new THREE.Mesh(new THREE.BoxGeometry(size * 1.01, size * 1.01, size * 1.01), new THREE.MeshStandardMaterial({ map: xTex, transparent: true, roughness: 0.7 })); m.add(k); } }
-    m.userData.held = held; m.rotation.y = yaw || 0;
+    m.userData.held = held; m.rotation.set(0, yaw || 0, 0);
     if (BE.drag && BE.drag.nm === nm) continue;                       // 끄는 동안은 마우스 자리가 우선
     if (BE.hold[nm] > performance.now()) continue;                    // 막 놓은 블록: 서버가 새 자리를 알려 줄 때까지 잠깐
     m.position.copy(W(bx, by, bz)); }
@@ -248,7 +248,9 @@ function frame() { requestAnimationFrame(frame); const n = performance.now(), dt
   const k = 1 - Math.exp(-dt * 18);
   for (const no in bots) { const b = bots[no]; if (!b.to) continue; let a = b.at;
     if (!a || Math.hypot(b.to[0] - a[0], b.to[1] - a[1]) > 0.5) a = b.to.slice(); else { const d = Math.atan2(Math.sin(b.to[2] - a[2]), Math.cos(b.to[2] - a[2])); a = [a[0] + (b.to[0] - a[0]) * k, a[1] + (b.to[1] - a[1]) * k, a[2] + d * k]; }
-    b.at = a; b.robot.position.copy(W(a[0], a[1])); b.robot.rotation.y = a[2]; if (b.pose3) { b.now = b.now ? mix(b.now, b.pose3, k) : b.pose3; b.arm(b.now); } b.wheels(b.cmd, dt); b.eye?.move(b.robot, k);
+    b.at = a; b.robot.position.copy(W(a[0], a[1])); b.robot.rotation.y = a[2]; if (b.pose3) { b.now = b.now ? mix(b.now, b.pose3, k) : b.pose3; const g = b.pose3.grab, m = g && blockMesh[b.held]; b.arm(m ? { ...b.now, open: Math.min(b.now.open, m.userData.size) } : b.now);
+      if (m) { const P = b.now.pts, V = q => new THREE.Vector3(q[0], q[2], -q[1]), T = V(P.T); ride(m, T, T.clone().sub(V(P.W)).normalize(), V(P.F1).sub(V(P.F2)).normalize(), g); b.robot.updateMatrixWorld(); m.position.applyMatrix4(b.robot.matrixWorld); m.quaternion.premultiply(b.robot.quaternion); } }      // 든 블록은 그려진 집게에 붙임
+    b.wheels(b.cmd, dt); b.eye?.move(b.robot, k);
     if (follow === +no) { const t = W(a[0], a[1], 0.1), off = cam.position.clone().sub(ctl.target); ctl.target.copy(t); cam.position.copy(t.clone().add(off)); } }
   ctl.update(); renderer.shadowMap.needsUpdate = true;
   if (n - eyeT > 90) { const no = S.robots[eyeN++ % S.robots.length], b = bots[no]; if (b.eye?.mode === 'real' && b.eye.shot(renderer, scene, [b.robot, ...(blockMesh[b.held] ? [blockMesh[b.held]] : [])], fm)) eyeT = n; }      // 로봇 카메라 화면: 한 대씩 번갈아
