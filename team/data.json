@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-29 16:30",
+ "generated": "2026-12-29 17:00",
  "source": {
   "main": "e73f8bc",
   "branches": 152,
@@ -1173,6 +1173,13 @@
  },
  "commits": [
   {
+   "t": "2026-12-29 16:56",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "1호기 집기 고침 프로그램 3개를 저장소에 둠: 블록 선 맞춤과 무는 값 (선 맞춤은 시뮬레이션만, 로봇에는 이제 넣음)",
+   "h": "ced30eb"
+  },
+  {
    "t": "2026-12-29 15:51",
    "b": "main",
    "w": "main",
@@ -2004,13 +2011,6 @@
    "w": "main",
    "s": "실물 로봇이 작업을 맡은 동안에는 배치와 기준 지도를 바꾸지 못하게 함(0.16.0) (#174)",
    "h": "e50f2ba"
-  },
-  {
-   "t": "2026-12-28 16:40",
-   "b": "server",
-   "w": "부팀장 · 관제 A · 관제 서버·DB·약속 v1·배정·AI 판정 연결 · 머지",
-   "s": "비상정지 기억이 AWS에 올라간 것을 인터락 문서에 바로잡음",
-   "h": "044a1d0"
   }
  ],
  "pushDays": [
@@ -2273,12 +2273,12 @@
   },
   {
    "d": "2026-12-29",
-   "n": 105,
+   "n": 106,
    "by": {
     "main": 21,
     "claude/project-thread-03soiw": 1,
     "claude/project-thread-75gs9l": 1,
-    "claude/project-thread-9fk0jw": 2,
+    "claude/project-thread-9fk0jw": 3,
     "claude/project-thread-d5wgb8": 1,
     "claude/project-thread-dygdp2": 2,
     "claude/project-thread-i7dwrd": 2,
