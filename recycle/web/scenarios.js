@@ -3,7 +3,7 @@ import { act } from './bus.js';
 const KO = { blocked: '길이 막힘', grasp_fail: '집기 실패', not_found: '물건을 못 찾음', stopped: '멈춤' };
 export const word = w => KO[w] || w || '';
 export const SCEN = [];
-const PLACE = { 'red cube': 'red box', 'green cube': 'green box', 'blue cube': 'reject box' };
+const PLACE = { 'red cube': 'red box', 'green cube': 'green box', 'plain cube': 'blue box', 'blue cube': 'reject box' };
 let road = Promise.resolve();                        /* 통로 차례 */
 const alone = f => { const r = road.then(f); road = r.catch(() => {}); return r; };
 export class Runner {
@@ -16,5 +16,5 @@ export class Runner {
     for (const [i, [kind, arg]] of [['move', item], ['pick', item], ['move', to], ['place', to]].entries()) { q.step = i; q.waiting = kind === 'move';
       const run = () => { q.waiting = false; return q.task === id ? act(q.no, kind, arg) : { ok: false, code: 'stopped' }; }; const r = await (kind === 'move' ? alone(run) : run()); if (!r.ok) { bad = r.code || 'stopped'; break; } }
     if (q.task === id) { q.task = null; q.waiting = false; S.textContent = `${q.no}호기: ` + (bad ? `옮기지 못했습니다 (${word(bad)})` : '블록을 옮겼습니다'); } }
-  async reset() { for (const q of Object.values(this.q)) { q.task = null; q.waiting = false; } await this.io.sim({ type: 'scen_reset' }); await this.sleep(2.5); }
+  async reset() { for (const q of Object.values(this.q)) { q.task = null; q.waiting = false; } await this.io.sim({ type: 'scen_reset', mix: true }); await this.sleep(2.5); }
 }

@@ -1,7 +1,9 @@
 /* 3D 화면 (2026-12-29). live.html 의 3D 부분을 옮기고 로봇을 두 대로. 장식·블록 편집·로봇 모양 계산은 그때 것 그대로 */
 import * as THREE from 'three';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { light, hall, Eye, TRUE } from './look.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export const COLOR = { 1: '#22d3ee', 2: '#fb923c' };
 const W = (x, y, z = 0) => new THREE.Vector3(x, z, -y);
@@ -9,20 +11,19 @@ const rgb = c => new THREE.Color(c[0] / 255, c[1] / 255, c[2] / 255);
 const $ = id => document.getElementById(id);
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.8 }, o));
 
-export function make({ view, S, post, onPick, onMsg, addButtons }) {
-const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.shadowMap.enabled = true; view.prepend(renderer.domElement);
+export function make({ view, eyes = {}, S, post, onPick, onMsg, addButtons }) {
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); view.prepend(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0e151d);
 const cam = new THREE.PerspectiveCamera(45, 1, 0.02, 50), ctl = new OrbitControls(cam, renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.9));
-const sun = new THREE.DirectionalLight(0xffffff, 1.0); sun.position.set(2, 5, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 }); scene.add(sun);
+light(renderer, scene); cam.layers.enable(1); const over = o => { o.traverse(q => q.layers.set(1)); return o; };      // 이름표·선은 1층: 로봇 카메라에는 안 보임
 const solids = [];
 function boxAt(x, y, z0, sx, sy, sz, m) { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sz, sy), m); b.position.copy(W(x, y, z0 + sz / 2)); b.castShadow = b.receiveShadow = true; scene.add(b); solids.push(b); return b; }
 const A = S.arena; const ax0 = Math.min(...A.map(p => p[0])), ax1 = Math.max(...A.map(p => p[0])), ay0 = Math.min(...A.map(p => p[1])), ay1 = Math.max(...A.map(p => p[1]));
 const cx = (ax0 + ax1) / 2, cy = (ay0 + ay1) / 2;
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(ax1 - ax0 + 1.6, ay1 - ay0 + 1.6), mat(0xb9b9b9)); floor.rotation.x = -Math.PI / 2; floor.position.copy(W(cx, cy, -0.002)); floor.receiveShadow = true; scene.add(floor);
-const rugTex = new THREE.TextureLoader().load((S.mat || 'mat.png') ); rugTex.colorSpace = THREE.SRGBColorSpace; rugTex.anisotropy = 8;
-const rug = new THREE.Mesh(new THREE.PlaneGeometry(ax1 - ax0, ay1 - ay0), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 })); rug.rotation.x = -Math.PI / 2; rug.position.copy(W(cx, cy, 0)); rug.receiveShadow = true; scene.add(rug);
-const fh = S.fence_h || 0.4, fm = mat(0x3d434c, { transparent: true, opacity: 0.55 }), postM = mat(0x111111);
+hall(scene, cx, -cy);
+const rugTex = new THREE.TextureLoader().load(S.virtual ? 'web/mat_hd.jpg' : S.mat || 'mat.png'); rugTex.colorSpace = THREE.SRGBColorSpace; rugTex.anisotropy = 8;
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(ax1 - ax0, ay1 - ay0), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.78, envMapIntensity: 0.6 })); rug.rotation.x = -Math.PI / 2; rug.position.copy(W(cx, cy, 0)); rug.receiveShadow = true; scene.add(rug);
+const fh = S.fence_h || 0.4, fm = mat(0x2b2f35, { transparent: true, opacity: 0.5, roughness: 0.6 }), postM = mat(0x111111);
 // 울타리: 서버가 준 실제 판 자리 (동쪽은 양 끝 1장씩, 가운데 뚫림)
 for (const [[x0, y0], [x1, y1]] of (S.fence_segs || A.map((p, i) => [p, A[(i + 1) % A.length]]))) {
   const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / 0.45));
@@ -32,18 +33,18 @@ for (const [[x0, y0], [x1, y1]] of (S.fence_segs || A.map((p, i) => [p, A[(i + 1
 }
 const blockMesh = {}, boxMesh = {};
 const xTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(16, 16, 64, 64); g.strokeStyle = '#111'; g.lineWidth = 14; g.beginPath(); g.moveTo(30, 30); g.lineTo(66, 66); g.moveTo(66, 30); g.lineTo(30, 66); g.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-for (const o of S.scenario) { const m = mat(rgb(o.color));
+for (const o of S.scenario) { const m = mat(rgb(o.color).multiplyScalar(0.62), { roughness: 0.92, envMapIntensity: 0.6 });
   if (o.kind === 'block' || o.kind === 'tray') { /* 블록·색 상자는 상태(wb, tr)를 받아 만듦 */ } else { const b = boxAt(o.x, o.y, 0, o.sx, o.sy, o.h, m); b.userData.on = o.name; boxMesh[o.name] = b; } }
 const decor = {};                                     // 물건 이름 → [모양 묶음]. 색 상자·밀린 물건을 따라 움직임
 function makeText(t, h, bg) { const c = document.createElement('canvas'), g = c.getContext('2d'), F = 44; g.font = `700 ${F}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; const w = Math.ceil(g.measureText(t).width) + 40;
   c.width = w; c.height = 68; g.font = `700 ${F}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; g.fillStyle = bg || 'rgba(15,18,24,.85)'; g.beginPath(); g.roundRect(0, 0, w, 68, 14); g.fill(); g.fillStyle = bg ? '#081018' : '#fff'; g.textBaseline = 'middle'; g.fillText(t, 20, 36);
   const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: x, depthTest: false, transparent: true })); s.scale.set(h * w / 68, h, 1); s.renderOrder = 9; return s; }
 if (S.virtual) {
-  for (const [t, x, y, z] of S.labels) { const s = makeText(t, z > 0.3 ? 0.085 : 0.055); s.position.copy(W(x, y, z)); scene.add(s); }
+  for (const [t, x, y, z] of S.labels) { const s = makeText(t, z > 0.3 ? 0.085 : 0.055); s.position.copy(W(x, y, z)); scene.add(over(s)); }
   const gl = new GLTFLoader(), got = {};
   Promise.all(S.decor.map(async d => { const g = await (got[d.f] ||= gl.loadAsync('web/nv/' + d.f + '.glb')); const o = g.scene.clone(), wrap = new THREE.Group();
     o.scale.set(d.s[0], d.s[2], d.s[1]); o.rotation.y = d.yaw * Math.PI / 180; o.position.y = d.z; wrap.add(o);
-    o.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; if (!q.geometry.attributes.normal) q.material.flatShading = true; } });
+    o.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; for (const k of ['map', 'normalMap', 'roughnessMap']) if (q.material[k]) q.material[k].anisotropy = 8; } });
     const home = S.scenario.find(q => q.name === d.on); wrap.userData.off = [d.x - home.x, d.y - home.y]; wrap.position.copy(W(d.x, d.y)); scene.add(wrap); (decor[d.on] ||= []).push(wrap); }))
     .then(() => { for (const nm in decor) if (boxMesh[nm]) boxMesh[nm].visible = false; window.DECOR_OK = 1; })
     .catch(e => { console.warn('물건 모양을 못 받음', e); });
@@ -137,18 +138,18 @@ const fr = part(new THREE.ConeGeometry(0.015, 0.04, 10), mat(0xe11d48), ff + 0.0
       for (const [n, v] of Object.entries(s)) { const j = J[n]; if (j) { j.a = ((j.a || 0) + v / r * dt) % (2 * Math.PI); rot(n, j.a); } } } };
   robot.children.forEach(o => { if (o !== fr && o !== tag && o !== ring && !o.isLineLoop) o.visible = false; }); robot.add(root); hw = api; 
 })().catch(e => console.warn('제조사 모델을 못 불러옴 → 상자 모양', e));
-robot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([W(fb, -fw, 0.003), W(ff, -fw, 0.003), W(ff, fw, 0.003), W(fb, fw, 0.003)]), new THREE.LineBasicMaterial({ color: COLOR[no] })));
-const tag = makeText(no + '호기', 0.075, COLOR[no]); tag.position.set(0, 0.43, 0); robot.add(tag);
-const ring = new THREE.Mesh(new THREE.RingGeometry(0.21, 0.225, 48), new THREE.MeshBasicMaterial({ color: COLOR[no], side: THREE.DoubleSide, transparent: true, opacity: 0.9 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; robot.add(ring);
+robot.add(over(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([W(fb, -fw, 0.003), W(ff, -fw, 0.003), W(ff, fw, 0.003), W(fb, fw, 0.003)]), new THREE.LineBasicMaterial({ color: COLOR[no] }))));
+const tag = makeText(no + '호기', 0.075, COLOR[no]); tag.position.set(0, 0.43, 0); robot.add(over(tag));
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.21, 0.225, 48), new THREE.MeshBasicMaterial({ color: COLOR[no], side: THREE.DoubleSide, transparent: true, opacity: 0.9 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; robot.add(over(ring));
 return { robot, ring, arm: drawArm, wheels: (c, dt) => hw && hw.wheels(c, dt), to: null, at: null, now: null, pose3: null, cmd: [0, 0, 0] };
 }
 /* ---------- 블록 편집 (2026-12-07): 추가·제거·마우스로 끌어 옮기기 ---------- */
 const BE = { sel: null, drag: null, add: null, hold: {} };
-const selBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true })); selBox.visible = false; scene.add(selBox);
+const selBox = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true })); selBox.visible = false; scene.add(over(selBox));
 function syncBlocks(wb) {
   const seen = new Set();
   for (const [nm, bx, by, bz, yaw, col, size, held] of wb) { seen.add(nm); let m = blockMesh[nm];
-    if (!m) { m = blockMesh[nm] = new THREE.Mesh(new THREE.BoxGeometry(size, size, size), mat(rgb(col), { roughness: 0.5 })); m.castShadow = m.receiveShadow = true; m.userData = { nm, size }; scene.add(m);
+    if (!m) { m = blockMesh[nm] = new THREE.Mesh(new RoundedBoxGeometry(size, size, size, 3, 0.0012), mat(TRUE[nm[0]] || rgb(col), { roughness: 0.42 })); m.castShadow = m.receiveShadow = true; m.userData = { nm, size }; scene.add(m);
       if (/X/.test(nm) || S.extra?.[nm]?.x) { const k = new THREE.Mesh(new THREE.BoxGeometry(size * 1.01, size * 1.01, size * 1.01), new THREE.MeshStandardMaterial({ map: xTex, transparent: true, roughness: 0.7 })); m.add(k); } }
     m.userData.held = held; m.rotation.y = yaw || 0;
     if (BE.drag && BE.drag.nm === nm) continue;                       // 끄는 동안은 마우스 자리가 우선
@@ -222,7 +223,7 @@ const mix = (a, b, k) => typeof b === 'number' && typeof a === 'number' ? a + (b
 
 const mapTex = new THREE.Texture(); mapTex.magFilter = THREE.NearestFilter; mapTex.colorSpace = THREE.SRGBColorSpace; let mapMesh = null, showMap = false;
 const hitG = new THREE.Group(); scene.add(hitG); let hitSig = '';
-const bots = {}, lines = {}; for (const no of S.robots) { bots[no] = makeRobot(no); lines[no] = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COLOR[no] })); scene.add(lines[no]); }
+const bots = {}, lines = {}; for (const no of S.robots) { bots[no] = makeRobot(no); lines[no] = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: COLOR[no] })); scene.add(over(lines[no])); if (eyes[no]) bots[no].eye = new Eye(scene, eyes[no]); }
 /* 시나리오가 놓는 것: 종이 상자, 사람 손, 피규어 */
 const thing = {};
 const NVF = { nvbox: ['box_corrugated_brown_b04', 1], nvlion: ['decor_figure_lionBronze_a01', 0.35] };
@@ -236,24 +237,27 @@ function syncThings(list) { const seen = new Set(); for (const [nm, k, x, y, z, 
   for (const nm of Object.keys(thing)) if (!seen.has(nm)) { scene.remove(thing[nm]); delete thing[nm]; } }
 function update(st) {
   syncBlocks(st.wb || []); syncTrays(st.tr || [], st.turn); syncDecor(st); syncThings(st.ctl?.things || []);
-  for (const r of st.robots) { const b = bots[r.no]; if (!b) continue; b.to = r.pose; b.pose3 = r.arm; b.cmd = r.dev.cmd; b.ring.scale.setScalar(st.sel === r.no ? 1.18 : 1); b.ring.material.opacity = st.sel === r.no ? 1 : 0.35;
+  for (const r of st.robots) { const b = bots[r.no]; if (!b) continue; b.to = r.pose; b.pose3 = r.arm; b.cmd = r.dev.cmd; b.held = r.held; if (b.eye && r.eye) b.eye.set(r.eye, r.arm, blockMesh[r.held]); b.ring.scale.setScalar(st.sel === r.no ? 1.18 : 1); b.ring.material.opacity = st.sel === r.no ? 1 : 0.35;
     lines[r.no].geometry.setFromPoints((r.path || []).map(p => W(p[0], p[1], 0.012))); }
-  const hits = st.robots.flatMap(r => r.hits || []), hs = hits.length + '/' + (hits.at(-1)?.t || ''); if (hs !== hitSig) { hitSig = hs; hitG.clear(); for (const h of hits) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.035), mat(0xef4444, { emissive: 0x7f1d1d })); m.position.copy(W(h.x, h.y, 0.05)); hitG.add(m); } }
+  const hits = st.robots.flatMap(r => r.hits || []), hs = hits.length + '/' + (hits.at(-1)?.t || ''); if (hs !== hitSig) { hitSig = hs; hitG.clear(); for (const h of hits) { const m = over(new THREE.Mesh(new THREE.SphereGeometry(0.035), mat(0xef4444, { emissive: 0x7f1d1d }))); m.position.copy(W(h.x, h.y, 0.05)); hitG.add(m); } }
   if (st.map) { const im = new Image(), m = st.map; im.onload = () => { mapTex.image = im; mapTex.needsUpdate = true; }; im.src = 'data:image/png;base64,' + m.png;
-    if (!mapMesh) { const mw = m.w * m.res, mh = m.h * m.res; mapMesh = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshBasicMaterial({ map: mapTex, transparent: true, opacity: 0.85 })); mapMesh.rotation.x = -Math.PI / 2; mapMesh.position.copy(W(m.ox + mw / 2, m.oy + mh / 2, 0.004)); mapMesh.visible = showMap; scene.add(mapMesh); } }
+    if (!mapMesh) { const mw = m.w * m.res, mh = m.h * m.res; mapMesh = new THREE.Mesh(new THREE.PlaneGeometry(mw, mh), new THREE.MeshBasicMaterial({ map: mapTex, transparent: true, opacity: 0.85 })); mapMesh.rotation.x = -Math.PI / 2; mapMesh.position.copy(W(m.ox + mw / 2, m.oy + mh / 2, 0.004)); mapMesh.visible = showMap; scene.add(over(mapMesh)); } }
 }
 let last = 0, follow = 0;
 function frame() { requestAnimationFrame(frame); const n = performance.now(), dt = Math.min(0.1, (n - last) / 1000); last = n; if (!view.clientWidth || document.hidden) return;
   const k = 1 - Math.exp(-dt * 18);
   for (const no in bots) { const b = bots[no]; if (!b.to) continue; let a = b.at;
     if (!a || Math.hypot(b.to[0] - a[0], b.to[1] - a[1]) > 0.5) a = b.to.slice(); else { const d = Math.atan2(Math.sin(b.to[2] - a[2]), Math.cos(b.to[2] - a[2])); a = [a[0] + (b.to[0] - a[0]) * k, a[1] + (b.to[1] - a[1]) * k, a[2] + d * k]; }
-    b.at = a; b.robot.position.copy(W(a[0], a[1])); b.robot.rotation.y = a[2]; if (b.pose3) { b.now = b.now ? mix(b.now, b.pose3, k) : b.pose3; b.arm(b.now); } b.wheels(b.cmd, dt);
+    b.at = a; b.robot.position.copy(W(a[0], a[1])); b.robot.rotation.y = a[2]; if (b.pose3) { b.now = b.now ? mix(b.now, b.pose3, k) : b.pose3; b.arm(b.now); } b.wheels(b.cmd, dt); b.eye?.move(b.robot, k);
     if (follow === +no) { const t = W(a[0], a[1], 0.1), off = cam.position.clone().sub(ctl.target); ctl.target.copy(t); cam.position.copy(t.clone().add(off)); } }
-  ctl.update(); renderer.render(scene, cam); }
+  ctl.update(); renderer.shadowMap.needsUpdate = true;
+  if (n - eyeT > 90) { const no = S.robots[eyeN++ % S.robots.length], b = bots[no]; if (b.eye?.mode === 'real' && b.eye.shot(renderer, scene, [b.robot, ...(blockMesh[b.held] ? [blockMesh[b.held]] : [])], fm)) eyeT = n; }      // 로봇 카메라 화면: 한 대씩 번갈아
+  renderer.render(scene, cam); }
+let eyeT = 0, eyeN = 0;
 const resize = () => { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); };
 new ResizeObserver(resize).observe(view); resize();
 const look = k => { follow = 0; const fit = Math.max(1, 1.75 / (cam.aspect || 1)); if (k === 'top') { ctl.target.copy(W(cx, cy)); cam.position.copy(W(cx, cy - 0.01, 3.5 * fit)); } else if (k === 'all') { ctl.target.copy(W(cx, cy - 0.12)); cam.position.copy(W(cx, cy - 2.55 * fit, 2.35 * fit)); }
   else { const p = bots[k]?.at || [0, 0, 0]; ctl.target.copy(W(p[0], p[1], 0.1)); cam.position.copy(W(p[0] - Math.cos(p[2]) * 0.9, p[1] - Math.sin(p[2]) * 0.9, 0.75)); follow = +k; } ctl.update(); };
 look('all'); requestAnimationFrame(frame);
-return { update, look, setMap: on => { showMap = on; if (mapMesh) mapMesh.visible = on; }, bounds: [ax0, ay0, ax1, ay1], renderer };
+return { update, look, setMap: on => { showMap = on; if (mapMesh) mapMesh.visible = on; }, bounds: [ax0, ay0, ax1, ay1], renderer, bots };
 }

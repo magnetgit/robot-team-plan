@@ -20,11 +20,11 @@ function attach() {
 }
 /* ---------- 1호기·2호기 칸 ---------- */
 const F = ['정지', '제어권', '작업', '배터리', '바퀴', '팔 온도', '든 것', '위치 차이'];
-for (const no of [1, 2]) { const b = $('bot' + no); b.innerHTML = `<h2><b>${no}호기</b><span class="r" id="st${no}">켜는 중</span></h2><div class="eyes"><figure><figcaption>카메라</figcaption><img id="cam${no}" alt="${no}호기 카메라 화면"></figure><figure><figcaption>라이다 <span id="near${no}" title="가장 가까운 것까지"></span></figcaption><canvas id="scan${no}" width="300" height="300"></canvas></figure></div><dl class="dev">${F.map((f, i) => `<div class="${i < 3 ? 'wide' : ''}"><dt>${f}</dt><dd id="d${no}_${i}">-</dd></div>`).join('')}</dl>`; }
+for (const no of [1, 2]) { const b = $('bot' + no); b.innerHTML = `<h2><b>${no}호기</b><span class="r" id="st${no}">켜는 중</span></h2><div class="eyes"><figure><figcaption>카메라 <button class="eb" id="eyeB${no}" title="로봇 코드가 블록을 찾을 때 실제로 쓰는 그림으로 바꿔 보기">코드용 그림 보기</button></figcaption><canvas id="eye${no}" width="640" height="400" role="img" aria-label="${no}호기 카메라 화면"></canvas><img id="cam${no}" alt="${no}호기 로봇 코드가 보는 그림" hidden></figure><figure><figcaption>라이다 <span id="near${no}" title="가장 가까운 것까지"></span></figcaption><canvas id="scan${no}" width="300" height="300"></canvas></figure></div><dl class="dev">${F.map((f, i) => `<div class="${i < 3 ? 'wide' : ''}"><dt>${f}</dt><dd id="d${no}_${i}">-</dd></div>`).join('')}</dl>`; }
 const put = (no, i, t, c = '') => { const e = $(`d${no}_${i}`); if (e.textContent !== t) e.textContent = t; e.className = c; };
 const WHO = { control: '관제', local: '정비 화면 (직접 몰기)' }, ST = { idle: '쉬는 중', running: '일하는 중', moving: '이동 중', waiting: '기다리는 중', stopped: '멈춤', error: '멈춤', offline: '끊김' };
 const CAUSE = { STOP: '멈춤 명령', ESTOP: '비상정지', E8: '관제와 끊김', E12: '서보 과열', E7: '사람이 멈춤' }, HOLD = { hand_in: '사람 손이 있어 기다림', spacing: '1호기가 가까워 기다림' };
-const STEP = t => { const [k, a] = [t.split('(')[0], t.split("'")[1]]; const N = { 'red cube': '빨강 블록', 'green cube': '초록 블록', 'blue cube': '파랑 블록', 'red box': '빨강 수거함', 'green box': '초록 수거함', 'blue box': '파랑 수거함', 'reject box': '불량함' }; return `${N[a] || a || ''} ${{ move: '앞으로 가기', pick: '집기', place: '넣기', inspect: '검사' }[k] || k}`.trim(); };
+const STEP = t => { const [k, a] = [t.split('(')[0], t.split("'")[1]]; const N = { 'red cube': '빨강 블록', 'green cube': '초록 블록', 'blue cube': '불량(X) 블록', 'plain cube': '파랑 블록', 'red box': '빨강 수거함', 'green box': '초록 수거함', 'blue box': '파랑 수거함', 'reject box': '불량함' }; return `${N[a] || a || ''} ${{ move: '앞으로 가기', pick: '집기', place: '넣기', inspect: '검사' }[k] || k}`.trim(); };
 function bots() {
   if (!st) return;
   for (const r of st.robots) { const a = R?.r(r.no) || { stop: [] }, no = r.no, stop = a.stop || [], hold = st.ctl?.hold?.[no - 1];
@@ -32,7 +32,7 @@ function bots() {
     put(no, 0, stop.length ? stop.map(c => CAUSE[c] ? `${CAUSE[c]} (${c})` : c).join(', ') : '없음', stop.length ? 'bad' : ''); put(no, 1, a.ready ? (WHO[a.ctrl] || a.ctrl) + (a.key ? ' · 통로 열쇠 있음' : '') : '-');
     put(no, 2, hold ? HOLD[hold] || hold : a.task ? `${a.task} ${a.step + 1}/${a.steps.length} ${STEP(a.steps[a.step] || '')}` : '없음', hold ? 'warn' : '');
     const d = r.dev, t = Math.max(...d.servos.map(s => s[3])); put(no, 3, d.batt.toFixed(2) + ' V', d.batt < 7 ? 'bad' : d.batt < 7.4 ? 'warn' : ''); put(no, 4, Math.abs(d.cmd[0]) + Math.abs(d.cmd[1]) + Math.abs(d.cmd[2]) > 0.001 ? Math.hypot(d.cmd[0], d.cmd[1]).toFixed(2) + ' m/s' : '섬');
-    put(no, 5, (a.temp > 60 ? a.temp : t).toFixed(0) + '°C', a.temp > 60 || t >= 55 ? 'bad' : ''); put(no, 6, r.held ? r.held.replace(/ \(.*/, '') : '없음', r.held ? 'good' : '');
+    put(no, 5, (a.temp > 60 ? a.temp : t).toFixed(0) + '°C', a.temp > 60 || t >= 55 ? 'bad' : ''); put(no, 6, r.held ? (/X/.test(r.held) ? '불량(X) 블록' : r.held.replace(/ [\d(].*/, '')) : '없음', r.held ? 'good' : '');
     put(no, 7, r.belief ? (Math.hypot(r.belief[0] - r.pose[0], r.belief[1] - r.pose[1]) * 100).toFixed(1) + ' cm' : '-'); }
   const a = R?.r(sel); if (a?.ready) { const mine = a.ctrl !== 'control'; $('ctrlInfo').textContent = `${sel}호기 제어권: ${mine ? '정비 화면' : '관제'}`; $('bOwn').textContent = mine ? '관제에 돌려주기' : '직접 몰기'; $('bOwn').classList.toggle('on', mine);
     $('ownSay').textContent = mine ? '화살표를 누르고 있거나 키보드 W A S D, Q E로 몹니다. 다 쓰면 관제에 돌려주세요.' : '누르면 관제에게서 제어권을 받아 옵니다. 하던 작업은 멈춥니다.'; } lock();
@@ -48,7 +48,8 @@ function map2() { const c = $('map2d'), g = c.getContext('2d'); if (!V3) return;
 let ver = -1, logT = -1;
 async function begin() {
   const S = JSON.parse(await call('/scene')), adds = all('button[data-add]');
-  V3 = make({ view: $('view'), S, post, addButtons: adds }); $('load').hidden = true; $('hud').hidden = false; window.SIMV = V3; lock(); poll(); eye(); phys(S);
+  V3 = make({ view: $('view'), eyes: { 1: $('eye1'), 2: $('eye2') }, S, post, addButtons: adds }); $('load').hidden = true; $('hud').hidden = false; window.SIMV = V3;
+  for (const no of [1, 2]) $('eyeB' + no).onclick = () => { const e = V3.bots[no].eye, raw = e.mode === 'real'; e.mode = raw ? 'raw' : 'real'; $('eye' + no).hidden = raw; $('cam' + no).hidden = !raw; $('eyeB' + no).textContent = raw ? '실제처럼 보기' : '코드용 그림 보기'; }; lock(); poll(); eye(); phys(S);
 }
 /* 엔비디아 물건의 물리 값: 파일에 적힌 것과 줄인 크기로 다시 계산한 것 */
 function phys(S) {
@@ -69,7 +70,7 @@ async function poll() { try { st = JSON.parse(await call('/state?mv=' + ver)); }
   const h = st.robots.reduce((a, r) => a + r.nhits, 0); $('hud').textContent = `${Math.floor(st.t / 60)}분 ${String(Math.floor(st.t % 60)).padStart(2, '0')}초 · 부딪힘 ${h}번` + (st.ctl?.gap ? ` · 두 로봇 사이 ${st.ctl.gap.toFixed(2)} m` : ''); $('hud').className = h ? 'bad' : '';
   for (const l of st.logs) if (l.t > logT) log('', `${l.t.toFixed(1)}초 ${l.msg}`); if (st.logs.length) logT = st.t < logT - 5 ? -1 : Math.max(logT, st.logs.at(-1).t);
   setTimeout(poll, 70); }
-let who = 1; async function eye() { try { if ($('sim').hidden === false || who) { const b = await call('/cam.jpg?r=' + who); if (b) { const im = $('cam' + who), u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); im.onload = () => URL.revokeObjectURL(u); im.src = u; } } } catch { /* 다음에 다시 */ } who = 3 - who; setTimeout(eye, 200); }
+let who = 1; async function eye() { try { if (!$('sim').hidden && !$('cam' + who).hidden) { const b = await call('/cam.jpg?r=' + who); if (b) { const im = $('cam' + who), u = URL.createObjectURL(new Blob([b], { type: 'image/jpeg' })); im.onload = () => URL.revokeObjectURL(u); im.src = u; } } } catch { /* 다음에 다시 */ } who = 3 - who; setTimeout(eye, 200); }
 function log(a, t) { const L = $('log'), d = el('div', '', (a ? a + ' · ' : '') + t); L.prepend(d); while (L.children.length > 160) L.lastChild.remove(); }
 
 /* ---------- 시나리오 ---------- */
@@ -77,8 +78,8 @@ const res = {}, btn = {}; let running = null, quit = false;
 for (const s of SCEN) { const b = btn[s.id] = el('button'); b.append(el('span', 'id', s.id === 'ES' ? '정지' : s.id === 'SP' ? '거리' : s.id), el('span', 'nm', s.name), el('span', 'rs')); b.title = s.see + (s.code ? ` (${s.code})` : ''); b.onclick = () => go([s]); $('scen').append(b); }
 function say2(s, t, c) { if (s) { $('scenSay').replaceChildren(el('b', c, s), el('span', 'mute', t)); } else $('scenSay').lastChild.textContent = t; }
 function lock() { const no = !(simUp && ctlUp && V3 && R); for (const s of SCEN) btn[s.id].disabled = no || !!running; for (const i of ['bAll', 'bReset', 'bTask', 'bOwn']) $(i).disabled = no || !!running; $('bScenStop').disabled = !running; for (const b of all('#pad button')) b.disabled = no || !!running; for (const i of ['bExp', 'bExpStop']) $(i).disabled = !V3 || !!running; }
-const mark = () => { for (const s of SCEN) { const r = res[s.id], e = btn[s.id].lastChild; e.textContent = running === s ? '하는 중' : r ? (r.ok ? '통과' : '실패') : ''; e.className = 'rs ' + (running === s ? 'warn' : r ? (r.ok ? 'good' : 'bad') : ''); btn[s.id].classList.toggle('run', running === s); } const v = Object.values(res); $('scenSum').textContent = v.length ? `통과 ${v.filter(r => r.ok).length} · 실패 ${v.filter(r => !r.ok).length} · 전체 ${SCEN.length}` : `${SCEN.length}개`; };
-async function go(list) { if (running) return; quit = false; for (const s of list) { if (quit) break; running = s; mark(); lock(); say2(s.name, s.see + (s.code ? ` (${s.code})` : '')); $('scenSay').append(el('span', 'mute')); const r = await R.run(s); if (!quit || r.ok) res[s.id] = r; say2(`${s.name}: ${quit && !r.ok ? '그만함' : r.ok ? '통과' : '실패'}`, `${r.text} (시뮬레이터 시간 ${r.sec}초)`, r.ok ? 'good' : 'bad'); running = null; mark(); } lock(); }
+const mark = () => { for (const s of SCEN) { const r = res[s.id], e = btn[s.id].lastChild; e.textContent = running === s ? '하는 중' : r ? (r.ok ? '통과' : r.dead ? '시작 못 함' : '실패') : ''; e.className = 'rs ' + (running === s ? 'warn' : r ? (r.ok ? 'good' : r.dead ? 'warn' : 'bad') : ''); btn[s.id].classList.toggle('run', running === s); } const v = Object.values(res); $('scenSum').textContent = v.length ? `통과 ${v.filter(r => r.ok).length} · 실패 ${v.filter(r => !r.ok && !r.dead).length}${v.some(r => r.dead) ? ` · 시작 못 함 ${v.filter(r => r.dead).length}` : ''} · 전체 ${SCEN.length}` : `${SCEN.length}개`; };
+async function go(list) { if (running) return; quit = false; for (const s of list) { if (quit) break; running = s; mark(); lock(); say2(s.name, s.see + (s.code ? ` (${s.code})` : '')); $('scenSay').append(el('span', 'mute')); const r = await R.run(s); if (!quit || r.ok) res[s.id] = r; say2(`${s.name}: ${quit && !r.ok ? '그만함' : r.ok ? '통과' : r.dead ? '시작 못 함' : '실패'}`, r.dead ? r.text : `${r.text} (시뮬레이터 시간 ${r.sec}초)`, r.ok ? 'good' : r.dead ? 'warn' : 'bad'); if (r.dead) quit = true; running = null; mark(); } lock(); }
 window.SCENGO = ids => go(SCEN.filter(s => ids.includes(s.id))); window.SCENRES = res; window.SIMST = () => [st, R];
 $('bAll').onclick = () => go(SCEN); $('bScenStop').onclick = () => { quit = true; R.stop = true; };
 $('bReset').onclick = async () => { running = { id: '' }; lock(); say2('처음 모습으로 돌리는 중', '정지를 풀고 로봇과 블록을 처음 자리에 놓습니다.'); try { await R.reset(); say2('처음 모습입니다', '시나리오를 고르거나 로봇을 직접 몰아 보세요.'); } catch (e) { say2('처음으로 돌리지 못했습니다', e.message, 'bad'); } running = null; lock(); };
@@ -102,6 +103,7 @@ for (const [id, nm] of SV) { const l = el('label', '', nm), i = el('input'), o =
 function arm() { const a = st.robots.find(r => r.no === sel)?.arm; if (!a) return; for (const [id] of SV) { if (Date.now() - (held[id] || 0) > 600) $('sv' + id).value = a.target[id]; $('sv_' + id).textContent = Math.round(a.p[id]); $('sv_' + id).className = a.stalled?.[id] ? 'bad' : ''; } }
 all('[data-arm]').forEach(b => b.onclick = async () => say((await post({ type: 'arm_pose', robot: sel, name: b.dataset.arm })).text)); $('bGo').onclick = async () => say((await post({ type: 'arm_grip', robot: sel, close: false })).text); $('bGc').onclick = async () => say((await post({ type: 'arm_grip', robot: sel, close: true })).text);
 $('bTask').onclick = async () => { try { const id = await R.task(sel, $('item').value); say(`${sel}호기에 ${id}을 시켰습니다`); } catch (e) { say(e.message.replace(/: (\w+)$/, (_, w) => ': ' + word(w))); } };
+$('bMix').onclick = () => post({ type: 'mix' });
 $('bBlkHome').onclick = () => post({ type: 'reset_blocks' });
 $('bExp').onclick = async () => { const q = await post({ type: 'explore', robot: 'all', min: 3 }); $('mapInfo').textContent = q.ok ? '그리는 중' : ''; if (!q.ok) say(q.text); }; $('bExpStop').onclick = async () => { await post({ type: 'stop', robot: 'all' }); $('mapInfo').textContent = ''; };
 /* ---------- 보기 ---------- */
