@@ -78,6 +78,7 @@ a{color:#8db6ff}
   <section class="card" hidden><h2>시나리오 <span class="r" id="scenSum"></span></h2><div id="scen"></div>
    <div id="scenSay" role="status"><b>시나리오를 고르세요</b><span class="mute">누르면 처음 모습으로 돌린 뒤 바로 시작합니다. 명령은 관제 서버를 거쳐 로봇에 갑니다.</span></div>
    <div class="row"><button id="bAll">모두 차례로</button><button id="bScenStop" disabled>그만하기</button></div></section>
+  <section class="card" id="battCard"><h2>배터리 <span class="r">흉내</span></h2><div id="batt"></div></section>
   <section class="card"><h2>로봇 조종 <span id="ctrlInfo" hidden></span></h2>
    <div id="pick"><button data-r="1" style="--c:var(--r1)">1호기</button><button data-r="2" style="--c:var(--r2)">2호기</button></div>
    <div class="drive"><div class="pad" id="pad"><button data-k="q" aria-label="왼쪽으로 돌기">↺<small>Q</small></button><button data-k="w" aria-label="앞으로">↑<small>W</small></button><button data-k="e" aria-label="오른쪽으로 돌기">↻<small>E</small></button><button data-k="a" aria-label="왼쪽 옆으로">←<small>A</small></button><button data-k="s" aria-label="뒤로">↓<small>S</small></button><button data-k="d" aria-label="오른쪽 옆으로">→<small>D</small></button></div>
@@ -106,5 +107,6 @@ a{color:#8db6ff}
 </main>
 <div id="ctlhost" hidden></div>
 </div>
+<script src="web/battery.js"></script>
 <script type="module" src="web/ui.js"></script>
 </body></html>

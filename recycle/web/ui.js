@@ -64,6 +64,7 @@ const guard = { on: true };
 $('bGuard').onclick = async () => { guard.on = !guard.on; $('bGuard').textContent = '헛돎 막기 ' + (guard.on ? '켬' : '끔'); $('bGuard').setAttribute('aria-pressed', guard.on); await post({ type: 'guard', on: guard.on }); };
 function drift() { $('errSay').textContent = st.robots.filter(r => r.guard && (r.guard.jam || r.guard.ride)).map(r => `${r.no}호기: ` + (r.guard.jam ? '헛돌아 멈춤' : '물건을 밀고 가는 중')).join(' · '); }
 async function poll() { try { st = JSON.parse(await call('/state?mv=' + ver)); } catch (e) { console.warn(e); return setTimeout(poll, 500); }
+  battery();
   if (st.map) { ver = st.map_ver; const im = new Image(); mapAt = st.map; im.onload = () => { mapIm = im; }; im.src = 'data:image/png;base64,' + st.map.png; }
   V3.update(st); bots(); st.robots.forEach(lidar); map2(); drift(); arm();
   all('#rate button').forEach(b => b.classList.toggle('on', +b.dataset.x === st.rate)); all('#pick button').forEach(b => b.classList.toggle('on', +b.dataset.r === sel));
@@ -83,6 +84,14 @@ async function go(list) { if (running) return; quit = false; for (const s of lis
 window.SCENGO = ids => go(SCEN.filter(s => ids.includes(s.id))); window.SCENRES = res; window.SIMST = () => [st, R];
 $('bAll').onclick = () => go(SCEN); $('bScenStop').onclick = () => { quit = true; R.stop = true; };
 $('bReset').onclick = async () => { running = { id: '' }; lock(); say2('처음 모습으로 돌리는 중', '정지를 풀고 로봇과 블록을 처음 자리에 놓습니다.'); try { await R.reset(); say2('처음 모습입니다', '시나리오를 고르거나 로봇을 직접 몰아 보세요.'); } catch (e) { say2('처음으로 돌리지 못했습니다', e.message, 'bad'); } running = null; lock(); };
+/* ---------- 배터리 ---------- */
+const cells = () => st.robots.map(r => ({ no: r.no, power: r.dev.power, busy: r.running || !!running }));
+let bLoop = null, loops = 0;
+function battery() { if (!bLoop) { const o = BATTERY.mount($('batt'), post, st.robots.map(r => r.no)); bLoop = el('button', '', '시나리오를 7.0 V까지 되풀이'); bLoop.title = '완충하고, 한 대라도 7.0 V 아래가 될 때까지 시나리오를 차례로 되풀이합니다'; bLoop.onclick = loop; if (SCEN.length && !$('scen').closest('.card').hidden) o.append(bLoop); }
+  BATTERY.update(cells()); bLoop.disabled = $('bAll').disabled; }
+async function loop() { for (const r of st.robots) await post({ type: 'charge', robot: r.no }); await new Promise(f => setTimeout(f, 1500)); loops = 0; quit = false; const bad = [];
+  while (!quit && !BATTERY.empty(cells())) { for (const s of SCEN) { if (quit || BATTERY.empty(cells())) break; await go([s]); loops++; if (!quit && res[s.id] && !res[s.id].ok) bad.push(s.name); await new Promise(f => setTimeout(f, 300)); } }
+  const stopped = quit; say2(stopped ? '되풀이를 그만뒀습니다' : '7.0 V까지 다 했습니다', `시나리오 ${loops}번 가운데 실패 ${bad.length}번` + (bad.length ? ': ' + bad.join(', ') : ''), bad.length ? 'warn' : 'good'); }
 mark();
 /* ---------- 조종 ---------- */
 const say = t => { $('say').textContent = t || ''; };
