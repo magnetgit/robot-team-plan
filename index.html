@@ -199,7 +199,7 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
     <div class="step"><b>운영자가 정함</b><span>AI도 애매하면 로봇은 물건을 든 채 기다리고 화면에서 정함</span></div>
     <div class="step"><b>기록</b><span>누가 정했는지(로봇·AI·사람)와 사진을 남김</span></div>
   </div>
-  <p class="note" style="margin-top:8px">기준 점수는 아직 없습니다. 종류마다 사진 20장 이상으로 정확도를 재고 정합니다. 안전 멈춤은 이 흐름과 따로, 규칙이 바로 처리합니다.</p>
+  <p class="note" style="margin-top:8px">처음에는 AI가 의견만 보여 주고 애매한 것은 모두 사람이 정합니다(12/23). 1차 값은 정상 0.80 이상, 불량 0.30 이하이고 그 사이는 애매함입니다(12/28, 사진으로 잰 값). 실제 로봇이 집은 큐브로는 아직 확인하지 않았습니다. 안전 멈춤은 이 흐름과 따로, 규칙이 바로 처리합니다.</p>
   <div class="grid g3" style="margin-top:16px">
     <div class="card"><h3>기능</h3><p>관제 F1~F17, 로봇 R1~R11, 관제 AI A1~A4. 필수와 선택을 나눴습니다.</p></div>
     <div class="card"><h3>안전 멈춤 S1~S11</h3><p>화면 정지 버튼, 관제 신호 끊김, 앞 장애물, 배터리, 서보 보호 등. 버튼·끊김·장애물은 각각 5번 중 5번 멈춰야 통과입니다.</p></div>
@@ -245,11 +245,11 @@ footer{padding:28px 0 60px;font-size:13px;color:var(--muted);border-top:1px soli
   <h3 style="margin-top:18px">관제와 로봇이 주고받는 것 (약속 v1)</h3>
   <div class="flow">
     <div class="step"><b>접속</b><span>로봇 에이전트가 관제 서버로 먼저 접속하고 기기 토큰과 함께 <code>hello</code>. 관제가 <code>welcome</code></span></div>
-    <div class="step"><b>살아 있음</b><span>관제는 0.5초마다 <code>heartbeat</code>, 로봇은 1초마다 <code>state</code></span></div>
+    <div class="step"><b>살아 있음</b><span>관제는 0.5초마다 <code>heartbeat</code>, 로봇도 0.5초마다 <code>state</code></span></div>
     <div class="step"><b>작업</b><span>관제가 <code>cmd.task</code>, 로봇이 <code>accept</code>/<code>reject</code>, 단계마다 <code>event</code>, 끝나면 <code>result</code></span></div>
     <div class="step"><b>멈춤</b><span>운영자가 멈춤·이어서·취소를 누르면 <code>cmd.stop</code> 등. 다른 정지 원인이 남아 있으면 풀리지 않음</span></div>
   </div>
-  <p class="note">형식은 수업에서 쓴 동작 목록 형식에 작업 번호와 로봇 번호를 붙인 것입니다. 로봇끼리는 직접 잇지 않고, 다른 로봇 위치는 관제가 1초마다 전해 줍니다. 1초 끊김 기준이 실제 와이파이에서 너무 짧지 않은지는 아직 재지 않았습니다.</p>
+  <p class="note">형식은 수업에서 쓴 동작 목록 형식에 작업 번호와 로봇 번호를 붙인 것입니다. 로봇끼리는 직접 잇지 않고, 다른 로봇 위치는 관제가 0.5초마다 전해 줍니다. 1초 끊김 기준이 실제 와이파이에서 너무 짧지 않은지는 아직 재지 않았습니다.</p>
 </section>
 
 <section id="topic">
