@@ -22,22 +22,23 @@
       red: { x: 77, y: 200 }, blue: { x: 179, y: 200 }, green: { x: 223, y: 200 }
     },
     reject: { x: 213, y: 56 },                     // 불량함 (노란 상자)
-    home: { robot1: { x: 176.5, y: 96 }, robot2: { x: 104, y: 96 } }  // 로봇 대기 자리
+    home: { robot1: { x: 176.5, y: 96 }, robot2: { x: 277, y: 96 } }  // 로봇 대기 자리. 2호기는 초록 수거함 앞(104, 96)에서 옮김(12/30 팀장)
   };
 
   /* 시뮬레이터 화면에서 바꾼 배치 (이 브라우저에만 저장) */
   const clone = o => JSON.parse(JSON.stringify(o));
+  const BASE = JSON.stringify(DEFAULT);   // 저장할 때 같이 적는 기본 배치. 기본 배치가 바뀌면 옛 배치에서 저장한 값은 쓰지 않는다(지우지는 않음)
   let L = clone(DEFAULT), custom = false;
   try {
     const v = JSON.parse(localStorage.getItem('mockLayout') || 'null');
-    if (v && typeof v === 'object') {
+    if (v && typeof v === 'object' && v.base === BASE) {
       const num = (a, b) => (typeof a === 'number' && isFinite(a) ? a : b);
       const pt = (p, d) => ({ x: num(p && p.x, d.x), y: num(p && p.y, d.y) });
       for (const k of ['x', 'y', 'w', 'h']) L.zone[k] = num(v.zone && v.zone[k], L.zone[k]);
       for (const g of ['drop', 'pick']) for (const c of ['red', 'blue', 'green']) L[g][c] = pt(v[g] && v[g][c], L[g][c]);
       for (const r of ['robot1', 'robot2']) L.home[r] = pt(v.home && v.home[r], L.home[r]);
       L.reject = pt(v.reject, L.reject);
-      custom = JSON.stringify(L) !== JSON.stringify(DEFAULT);
+      custom = JSON.stringify(L) !== BASE;
     }
   } catch (e) { /* 저장된 값이 이상하면 기본 배치 */ }
 
@@ -52,5 +53,6 @@
 
   L.custom = custom;
   window.LAYOUT_DEFAULT = DEFAULT;
+  window.LAYOUT_BASE = BASE;
   window.LAYOUT = L;
 })();

@@ -744,7 +744,7 @@ document.addEventListener('click',e=>{
  if(b.id==='reset'){fresh();render()}
  if(b.id==='simPlay'){S.paused=!S.paused;b.textContent=S.paused?'계속':'일시정지'}
  if(b.dataset.mk){const ks=Object.keys(ITEMS),list=b.dataset.mk==='rand3'?[0,1,2].map(()=>ks[Math.floor(Math.random()*3)]):[b.dataset.mk];list.forEach(k=>makeTask(k,k,1,'auto'));assign()}
- if(b.id==='layApply'){try{localStorage.setItem('mockLayout',JSON.stringify(layoutFromInputs()))}catch(e){}location.reload()}
+ if(b.id==='layApply'){try{localStorage.setItem('mockLayout',JSON.stringify({...layoutFromInputs(),base:LAYOUT_BASE}))}catch(e){}location.reload()}
  if(b.id==='layReset'){try{localStorage.removeItem('mockLayout')}catch(e){}location.reload()}
  if(b.id==='layCopy'){const o=$('#layOut'),v=layoutFromInputs(),pt=p=>`{ x: ${p.x}, y: ${p.y} }`;o.hidden=false;o.textContent=`    zone: { x: ${v.zone.x}, y: ${v.zone.y}, w: ${v.zone.w}, h: ${v.zone.h} },\n    drop: { size: { w: ${L.drop.size.w}, d: ${L.drop.size.d}, h: ${L.drop.size.h} },\n      red: ${pt(v.drop.red)}, blue: ${pt(v.drop.blue)}, green: ${pt(v.drop.green)} },\n    pick: { red: ${pt(v.pick.red)}, blue: ${pt(v.pick.blue)}, green: ${pt(v.pick.green)} },\n    home: { robot1: ${pt(v.home.robot1)}, robot2: ${pt(v.home.robot2)} }`}
  if(b.id==='refill'){for(const k in ITEMS)if(S.stock[k]<3)addBlocks(k,3-S.stock[k])}
