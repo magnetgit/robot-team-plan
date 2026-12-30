@@ -57,7 +57,7 @@ function syncDecor(st) { if (!S.virtual) return; const at = {}; for (const q of 
 const MODEL = fetch('model.json').then(r => r.json()), geo = {}, sl_ = new STLLoader();
 const stl = f => geo[f] ||= sl_.loadAsync(f);
 function makeRobot(no) {
-const R = S.robot || { foot: [-0.13, 0.16, 0.11], wheel_r: 0.04, lidar: [0.073, 0, 0.16], cam: [0.10, 0, 0.27] };
+const R = S.robot || { foot: [-0.103, 0.109, 0.087], wheel_r: 0.04, lidar: [0.073, 0, 0.16], cam: [0.10, 0, 0.27] };
 const robot = new THREE.Group(); scene.add(robot);
 const [fb, ff, fw] = R.foot, Lr = ff - fb, mid = (ff + fb) / 2;
 const blk = mat(0x1f2329, { metalness: 0.35, roughness: 0.55 }), dark = mat(0x0b0d10), alu = mat(0x9aa3ad, { metalness: 0.6, roughness: 0.4 });
