@@ -1,8 +1,8 @@
 {
- "generated": "2026-12-30 18:30",
+ "generated": "2026-12-30 19:01",
  "source": {
   "main": "9ab9e1d",
-  "branches": 168,
+  "branches": 169,
   "plan": "main"
  },
  "project": {
@@ -1228,6 +1228,13 @@
  },
  "commits": [
   {
+   "t": "2026-12-30 18:49",
+   "b": "claude/…",
+   "w": "에이전트 가지",
+   "s": "잔디가 보여도 초록 블록을 찾게 하는 고침 초안 (1호기에는 아직 안 넣음)",
+   "h": "f1aaba4"
+  },
+  {
    "t": "2026-12-30 18:20",
    "b": "server",
    "w": "부팀장 · 관제 A · 관제 서버·DB·약속 v1·배정·AI 판정 연결 · 머지",
@@ -2059,13 +2066,6 @@
    "w": "관제 B · 관제 화면(React, 목업 v2 기준)",
    "s": "관제 B 체크리스트 갱신: 12/29에 합쳐진 W3-CB·CB2·CB3이 내 파일에 빠져 있어서",
    "h": "306bdaf"
-  },
-  {
-   "t": "2026-12-30 09:11",
-   "b": "server",
-   "w": "부팀장 · 관제 A · 관제 서버·DB·약속 v1·배정·AI 판정 연결 · 머지",
-   "s": "W5-CA(AWS 배포와 DB 정리)를 끝으로 바꿈: 배포, 문서, 새 화면 확인까지 마쳐 팀장 확인만 남아서",
-   "h": "5439006"
   }
  ],
  "pushDays": [
@@ -2358,7 +2358,7 @@
   },
   {
    "d": "2026-12-30",
-   "n": 142,
+   "n": 143,
    "by": {
     "main": 16,
     "claude/pick-top-179859471829375": 5,
@@ -2370,6 +2370,7 @@
     "claude/project-thread-p2hfbs": 5,
     "claude/project-thread-p60rhw": 3,
     "claude/project-thread-pqfsfs": 1,
+    "claude/project-thread-ses9ut": 1,
     "claude/rosbridge-209-parts-179860261529082": 3,
     "claude/rosbridge-209-robot1-17985987166994": 1,
     "claude/test-log-1230-179860300831082": 2,
